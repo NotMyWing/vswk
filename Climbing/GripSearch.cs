@@ -62,8 +62,11 @@ internal sealed partial class GripSearch : IDisposable {
 
 	internal static Shape Read(IBlockAccessor world, BlockPos pos, Block? block = null, bool body = false) {
 		block ??= world.GetBlock(pos);
-		bool selection = false;
-		var parts = block.Id == 0 ? null : CollisionBox.Parts(block, world, pos, out selection);
+
+		if (block.Id == 0 || block is BlockSnowLayer || (!body && block.BlockMaterial == EnumBlockMaterial.Snow))
+			return new Shape(block, null, false, false);
+
+		var parts = CollisionBox.Parts(block, world, pos, out bool selection);
 		if (parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
 		if (!body && block is (BlockBookshelf or BlockClutterBookshelf) && BookshelfShape.At(block, world, pos) is { } boards)
 			return new Shape(block, boards, SelectionOnly: false, GrippableSurface: false);

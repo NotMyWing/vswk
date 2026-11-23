@@ -53,11 +53,6 @@ internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, C
 	}
 
 	public static Cuboidf[]? Parts(Block block, IBlockAccessor world, BlockPos pos, out bool selectionOnly) {
-		if (block is BlockSnowLayer) {
-			selectionOnly = false;
-			return null;
-		}
-
 		var parts = block.GetCollisionBoxes(world, pos);
 		selectionOnly = parts is not { Length: > 0 } && (block.BlockMaterial == EnumBlockMaterial.Leaves || CollisionBox.UsesSelectionBox(block));
 		return selectionOnly ? block.GetSelectionBoxes(world, pos) : parts;

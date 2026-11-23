@@ -53,8 +53,8 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void CheckHandSlot(ItemSlot __instance, ref bool __result) {
-		if (!__result || VintageKnuckleSystem.active is not { Holding: true, physicsPlayer: { } player } mod) return;
-		if (GripSlots.Occupied(player, __instance, mod.left.Hold != null, mod.right.Hold != null)) __result = false;
+		if (!__result || VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || (!mod.stance && !mod.Holding)) return;
+		if (GripSlots.Occupied(player, __instance, mod.stance, mod.left.Hold != null, mod.right.Hold != null)) __result = false;
 	}
 
 	private static IEnumerable<CodeInstruction> PoseGrips(IEnumerable<CodeInstruction> code) {

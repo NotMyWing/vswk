@@ -71,7 +71,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 			slots.Api is not ICoreServerAPI api || slots.Player is not { } player) return;
 		var server = api.ModLoader.GetModSystem<VintageKnuckleServer>();
 		if (!server.climbers.TryGetValue(player.PlayerUID, out var climber)) return;
-		if (GripSlots.Occupied(climber.Entity, __instance, climber.Left.Hold != null, climber.Right.Hold != null)) __result = false;
+		if (GripSlots.Occupied(climber.Entity, __instance, climber.Stance, climber.Left.Hold != null, climber.Right.Hold != null)) __result = false;
 	}
 
 	private EnumHandling ChangeHotbarSlot(IServerPlayer player, ActiveSlotChangeEventArgs change) =>
