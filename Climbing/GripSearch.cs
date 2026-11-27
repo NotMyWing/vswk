@@ -63,14 +63,14 @@ internal sealed partial class GripSearch : IDisposable {
 	internal static Shape Read(IBlockAccessor world, BlockPos pos, Block? block = null, bool body = false) {
 		block ??= world.GetBlock(pos);
 
-		if (block.Id == 0 || block is BlockSnowLayer || (!body && block.BlockMaterial == EnumBlockMaterial.Snow))
+		if (GripBlocks.IgnoreBoxes(block, body))
 			return new Shape(block, null, false, false);
 
-		var parts = CollisionBox.Parts(block, world, pos, out bool selection);
+		var parts = GripBlocks.Parts(block, world, pos, out bool selection);
 		if (parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
-		if (!body && block is (BlockBookshelf or BlockClutterBookshelf) && BookshelfShape.At(block, world, pos) is { } boards)
+		if (!body && GripBlocks.IsBookshelf(block) && BookshelfShape.At(block, world, pos) is { } boards)
 			return new Shape(block, boards, SelectionOnly: false, GrippableSurface: false);
-		return new Shape(block, parts, selection, CollisionBox.CanGripSurface(block, pos));
+		return new Shape(block, parts, selection, GripBlocks.CanGripSurface(block, pos));
 	}
 
 	public List<BeamGrip.Beam> Beams(Vec3d eye, double range) {

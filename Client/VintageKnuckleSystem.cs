@@ -158,10 +158,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if (player.CurrentEntitySelection != null || player.CurrentBlockSelection is not { } selection) return false;
 
 		var block = selection.Block ?? world.BlockAccessor.GetBlock(selection.Position);
-		var door = block is BlockMultiblock part ? world.BlockAccessor.GetBlock(selection.Position.AddCopy(part.OffsetInv)) : block;
-		if (door is not (BlockBaseDoor or BlockFenceGate or BlockFenceGateRoughHewn or BlockCokeOvenDoor) &&
-			!door.HasBehavior<BlockBehaviorDoor>() && !door.HasBehavior<BlockBehaviorTrapDoor>() &&
-			!door.HasBehavior<BlockBehaviorJonasBoilerDoor>()) return false;
+		if (!GripBlocks.IsDoor(world.BlockAccessor, block, selection.Position)) return false;
 
 		ref bool pressed = ref (button == EnumMouseButton.Left ? ref this.swallowLeftUp : ref this.swallowRightUp);
 		if (pressed) return true;

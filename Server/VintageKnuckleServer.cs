@@ -18,7 +18,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 		this.harmony = new Harmony("vintageknuckle.catchimpact");
 		CatchImpact.Patch(this.harmony);
 		LadderMovement.Patch(this.harmony);
-		GripSlots.Patch(this.harmony, new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckHandSlot)));
+		GripSlots.Patch(this.harmony, new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckHandSlot)),
+			new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CanFlipSlots)));
 		BeamGrip.PatchIndex(this.harmony, EnumAppSide.Server);
 		this.harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.CanCollect)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckSpearPickup)));
@@ -66,13 +67,19 @@ public sealed class VintageKnuckleServer : ModSystem {
 		return false;
 	}
 
-	private static void CheckHandSlot(ItemSlot __instance, ref bool __result) {
-		if (!__result || __instance.Inventory is not InventoryBasePlayer { ClassName: "hotbar" } slots ||
-			slots.Api is not ICoreServerAPI api || slots.Player is not { } player) return;
-		var server = api.ModLoader.GetModSystem<VintageKnuckleServer>();
-		if (!server.climbers.TryGetValue(player.PlayerUID, out var climber)) return;
-		if (GripSlots.Occupied(climber.Entity, __instance, climber.Stance, climber.Left.Hold != null, climber.Right.Hold != null)) __result = false;
+	private static Climber? SlotOwner(InventoryBase? inventory) {
+		if (inventory is not InventoryBasePlayer { ClassName: "hotbar", Api: ICoreServerAPI api, Player: { } player }) return null;
+		return api.ModLoader.GetModSystem<VintageKnuckleServer>().climbers.GetValueOrDefault(player.PlayerUID);
 	}
+
+	private static void CheckHandSlot(ItemSlot __instance, ItemSlot sourceSlot, ref bool __result) {
+		if (!__result || VintageKnuckleServer.SlotOwner(__instance.Inventory) is not { } climber) return;
+		if (GripSlots.Occupied(climber.Entity, __instance, sourceSlot, climber.Stance, climber.Left.Hold != null, climber.Right.Hold != null)) __result = false;
+	}
+
+	private static bool CanFlipSlots(InventoryBase __instance, int targetSlotId, ItemSlot itemSlot) =>
+		VintageKnuckleServer.SlotOwner(__instance) is not { Holding: true } climber ||
+		!GripSlots.FlipsHands(climber.Entity, __instance, targetSlotId, itemSlot);
 
 	private EnumHandling ChangeHotbarSlot(IServerPlayer player, ActiveSlotChangeEventArgs change) =>
 		this.climbers.TryGetValue(player.PlayerUID, out var climber) && climber.Right.Hold != null ?

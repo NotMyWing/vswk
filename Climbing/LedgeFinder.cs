@@ -49,8 +49,8 @@ internal static class LedgeFinder {
 		int blockCount = specialOnly ? 0 : boxes.Count;
 		for (int i = 0; i < blockCount; i++) {
 			var box = boxes[i];
-			if (box.Block is BlockSupportBeam || box.Part is BookshelfShape.Panel) continue;
-			if (box.Y2 < feet.Y - 0.05 || box.Block.BlockMaterial is EnumBlockMaterial.Ice or EnumBlockMaterial.Snow) continue;
+			if (!box.CanGrip) continue;
+			if (box.Y2 < feet.Y - 0.05) continue;
 
 			var surface = SurfaceGrip.Find(player, box, eye, end, boxes);
 			if (surface != null && surface.Top >= feet.Y - 0.05) {

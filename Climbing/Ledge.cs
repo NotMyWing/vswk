@@ -1,7 +1,6 @@
 using System.Numerics;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
-using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
@@ -50,7 +49,7 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 			var box = shape.BoxAt(this.X, this.Y, this.Z, part);
 			if (box.GrippableSurface && box.OnSurface(point, CollisionBox.ContactTolerance)) return true;
 			if (!box.EdgeAt(face, point, out var edge)) continue;
-			if (block is BlockBookshelf or BlockClutterBookshelf) return !BookshelfShape.CoveredAbove(blocks, pos, edge, point);
+			if (GripBlocks.IsBookshelf(block)) return !BookshelfShape.CoveredAbove(blocks, pos, edge, point);
 			return true;
 		}
 		return false;

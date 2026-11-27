@@ -25,7 +25,8 @@ public sealed partial class VintageKnuckleSystem {
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CrankButton)));
 		FirstPersonArms.Patch(harmony, this.api);
 		LadderMovement.Patch(harmony);
-		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)));
+		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
+			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PoseGrips)));
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
@@ -79,10 +80,14 @@ public sealed partial class VintageKnuckleSystem {
 		}
 	}
 
-	private static void CheckHandSlot(ItemSlot __instance, ref bool __result) {
+	private static void CheckHandSlot(ItemSlot __instance, ItemSlot sourceSlot, ref bool __result) {
 		if (!__result || VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || (!mod.stance && !mod.Holding)) return;
-		if (GripSlots.Occupied(player, __instance, mod.stance, mod.left.Hold != null, mod.right.Hold != null)) __result = false;
+		if (GripSlots.Occupied(player, __instance, sourceSlot, mod.stance, mod.left.Hold != null, mod.right.Hold != null)) __result = false;
 	}
+
+	private static bool CanFlipSlots(InventoryBase __instance, int targetSlotId, ItemSlot itemSlot) =>
+		VintageKnuckleSystem.active is not { Holding: true, physicsPlayer: { } player } ||
+		!GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot);
 
 	private static IEnumerable<CodeInstruction> PoseGrips(IEnumerable<CodeInstruction> code) {
 		var matrices = AccessTools.PropertyGetter(typeof(IAnimator), nameof(IAnimator.Matrices));

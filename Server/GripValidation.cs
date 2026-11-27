@@ -1,6 +1,5 @@
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
-using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
@@ -33,8 +32,7 @@ internal static class GripValidation {
 		if (!LedgeFinder.InReach(player, center, 3, from)) return null;
 		var world = player.World.BlockAccessor;
 		var block = world.GetBlock(pos);
-		if (block.Id != request.BlockId || block.Id == 0 || block is BlockSupportBeam ||
-			block.BlockMaterial is EnumBlockMaterial.Ice or EnumBlockMaterial.Snow) return null;
+		if (block.Id != request.BlockId || !GripBlocks.CanGrip(block)) return null;
 
 		var shape = GripSearch.Read(world, pos, block);
 		if (shape.Parts == null) return null;

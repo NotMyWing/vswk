@@ -1,16 +1,16 @@
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
-using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
 internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, Cuboidf Part,
 	bool SelectionOnly = false, bool GrippableSurface = false) {
 	public const double ContactTolerance = 0.0001;
+	public bool CanGrip => this.Part is not BookshelfShape.Panel && GripBlocks.CanGrip(this.Block);
 	public bool CanGripUnderside {
 		get {
-			if (this.Block is BlockBookshelf or BlockClutterBookshelf) return false;
-			if (this.SelectionOnly && !CollisionBox.UsesSelectionBox(this.Block)) return false;
+			if (GripBlocks.IsBookshelf(this.Block)) return false;
+			if (this.SelectionOnly && !GripBlocks.UsesSelectionBox(this.Block)) return false;
 			if (this.Block.SideSolid[BlockFacing.DOWN.Index]) return false;
 
 			const double min = CollisionBox.ContactTolerance, max = 1 - min;
@@ -28,35 +28,6 @@ internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, C
 	public double Y2 => this.Y + (double)this.Part.Y2;
 	public double Z1 => this.Z + (double)this.Part.Z1;
 	public double Z2 => this.Z + (double)this.Part.Z2;
-
-	private static bool UsesSelectionBox(Block block) => block.Class is
-		"BlockOilLamp"     or
-		"BlockTorch"       or
-		"BlockTorchHolder" or
-		"BlockToolRack";
-
-	public static bool CanGripSurface(Block block, BlockPos pos) {
-		if (block.Climbable || block.Class == "BlockToolRack" || block.BlockMaterial == EnumBlockMaterial.Leaves) return true;
-		if (block is not BlockClutter clutter) return false;
-
-		return clutter.GetBEBehavior<BEBehaviorShapeFromAttributes>(pos)?.Type is
-			"chains/chain-ceiling"        or
-			"chains/chain-section"        or
-			"chains/chain-end1"           or
-			"chains/chain-end2"           or
-			"chains/chain-double-section" or
-			"chains/chain-double-end1"    or
-			"chains/chain-double-end2"    or
-			"chains/chain-ceiling-hook"   or
-			"chains/chain-end-hook"       or
-			"chains/hook-ceiling";
-	}
-
-	public static Cuboidf[]? Parts(Block block, IBlockAccessor world, BlockPos pos, out bool selectionOnly) {
-		var parts = block.GetCollisionBoxes(world, pos);
-		selectionOnly = parts is not { Length: > 0 } && (block.BlockMaterial == EnumBlockMaterial.Leaves || CollisionBox.UsesSelectionBox(block));
-		return selectionOnly ? block.GetSelectionBoxes(world, pos) : parts;
-	}
 
 	public bool EdgeAt(BlockFacing face, Vec3d point, out BlockEdge edge) {
 		bool underside = Math.Abs(this.Y1 - point.Y) < Math.Abs(this.Y2 - point.Y);
