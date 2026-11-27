@@ -1,0 +1,7 @@
+{
+	"block-crankflashlight-released": "Crank flashlight",
+	"block-crankflashlight-pressed": "Crank flashlight",
+	"flashlight-lore": "<font color=\"#99c9f9\"><i>Crankin' it, and by it I mean my flashlight. Works while in the inventory.</i></font><br>",
+	"flashlight-charge": "Charge: {0} s",
+	"flashlight-crank": "Squeeze crank"
+}

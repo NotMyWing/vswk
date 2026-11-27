@@ -110,7 +110,11 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void MouseDown(MouseEvent e) {
-		if (this.forwardingMouse || !this.api.Input.MouseGrabbed) return;
+		if (this.forwardingMouse || !this.api.Input.MouseGrabbed || this.api.World.Player?.Entity is not { World: not null } player) return;
+		if (this.stance && e.Button is EnumMouseButton.Left or EnumMouseButton.Right && this.TryUseDoor(e.Button)) {
+			e.Handled = true;
+			return;
+		}
 		if (!this.stance) {
 			if (this.right.Hold != null && e.Button == EnumMouseButton.Left) {
 				e.Handled = true;
@@ -118,14 +122,14 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			}
 			return;
 		}
-		if (e.Button is EnumMouseButton.Left or EnumMouseButton.Right && this.TryUseDoor(e.Button)) {
-			e.Handled = true;
-			return;
-		}
 		if (e.Button == EnumMouseButton.Left) {
+			if (player.LeftHandItemSlot?.Itemstack?.Block is CrankFlashlight) {
+				if (!this.swallowLeftUp) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
+			} else {
+				this.PressHand(this.left);
+			}
 			this.swallowLeftUp = true;
 			e.Handled = true;
-			this.PressHand(this.left);
 			return;
 		}
 		if (e.Button != EnumMouseButton.Right) return;

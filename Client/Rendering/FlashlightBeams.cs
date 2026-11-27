@@ -1,0 +1,263 @@
+using HarmonyLib;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+using Vintagestory.Client.NoObf;
+using Vintagestory.GameContent;
+
+namespace VintageKnuckle;
+
+internal sealed class FlashlightBeams : IRenderer {
+	private const int Capacity = 8;
+	private const string Light = "vec3 blockLightColor = lightColor.rgb;";
+	private static readonly Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo> RenderItem =
+		AccessTools.Method(typeof(EntityShapeRenderer), "RenderItem").CreateDelegate<Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo>>();
+	private static readonly ModelTransform BeltTransform = new() {
+		Origin = new FastVec3f(0.5f, 0.4176f, 0.60f), Translation = new FastVec3f(-0.78f, -0.70f, -0.84f),
+		Rotation = new FastVec3f(0, -90, 0), Scale = 1
+	};
+	private DummySlot? beltSlot;
+	private readonly List<(EntityShapeRenderer Renderer, ItemStack Stack, AttachmentPointAndPose Pose, ItemRenderInfo Info)> held = [];
+	private readonly List<EntityItemRenderer> dropped = [];
+	private bool drawingItems;
+	private static FlashlightBeams? active;
+	private readonly ICoreClientAPI api;
+	private readonly FlashlightSystem system;
+	private readonly Harmony harmony = new("vintageknuckle.flashlight");
+	private readonly float[] origins = new float[4 * FlashlightBeams.Capacity], aims = new float[3 * FlashlightBeams.Capacity];
+	private readonly string shader;
+	private readonly HashSet<Entity> carriers = [];
+	private readonly Dictionary<int, long> uploads = [];
+	private long frame, aimFrame = -1;
+	private double aimYaw, aimPitch;
+	private int count;
+	internal readonly GroundFlashlights Ground;
+	public double RenderOrder => -0.1;
+	public int RenderRange => 64;
+
+	public FlashlightBeams(ICoreClientAPI api, FlashlightSystem system) {
+		this.api = api;
+		this.system = system;
+		this.Ground = new GroundFlashlights(api, system);
+		this.shader = api.Assets.Get("vintageknuckle:shaderincludes/flashlight.vsh").ToText();
+		FlashlightBeams.active = this;
+		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(ShaderProgram), nameof(ShaderProgram.Compile)),
+			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.AddLight)));
+		this.harmony.Patch(AccessTools.Method(typeof(ShaderProgramBase), nameof(ShaderProgramBase.Use)),
+			postfix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.SetLights)));
+		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
+			postfix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DrawBelt)));
+		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderItem"),
+			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DelayHeld)));
+		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityItemRenderer), nameof(EntityItemRenderer.DoRender3DOpaque)),
+			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DelayDropped)));
+		api.Event.OnEntitySpawn += this.Track;
+		api.Event.OnEntityLoaded += this.Track;
+		api.Event.OnEntityDespawn += this.Forget;
+		api.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "vintageknuckle-flashlight");
+	}
+
+	private static void DrawBelt(EntityPlayerShapeRenderer __instance, EntityPlayer ___entityPlayer, RenderMode ___renderMode,
+		bool ___isSpectator, float dt, bool isShadowPass) {
+		if (FlashlightBeams.active is not { } beams || ___isSpectator || ___renderMode == RenderMode.FirstPerson && !isShadowPass) return;
+		var player = ___entityPlayer;
+		bool local = player == beams.api.World.Player.Entity;
+		if (!(local ? beams.system.WearsFlashlight : player.WatchedAttributes.GetBool(FlashlightSystem.OnBelt))) return;
+		if (player.RightHandItemSlot?.Itemstack?.Block is CrankFlashlight || player.LeftHandItemSlot?.Itemstack?.Block is CrankFlashlight ||
+			player.AnimManager?.Animator?.GetAttachmentPointPose("Back") is not { } back) return;
+
+		if (beams.beltSlot == null) {
+			var lamp = beams.api.World.GetBlock(new AssetLocation("vintageknuckle", "crankflashlight-released"));
+			beams.beltSlot = new DummySlot(new ItemStack(lamp));
+		}
+		var stack = beams.beltSlot.Itemstack!;
+		long until = isShadowPass ? 0 : local ? beams.system.LocalPocket : player.WatchedAttributes.GetLong(FlashlightSystem.Pocket);
+		if (stack.Attributes.GetLong(CrankFlashlight.Until) != until)
+			stack.Attributes.SetLong(CrankFlashlight.Until, until);
+		var info = beams.api.Render.GetItemStackRenderInfo(beams.beltSlot, EnumItemRenderTarget.HandTp, dt);
+		info.Transform = FlashlightBeams.BeltTransform;
+		FlashlightBeams.RenderItem(__instance, dt, isShadowPass, stack, back, info);
+	}
+
+	private static bool DelayHeld(EntityShapeRenderer __instance, bool isShadowPass, ItemStack stack, AttachmentPointAndPose apap, ItemRenderInfo renderInfo) {
+		if (isShadowPass || stack?.Block is not CrankFlashlight || FlashlightBeams.active is not { drawingItems: false } beams ||
+			CrankFlashlight.Expiry(stack) <= beams.system.Now) return true;
+
+		beams.held.Add((__instance, stack, apap, renderInfo));
+		return false;
+	}
+
+	private static bool DelayDropped(EntityItemRenderer __instance, bool isShadowPass, EntityItem ___entityitem) {
+		if (isShadowPass || ___entityitem.Itemstack?.Block is not CrankFlashlight || FlashlightBeams.active is not { drawingItems: false } beams ||
+			CrankFlashlight.Expiry(___entityitem.Itemstack) <= beams.system.Now) return true;
+
+		beams.dropped.Add(__instance);
+		return false;
+	}
+
+	internal void DrawItems(float dt) {
+		if (this.held.Count == 0 && this.dropped.Count == 0) return;
+
+		var render = this.api.Render;
+		var previous = render.CurrentActiveShader;
+		previous?.Stop();
+		render.GlToggleBlend(true);
+		this.drawingItems = true;
+		try {
+			foreach (var item in this.dropped) item.DoRender3DOpaque(dt, false);
+			foreach (var item in this.held) {
+				bool firstPerson = item.Renderer is EntityPlayerShapeRenderer { pMatrixHandFov: not null };
+				if (firstPerson) render.Set3DProjection(render.ShaderUniforms.ZFar, ((EntityPlayerShapeRenderer)item.Renderer).HandRenderFov);
+				try {
+					FlashlightBeams.RenderItem(item.Renderer, dt, false, item.Stack, item.Pose, item.Info);
+				} finally {
+					if (firstPerson) render.Reset3DProjection();
+				}
+			}
+		} finally {
+			this.held.Clear();
+			this.dropped.Clear();
+			this.drawingItems = false;
+			render.GlToggleBlend(false);
+			previous?.Use();
+		}
+	}
+
+	private static void AddLight(ShaderProgram __instance) {
+		if (FlashlightBeams.active is not { } beams || __instance.VertexShader?.Code is not { } vertex ||
+			!vertex.Contains(FlashlightBeams.Light, StringComparison.Ordinal) || vertex.Contains("vkLamp", StringComparison.Ordinal)) return;
+
+		int start = vertex.IndexOf("vec4 applyLight(", StringComparison.Ordinal);
+		if (start < 0) return;
+		if (__instance.PassName is "chunkopaque" or "chunktopsoil" or "chunktransparent" or "chunkliquid" &&
+			__instance.FragmentShader?.Code is { } fragment && fragment.Contains("in vec4 rgba;", StringComparison.Ordinal) &&
+			fragment.Contains("void main()", StringComparison.Ordinal)) {
+
+			__instance.VertexShader.Code = vertex.Insert(start, "out vec3 vkLampPosition;\n")
+				.Replace(FlashlightBeams.Light, "vkLampPosition = worldPos.xyz;\n\t" + FlashlightBeams.Light);
+			__instance.FragmentShader.Code = fragment.Replace("void main()", "void vkShadeTerrain(vec4 rgba)") + "\n#define VK_TERRAIN\n" + beams.shader;
+		} else {
+			__instance.VertexShader.Code = vertex.Insert(start, beams.shader + "\n")
+				.Replace(FlashlightBeams.Light, "vec3 blockLightColor = lightColor.rgb + flashlightAt(worldPos.xyz);");
+		}
+	}
+
+	private static void SetLights(ShaderProgramBase __instance) {
+		if (FlashlightBeams.active is not { } beams || !__instance.HasUniform("vkLampCount")) return;
+		int count = beams.api.Render.CurrentRenderStage is EnumRenderStage.Opaque or EnumRenderStage.OIT or EnumRenderStage.AfterOIT ? beams.count : 0;
+		long frame = count == 0 ? 0 : beams.frame;
+		if (beams.uploads.GetValueOrDefault(__instance.ProgramId) == frame) return;
+		beams.uploads[__instance.ProgramId] = frame;
+		__instance.Uniform("vkLampCount", count);
+		if (count == 0) return;
+		__instance.Uniforms4("vkLampOrigin", count, beams.origins);
+		__instance.Uniforms3("vkLampAim", count, beams.aims);
+	}
+
+	private void Track(Entity entity) {
+		if (entity is EntityPlayer or EntityItem { Itemstack.Block: CrankFlashlight }) this.carriers.Add(entity);
+	}
+
+	private void Forget(Entity entity, EntityDespawnData _) => this.carriers.Remove(entity);
+
+	public void OnRenderFrame(float dt, EnumRenderStage stage) {
+		this.count = 0;
+		this.frame++;
+		if (!this.system.ClockReady || this.api.World.Player?.Entity is not { World: not null } local) return;
+		long now = this.system.Now;
+		this.PlayerLights(local, now, dt, true);
+		foreach (var entity in this.carriers) {
+			if (entity == local || entity.World == null || !entity.Alive || entity.Pos.Dimension != local.Pos.Dimension || entity.Pos.SquareDistanceTo(local.Pos) > 48 * 48) continue;
+			if (entity is EntityPlayer player) this.PlayerLights(player, now, dt, false);
+			if (entity is EntityItem { Itemstack: { Block: CrankFlashlight lamp } stack } item)
+				this.GroundLight(lamp, CrankFlashlight.GroundFacing(stack), CrankFlashlight.Expiry(stack), now, item.Pos.X, item.Pos.InternalY, item.Pos.Z);
+			if (this.count == FlashlightBeams.Capacity) return;
+		}
+		foreach (var lamp in this.Ground.Lamps) {
+			var pos = lamp.Pos;
+			if (lamp.Block is not CrankFlashlight block || pos.dimension != local.Pos.Dimension ||
+				local.Pos.SquareDistanceTo(pos.X, pos.InternalY, pos.Z) > 48 * 48) continue;
+			this.GroundLight(block, lamp.Facing, lamp.Until, now, pos.X + 0.5, pos.InternalY, pos.Z + 0.5);
+			if (this.count == FlashlightBeams.Capacity) return;
+		}
+	}
+
+	private void GroundLight(CrankFlashlight lamp, BlockFacing facing, long until, long now, double x, double y, double z) {
+		var lens = lamp.GroundLens[facing.Index];
+		var normal = facing.Normali;
+		this.Add(until, now, 1, x + lens.X, y + lens.Y, z + lens.Z, normal.X, 0, normal.Z);
+	}
+
+	private void PlayerLights(EntityPlayer player, long now, float dt, bool local) {
+		long left = CrankFlashlight.Expiry(player.LeftHandItemSlot?.Itemstack);
+		long right = CrankFlashlight.Expiry(player.RightHandItemSlot?.Itemstack);
+		long bag = local ? this.system.LocalPocket : player.WatchedAttributes.GetLong(FlashlightSystem.Pocket);
+		if (Math.Max(bag, Math.Max(left, right)) <= now || !player.Alive) return;
+
+		var m = this.api.Render.CameraMatrixOrigin;
+		var view = local ? null : player.Pos.GetViewVector();
+		double dx = view?.X ?? -m[2], dy = view?.Y ?? -m[6], dz = view?.Z ?? -m[10];
+		double x = local ? player.CameraPos.X : player.Pos.X, y = local ? player.CameraPos.Y : player.Pos.InternalY;
+		double z = local ? player.CameraPos.Z : player.Pos.Z;
+		y += player.LocalEyePos.Y;
+		float yaw = local ? this.api.Input.MouseYaw : player.Pos.Yaw;
+		double sideX = -0.22 * Math.Cos(yaw), sideZ = 0.22 * Math.Sin(yaw);
+		this.Add(left, now, 1, x - sideX, y - 0.18, z - sideZ, dx, dy, dz);
+		this.Add(right, now, 1, x + sideX, y - 0.18, z + sideZ, dx, dy, dz);
+		if (local) this.FollowView(ref dx, ref dy, ref dz, dt, bag > now);
+		if (bag <= now) return;
+
+		if (local) {
+			// invert the rigid view transform to get the camera position, including third person
+			x = player.CameraPos.X - (m[0] * m[12] + m[1] * m[13] + m[2] * m[14]);
+			y = player.CameraPos.Y - (m[4] * m[12] + m[5] * m[13] + m[6] * m[14]);
+			z = player.CameraPos.Z - (m[8] * m[12] + m[9] * m[13] + m[10] * m[14]);
+		}
+		this.Add(bag, now, 0.96f, x, y, z, dx, dy, dz);
+	}
+
+	private void FollowView(ref double dx, ref double dy, ref double dz, float dt, bool pocketed) {
+		double yaw = Math.Atan2(dx, dz), pitch = Math.Asin(Math.Clamp(dy, -1, 1));
+		if (pocketed && this.aimFrame == this.frame - 1) {
+			double blend = 1 - Math.Exp(-8 * dt);
+			this.aimYaw += Math.IEEERemainder(yaw - this.aimYaw, Math.Tau) * blend;
+			this.aimPitch += (pitch - this.aimPitch) * blend;
+			var (sinYaw, cosYaw) = Math.SinCos(this.aimYaw);
+			var (sinPitch, cosPitch) = Math.SinCos(this.aimPitch);
+			(dx, dy, dz) = (sinYaw * cosPitch, sinPitch, cosYaw * cosPitch);
+		} else {
+			this.aimYaw = yaw;
+			this.aimPitch = pitch;
+		}
+		this.aimFrame = this.frame;
+	}
+
+	private void Add(long expiry, long now, float scale, double x, double y, double z, double dx, double dy, double dz) {
+		if (expiry <= now || this.count == FlashlightBeams.Capacity) return;
+		var m = this.api.Render.PerspectiveViewMat;
+		float charge = Math.Min(1, (expiry - now) / 90000f);
+		float brightness = charge * (2 - charge) * 1.22f * scale;
+		if (charge < 0.5f) {
+			double time = (now % 1000000) * 0.001;
+			brightness *= 1 - (0.5f - charge) * (1 + (float)(Math.Sin(time * 11.3) * Math.Cos(time * 3.7)));
+		}
+		int origin = this.count * 4, aim = this.count * 3;
+		for (int i = 0; i < 3; i++) {
+			this.origins[origin + i] = (float)(m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]);
+			this.aims[aim + i] = (float)(m[i] * dx + m[4 + i] * dy + m[8 + i] * dz);
+		}
+		this.origins[origin + 3] = brightness;
+		this.count++;
+	}
+
+	public void Dispose() {
+		this.api.Event.OnEntitySpawn -= this.Track;
+		this.api.Event.OnEntityLoaded -= this.Track;
+		this.api.Event.OnEntityDespawn -= this.Forget;
+		this.api.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
+		this.Ground.Dispose();
+		this.harmony.UnpatchAll(this.harmony.Id);
+		if (FlashlightBeams.active == this) FlashlightBeams.active = null;
+	}
+}

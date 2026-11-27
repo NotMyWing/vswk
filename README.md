@@ -4,6 +4,8 @@
 
 Free up a hand and press **V** to climb. Works with support beams and windmills! Go ham.
 
+Adds a (fairly?) expensive Jonas flashlight. Right-click to crank it in your main hand, or left-click in climbing stance to crank it in your offhand. Hangs at your waist and works while in your inventory!
+
 ## Build
 
 Set `VINTAGE_STORY` to your game install and build with the .NET 10.0.4xx SDK or newer.

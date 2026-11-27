@@ -11,9 +11,9 @@ internal sealed class GripAttempt(GripChange request, long starts, long deadline
 	public long ObservedPosition, SweptPosition;
 	public long NextValidation = starts;
 
-	public void CheckPending(Climber climber, long now, bool canClimb) {
-		if (!canClimb || this.Eligible == false || now > this.WaitUntil + Climber.Hand.ValidationWindowMs ||
-			this.PositionGeneration != climber.Positions.Generation || this.Catch.Dimension != climber.Entity.Pos.Dimension) {
+	public void CheckPending(Climber climber, bool canClimb) {
+		if (!canClimb || this.Eligible == false || this.PositionGeneration != climber.Positions.Generation ||
+			this.Catch.Dimension != climber.Entity.Pos.Dimension) {
 			this.Valid = false;
 			return;
 		}

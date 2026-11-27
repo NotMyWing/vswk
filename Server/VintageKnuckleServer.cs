@@ -260,9 +260,9 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private bool ResolveHand(Climber climber, bool left, long now, bool canClimb, bool wasHolding, ref int rejected) {
 		var hand = left ? climber.Left : climber.Right;
 		foreach (var released in hand.Released) {
-			if (released.Valid == null) released.CheckPending(climber, now, canClimb);
+			if (released.Valid == null) released.CheckPending(climber, canClimb);
 		}
-		if (hand.Waiting is { } active) active.CheckPending(climber, now, canClimb && climber.CanCatch(hand));
+		if (hand.Waiting is { } active) active.CheckPending(climber, canClimb && climber.CanCatch(hand));
 
 		while (true) {
 			climber.Stamina.Settle();

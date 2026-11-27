@@ -14,7 +14,15 @@ namespace VintageKnuckle;
 public sealed partial class VintageKnuckleSystem {
 	internal static bool InStance(Entity player) => VintageKnuckleSystem.active is { stance: true } mod && player == mod.api.World.Player?.Entity;
 
+	private static readonly Action<SystemMouseInWorldInteractions, float> EndHandUse =
+		AccessTools.Method(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction").CreateDelegate<Action<SystemMouseInWorldInteractions, float>>();
+
+	private static readonly AccessTools.FieldRef<SystemMouseInWorldInteractions, long> LastBuild =
+		AccessTools.FieldRefAccess<SystemMouseInWorldInteractions, long>("lastbuildMilliseconds");
+
 	private void PatchClient(Harmony harmony) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
+			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CrankButton)));
 		FirstPersonArms.Patch(harmony, this.api);
 		LadderMovement.Patch(harmony);
 		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)));
@@ -50,6 +58,25 @@ public sealed partial class VintageKnuckleSystem {
 
 		var damage = AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage));
 		harmony.Patch(damage, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckFallDamage)));
+	}
+
+	private static void CrankButton(ClientMain __instance, EnumMouseButton button, bool down, bool __result) {
+		if (__result || button != EnumMouseButton.Right || !__instance.MouseGrabbed || __instance.EntityPlayer is not { } player) return;
+		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight) return;
+
+		foreach (var system in __instance.clientSystems) {
+			if (system is not SystemMouseInWorldInteractions picking) continue;
+			if (down && !picking.prevMouseRight && player.Controls.HandUse == EnumHandInteract.None) {
+				if (player.Controls.ShiftKey || __instance.api.Input.IsHotKeyPressed("shift")) return;
+
+				VintageKnuckleSystem.LastBuild(picking) = int.MinValue;
+				picking.OnFinalizeFrame(0);
+			} else if (!down) {
+				if (player.Controls.HandUse == EnumHandInteract.HeldItemInteract) VintageKnuckleSystem.EndHandUse(picking, 0);
+				picking.prevMouseRight = false;
+			}
+			return;
+		}
 	}
 
 	private static void CheckHandSlot(ItemSlot __instance, ref bool __result) {

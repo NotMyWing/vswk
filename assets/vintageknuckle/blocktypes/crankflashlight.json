@@ -1,0 +1,51 @@
+{
+	"code": "crankflashlight",
+	"class": "VKCrankFlashlight",
+	"entityClass": "VKFlashlight",
+	"variantgroups": [
+		{ "code": "crank", "states": ["released", "pressed"] }
+	],
+	"drawtype": "empty",
+	"shape": { "base": "vintageknuckle:block/crankflashlight-{crank}", "format": "obj", "offsetY": -0.2629 },
+	"textures": {
+		"obj": { "base": "vintageknuckle:block/crankflashlight" }
+	},
+	"blockmaterial": "Metal",
+	"storageFlags": 257,
+	"heldRightTpIdleAnimation": "holdinglanternrighthand",
+	"heldLeftTpIdleAnimation": "holdinglanternlefthand",
+	"heldTpUseAnimation": "interactstatic",
+	"maxStackSize": 1,
+	"lightAbsorption": 0,
+	"sideSolid": { "all": false },
+	"sideOpaque": { "all": false },
+	"sideAo": { "all": false },
+	"collisionbox": null,
+	"selectionbox": { "x1": 0.259, "y1": 0, "z1": 0.447, "x2": 0.741, "y2": 0.109, "z2": 0.625 },
+	"behaviors": [{ "name": "RightClickPickup", "properties": { "sound": "vintageknuckle:sounds/flashlight/pickup" } }],
+	"creativeinventory": { "general": ["*-released"], "decorative": ["*-released"] },
+	"attributes": { "rotateWhenFalling": false },
+	"groundTransform": {
+		"origin": { "x": 0.446264, "y": 0.24, "z": 0.5 },
+		"translation": { "x": 0, "y": 0, "z": 0 },
+		"rotation": { "x": 0, "y": 0, "z": 90 },
+		"scale": 5, "rotate": false
+	},
+	"guiTransform": {
+		"origin": { "x": 0.5, "y": 0.24, "z": 0.54 },
+		"rotation": { "x": -12, "y": 40, "z": 22 },
+		"scale": 3.8
+	},
+	"tpHandTransform": {
+		"origin": { "x": 0.5, "y": 0.185, "z": 0.53 },
+		"translation": { "x": -0.56, "y": -0.177, "z": -0.567 },
+		"rotation": { "x": 91.2, "y": -177.8, "z": 87.8 },
+		"scale": 0.9
+	},
+	"tpOffHandTransform": {
+		"origin": { "x": 0.5, "y": 0.185, "z": 0.53 },
+		"translation": { "x": -0.558, "y": -0.194, "z": -0.64 },
+		"rotation": { "x": 88.8, "y": -177.8, "z": 91.3 },
+		"scale": 0.9
+	}
+}

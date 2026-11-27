@@ -1,0 +1,14 @@
+{
+	"ingredientPattern": "QE,BG,CR",
+	"ingredients": {
+		"Q": { "type": "item", "code": "game:clearquartz" },
+		"E": { "type": "item", "code": "game:nightvisionupgrades-nightvisionbright" },
+		"B": { "type": "item", "code": "game:metalplate-brass" },
+		"G": { "type": "item", "code": "game:jonasframes-gearbox02" },
+		"C": { "type": "item", "code": "game:metalplate-copper" },
+		"R": { "type": "item", "code": "game:rod-cupronickel" }
+	},
+	"width": 2,
+	"height": 3,
+	"output": { "type": "block", "code": "vintageknuckle:crankflashlight-released" }
+}
