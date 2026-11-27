@@ -13,4 +13,5 @@ internal sealed class GripState {
 	[ProtoMember(7)] public float RightRest;
 	[ProtoMember(8)] public bool LeftPending;
 	[ProtoMember(9)] public bool RightPending;
+	[ProtoMember(10)] public StowedHands Stowed;
 }

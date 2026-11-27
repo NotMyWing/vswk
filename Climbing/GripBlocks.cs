@@ -5,8 +5,8 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal static class GripBlocks {
-	public static bool IgnoreBoxes(Block block, bool body) => block.Id == 0 || block is BlockSnowLayer ||
-		(!body && block.BlockMaterial == EnumBlockMaterial.Snow);
+	public static bool IgnoreBoxes(Block block, bool body) => block.Id == 0 ||
+		!body && (block is BlockSnowLayer || block.BlockMaterial == EnumBlockMaterial.Snow);
 
 	public static bool CanGrip(Block block) => block.Id != 0 && block is not BlockSupportBeam &&
 		block.BlockMaterial is not (EnumBlockMaterial.Ice or EnumBlockMaterial.Snow);

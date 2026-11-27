@@ -114,9 +114,24 @@ public sealed class FlashlightSystem : ModSystem {
 
 	private void ChangeLocalHand(ActiveSlotChangeEventArgs _) => this.localPocket?.ChangeHand();
 
+	internal void ChangeStowedHands(EntityPlayer player) {
+		if (player.World.Side == EnumAppSide.Server) {
+			if (this.pockets.TryGetValue(player.PlayerUID, out var pocket)) pocket.ChangeHand();
+		} else if (player == this.client?.World.Player?.Entity) {
+			this.localPocket?.ChangeHand();
+			if (StowedHands.IsStowed(player, true)) this.CancelQueuedCrank(player.LeftHandItemSlot);
+			if (StowedHands.IsStowed(player, false)) this.CancelQueuedCrank(player.RightHandItemSlot);
+		}
+	}
+
+	private void CancelQueuedCrank(ItemSlot? hand) {
+		if (hand != null && this.queuedCranks.Remove(hand, out var crank)) crank.Player.World.UnregisterCallback(crank.Callback);
+	}
+
 	internal void Crank(ItemSlot hand, EntityPlayer player) {
 		if (!this.ClockReady || player != this.client?.World.Player.Entity || !player.Alive ||
 			player.Player?.WorldData.CurrentGameMode is null or EnumGameMode.Spectator || hand.Itemstack is not { Block: CrankFlashlight } stack) return;
+		if (hand != StowedHands.LeftHand(player) && hand != StowedHands.RightHand(player)) return;
 
 		long now = this.Now;
 		long remaining = stack.Attributes.GetLong(CrankFlashlight.Stroke) - now;
@@ -128,7 +143,7 @@ public sealed class FlashlightSystem : ModSystem {
 			return;
 		}
 
-		if (this.queuedCranks.Remove(hand, out var queued)) player.World.UnregisterCallback(queued.Callback);
+		this.CancelQueuedCrank(hand);
 		long charge = Math.Clamp(stack.Attributes.GetLong(CrankFlashlight.Until) - now + 10000, 45000, 90000);
 		var stroke = new CrankStroke {
 			Slot = hand.Inventory.GetSlotId(hand), Finish = now + CrankFlashlight.StrokeMs, Until = now + charge
@@ -158,12 +173,15 @@ public sealed class FlashlightSystem : ModSystem {
 
 	private void ReceiveStroke(IServerPlayer sender, CrankStroke stroke) {
 		var hotbar = sender.InventoryManager.GetHotbarInventory();
-		if (stroke.Slot < 0 || stroke.Slot >= hotbar.Count || hotbar[stroke.Slot]?.Itemstack is not { Block: CrankFlashlight } stack) return;
+		if (stroke.Slot < 0 || stroke.Slot >= hotbar.Count ||
+			hotbar[stroke.Slot] is not { Itemstack: { Block: CrankFlashlight } stack } hand) return;
+		var player = sender.Entity;
+		if ((hand == player.LeftHandItemSlot  && StowedHands.IsStowed(player, true)) ||
+			(hand == player.RightHandItemSlot && StowedHands.IsStowed(player, false))) return;
 		stroke.Apply(stack);
 
 		sender.InventoryManager.BroadcastHotbarSlot();
 
-		var player = sender.Entity;
 		var sound = new CrankSound { EntityId = player.EntityId };
 		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, FlashlightSystem.SoundRange, FlashlightSystem.SoundRange)) {
 			if (listener is IServerPlayer nearby && nearby != sender && nearby.Entity.Pos.Dimension == player.Pos.Dimension)

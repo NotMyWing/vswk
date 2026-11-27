@@ -15,6 +15,7 @@ internal sealed class Climber {
 	public EntityPlayer Entity;
 	public readonly Hand Left, Right;
 	public bool Stance, Grounded;
+	public StowedHands Stowed { get; private set; }
 	public int Revision, LastImpact;
 	public long LastTick, NextSync;
 	public double FallMotion;
@@ -45,8 +46,14 @@ internal sealed class Climber {
 
 	public bool CanCatch(Hand hand) {
 		if (this.Entity.Swimming) return false;
-		var slot = hand == this.Left ? this.Entity.LeftHandItemSlot : this.Entity.RightHandItemSlot;
+		var slot = hand == this.Left ? StowedHands.LeftHand(this.Entity) : StowedHands.RightHand(this.Entity);
 		return slot is { Empty: true };
+	}
+
+	public void SetStowed(StowedHands hands) {
+		if (this.Stowed == hands) return;
+		this.Stowed = hands;
+		hands.Publish(this.Entity);
 	}
 
 	public Climber(IServerPlayer owner, Action<Climber> beforeJump) {
@@ -252,6 +259,7 @@ internal sealed class Climber {
 	public void Stop() {
 		this.Positions.Clear();
 		this.Stance = false;
+		this.SetStowed(default);
 		this.jumpKeys.Clear();
 		this.gripJumps.Clear();
 		this.FallMotion = 0;
@@ -266,7 +274,7 @@ internal sealed class Climber {
 	}
 
 	public GripState Snapshot() => new() {
-		Revision = this.Revision,
+		Revision = this.Revision, Stowed = this.Stowed,
 		LeftStamina = this.Left.Stamina.Amount, RightStamina = this.Right.Stamina.Amount,
 		LeftRest = this.Left.Stamina.Rest, RightRest = this.Right.Stamina.Rest,
 		LeftPending = this.Stamina.Pending || this.Left.Pending, RightPending = this.Stamina.Pending || this.Right.Pending

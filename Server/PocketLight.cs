@@ -38,8 +38,8 @@ internal sealed class PocketLight : IDisposable {
 	private void Refresh() {
 		if (this.player.Entity is not { World: not null } entity) return;
 		var inventory = this.player.InventoryManager;
-		var left = inventory.OffhandHotbarSlot;
-		var right = inventory.ActiveHotbarSlot;
+		var left = StowedHands.IsStowed(entity, true) ? null : inventory.OffhandHotbarSlot;
+		var right = StowedHands.IsStowed(entity, false) ? null : inventory.ActiveHotbarSlot;
 		this.hasFlashlight = false;
 		long pocket = Math.Max(this.Read(this.hotbar, left, right), this.Read(this.backpack, left, right));
 		this.Until = pocket > this.system.Now ? pocket : 0;
@@ -51,7 +51,7 @@ internal sealed class PocketLight : IDisposable {
 			entity.WatchedAttributes.SetLong(FlashlightSystem.Pocket, this.Until);
 	}
 
-	private long Read(IInventory inventory, ItemSlot left, ItemSlot right) {
+	private long Read(IInventory inventory, ItemSlot? left, ItemSlot? right) {
 		long until = 0;
 		for (int i = 0; i < inventory.Count; i++) {
 			var slot = inventory[i];

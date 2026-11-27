@@ -64,7 +64,7 @@ internal sealed class FlashlightBeams : IRenderer {
 		var player = ___entityPlayer;
 		bool local = player == beams.api.World.Player.Entity;
 		if (!(local ? beams.system.WearsFlashlight : player.WatchedAttributes.GetBool(FlashlightSystem.OnBelt))) return;
-		if (player.RightHandItemSlot?.Itemstack?.Block is CrankFlashlight || player.LeftHandItemSlot?.Itemstack?.Block is CrankFlashlight ||
+		if (StowedHands.RightHand(player)?.Itemstack?.Block is CrankFlashlight || StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight ||
 			player.AnimManager?.Animator?.GetAttachmentPointPose("Back") is not { } back) return;
 
 		if (beams.beltSlot == null) {
@@ -190,8 +190,8 @@ internal sealed class FlashlightBeams : IRenderer {
 	}
 
 	private void PlayerLights(EntityPlayer player, long now, float dt, bool local) {
-		long left = CrankFlashlight.Expiry(player.LeftHandItemSlot?.Itemstack);
-		long right = CrankFlashlight.Expiry(player.RightHandItemSlot?.Itemstack);
+		long left = CrankFlashlight.Expiry(StowedHands.LeftHand(player)?.Itemstack);
+		long right = CrankFlashlight.Expiry(StowedHands.RightHand(player)?.Itemstack);
 		long bag = local ? this.system.LocalPocket : player.WatchedAttributes.GetLong(FlashlightSystem.Pocket);
 		if (Math.Max(bag, Math.Max(left, right)) <= now || !player.Alive) return;
 

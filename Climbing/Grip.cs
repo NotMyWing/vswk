@@ -46,9 +46,10 @@ internal sealed class Grip {
 		return true;
 	}
 
-	public void CheckSupport(EntityPlayer player) {
+	public void CheckSupport(EntityPlayer player, bool left) {
 		if (this.Hold is not { } lip) return;
-		if (lip.Dimension != player.Pos.Dimension || !lip.HasSupport(player, this.block, this.point)) this.LoseSupport();
+		var slot = left ? StowedHands.LeftHand(player) : StowedHands.RightHand(player);
+		if (slot is not { Empty: true } || lip.Dimension != player.Pos.Dimension || !lip.HasSupport(player, this.block, this.point)) this.LoseSupport();
 	}
 
 	public float SwingRadius(float distance, float scale, float dt) {

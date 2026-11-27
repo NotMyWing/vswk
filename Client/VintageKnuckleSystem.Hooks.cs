@@ -21,9 +21,18 @@ public sealed partial class VintageKnuckleSystem {
 		AccessTools.FieldRefAccess<SystemMouseInWorldInteractions, long>("lastbuildMilliseconds");
 
 	private void PatchClient(Harmony harmony) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.OnFocusChanged)),
+			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.StowFocusChanged)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CrankButton)));
 		FirstPersonArms.Patch(harmony, this.api);
+		StowedItems.Patch(harmony);
+		StowedItems.PatchAnimations(harmony);
+		var slots = new HarmonyMethod(typeof(StowedHands), nameof(StowedHands.ReplaceSlots));
+		harmony.Patch(AccessTools.Method(typeof(SystemMouseInWorldInteractions), "OnGameTick"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(GuiDialogToolMode), "OnKeyCombinationToggle"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(GuiDialogToolMode), "OnSlotClick"), transpiler: slots);
 		LadderMovement.Patch(harmony);
 		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)));
@@ -35,6 +44,8 @@ public sealed partial class VintageKnuckleSystem {
 
 		var physics = AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.SimPhysics));
 		harmony.Patch(physics, transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PlayerPhysics)));
+		var step = AccessTools.Method(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.TryStepSmooth));
+		harmony.Patch(step, transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckStepHeight)));
 		var camera = AccessTools.Method(typeof(ClientMain), "UpdateCameraYawPitch");
 		harmony.Patch(camera, prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.BeforeCameraTurn)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterCameraTurn)),
@@ -61,9 +72,13 @@ public sealed partial class VintageKnuckleSystem {
 		harmony.Patch(damage, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckFallDamage)));
 	}
 
+	private static void StowFocusChanged(bool focus) {
+		if (!focus && VintageKnuckleSystem.active is { } mod) mod.qDown = mod.eDown = false;
+	}
+
 	private static void CrankButton(ClientMain __instance, EnumMouseButton button, bool down, bool __result) {
 		if (__result || button != EnumMouseButton.Right || !__instance.MouseGrabbed || __instance.EntityPlayer is not { } player) return;
-		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight) return;
+		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight || StowedHands.IsStowed(player, false)) return;
 
 		foreach (var system in __instance.clientSystems) {
 			if (system is not SystemMouseInWorldInteractions picking) continue;
@@ -294,6 +309,32 @@ public sealed partial class VintageKnuckleSystem {
 		mod.nativeStep = true;
 		mod.Tick(player, pos, controls, dt);
 		mod.SyncGrips();
+	}
+
+	private static IEnumerable<CodeInstruction> CheckStepHeight(IEnumerable<CodeInstruction> code, ILGenerator generator) {
+		var setHeight = AccessTools.PropertySetter(typeof(EntityPos), nameof(EntityPos.Y));
+		foreach (var op in code) {
+			if (op.Calls(setHeight)) {
+				var stepped = generator.DefineLabel();
+				yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(op);
+				yield return CodeInstruction.Call(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.TryStepHeight));
+				yield return new CodeInstruction(OpCodes.Brtrue_S, stepped);
+				yield return new CodeInstruction(OpCodes.Ldc_I4_0);
+				yield return new CodeInstruction(OpCodes.Ret);
+				yield return new CodeInstruction(OpCodes.Nop).WithLabels(stepped);
+			} else yield return op;
+		}
+	}
+
+	private static bool TryStepHeight(EntityPos pos, double height, EntityBehaviorPlayerPhysics physics) {
+		if (VintageKnuckleSystem.active is { Holding: true, physicsPlayer: { } player } && physics.Entity == player) {
+			// smooth stepping checks ahead, then raises the player at their current position
+			var feet = new Vec3d(pos.X, height + pos.DimensionYAdjustment, pos.Z);
+			if (player.World.CollisionTester.IsColliding(player.World.BlockAccessor, player.CollisionBox, feet, false)) return false;
+		}
+
+		pos.Y = height;
+		return true;
 	}
 
 	private static void ApplyMovement(EntityBehaviorPlayerPhysics physics, EntityPos pos, EntityControls controls, float dt, bool remote) {
