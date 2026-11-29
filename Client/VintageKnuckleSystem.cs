@@ -288,12 +288,13 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private void SetStowed(EntityPlayer player, StowedHands hands) {
 		if (this.stowed == hands) return;
+		bool rightChanged = this.stowed.Right != hands.Right;
 		if (this.stance) {
 			if (this.stowed.Left != hands.Left) this.stowLeftOnEntry = hands.Left != 0;
-			if (this.stowed.Right != hands.Right) this.stowRightOnEntry = hands.Right != 0;
+			if (rightChanged) this.stowRightOnEntry = hands.Right != 0;
 		}
 		this.stowed = hands;
-		hands.Changed(player);
+		hands.Changed(player, rightChanged);
 	}
 
 	private void SyncGrips(bool jump = false) {
@@ -440,13 +441,12 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			var (left, right) = this.Reaching(player);
 			this.ReachForGrips(left, right, lip);
 		}
-		this.ShowReach(player, lip != null);
+		this.ShowReach(lip != null);
 	}
 
-	private void ShowReach(EntityPlayer player, bool inReach) {
+	private void ShowReach(bool inReach) {
 		if (this.hud == null) return;
-		this.hud.LeftInReach = inReach && this.left.Available && StowedHands.LeftHand(player).Empty;
-		this.hud.RightInReach = inReach && this.right.Available && StowedHands.RightHand(player).Empty;
+		this.hud.InReach = inReach;
 	}
 
 	private void ReachForGrips(bool reachLeft, bool reachRight, Ledge? lip) {
@@ -511,7 +511,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		if (this.hud != null) {
 			this.hud.ShowFreeHands = false;
-			this.hud.LeftInReach = this.hud.RightInReach = false;
+			this.hud.InReach = false;
 		}
 		if (!this.Holding) {
 			this.swingExit = null;

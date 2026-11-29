@@ -36,7 +36,7 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 
 		if (left) attributes.SetLong(StowedHands.LeftKey, this.Left);
 		if (right) attributes.SetLong(StowedHands.RightKey, this.Right);
-		this.Changed(player);
+		this.Changed(player, right);
 	}
 
 	private static long Read(EntityPlayer player, bool left) => VintageKnuckleSystem.PredictedStow(player, left) ??
@@ -47,8 +47,10 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 		return key != 0 && key == StowedHands.ItemKey(player, left);
 	}
 
-	public void Changed(EntityPlayer player) {
+	public void Changed(EntityPlayer player, bool rightChanged) {
 		if (player.World == null) return;
+		if (rightChanged && player.Properties?.Client != null && player.AnimManager is PlayerAnimationManager animations &&
+			player.RightHandItemSlot is { } slot) animations.OnActiveSlotChanged(slot);
 		if (this.Left != 0 && player.LeftHandItemSlot?.Itemstack?.Item is ItemShield) player.AnimManager?.StopAnimation(ItemShield.RaiseShieldLeftAnim);
 		if (this.Right != 0 && player.RightHandItemSlot?.Itemstack?.Item is ItemShield) player.AnimManager?.StopAnimation(ItemShield.RaiseShieldRightAnim);
 		player.Api.ModLoader.GetModSystem<FlashlightSystem>().ChangeStowedHands(player);
