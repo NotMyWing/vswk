@@ -12,6 +12,7 @@ public sealed class CrankFlashlight : Block {
 	private const string GroundFace = "vkFlashlightFacing";
 	internal const string Stroke = "vkFlashlightStroke";
 	internal const int StrokeMs = 200;
+	internal const int MaxChargeMs = 180000;
 	private static readonly AssetLocation PickupSound = new("vintageknuckle", "sounds/flashlight/pickup");
 	internal readonly Matrixf[] Resting = new Matrixf[4];
 	internal readonly Vec4f[] GroundLens = new Vec4f[4];
@@ -103,7 +104,7 @@ public sealed class CrankFlashlight : Block {
 	public override void GetHeldItemInfo(ItemSlot slot, StringBuilder description, IWorldAccessor world, bool withDebugInfo) {
 		base.GetHeldItemInfo(slot, description, world, withDebugInfo);
 		long now = this.system.Now;
-		long seconds = Math.Clamp(CrankFlashlight.Expiry(slot.Itemstack) - now + 999, 0, 90000) / 1000;
+		long seconds = Math.Clamp(CrankFlashlight.Expiry(slot.Itemstack) - now + 999, 0, CrankFlashlight.MaxChargeMs) / 1000;
 		description.AppendLine(Lang.Get("vintageknuckle:flashlight-charge", seconds));
 		description.AppendLine();
 		description.Append(Lang.Get("vintageknuckle:flashlight-lore"));

@@ -144,7 +144,7 @@ public sealed class FlashlightSystem : ModSystem {
 		}
 
 		this.CancelQueuedCrank(hand);
-		long charge = Math.Clamp(stack.Attributes.GetLong(CrankFlashlight.Until) - now + 10000, 45000, 90000);
+		long charge = Math.Clamp(stack.Attributes.GetLong(CrankFlashlight.Until) - now + 20000, CrankFlashlight.MaxChargeMs / 2, CrankFlashlight.MaxChargeMs);
 		var stroke = new CrankStroke {
 			Slot = hand.Inventory.GetSlotId(hand), Finish = now + CrankFlashlight.StrokeMs, Until = now + charge
 		};

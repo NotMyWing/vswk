@@ -236,7 +236,7 @@ internal sealed class FlashlightBeams : IRenderer {
 	private void Add(long expiry, long now, float scale, double x, double y, double z, double dx, double dy, double dz) {
 		if (expiry <= now || this.count == FlashlightBeams.Capacity) return;
 		var m = this.api.Render.PerspectiveViewMat;
-		float charge = Math.Min(1, (expiry - now) / 90000f);
+		float charge = Math.Min(1, (expiry - now) / (float)CrankFlashlight.MaxChargeMs);
 		float brightness = charge * (2 - charge) * 1.22f * scale;
 		if (charge < 0.5f) {
 			double time = (now % 1000000) * 0.001;

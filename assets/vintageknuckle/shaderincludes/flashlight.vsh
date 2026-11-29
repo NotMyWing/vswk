@@ -10,7 +10,7 @@ vec3 flashlightAt(vec3 pos) {
 		float distanceSq = dot(offset, offset);
 		if (distanceSq >= range * range) continue;
 		float angle = dot(offset, vkLampAim[i]) * inversesqrt(max(distanceSq, 0.0001));
-		float cone = smoothstep(0.76604, 0.98481, angle);
+		float cone = smoothstep(cos(radians(54.8)), cos(radians(16.6)), angle);
 		light += vkLampOrigin[i].w * cone * (1.0 - sqrt(distanceSq) / range);
 	}
 	return 0.7 * min(light, 1.22) * vec3(1.0, 0.8466, 0.7028);
