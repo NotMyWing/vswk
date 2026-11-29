@@ -5,6 +5,9 @@ namespace VintageKnuckle;
 
 internal sealed class Grip {
 	private volatile Ledge? hold;
+	private Ledge? remembered;
+	private long seenAt;
+	private int seenVersion;
 	private readonly BlockPos block = new(0);
 	private readonly Vec3d point = new();
 	private readonly HandStamina stamina = new();
@@ -23,9 +26,32 @@ internal sealed class Grip {
 		this.exhausted = false;
 	}
 
+	public void Remember(EntityPlayer player, Ledge? ledge, bool free) {
+		if (!free || !this.Available) {
+			this.remembered = null;
+		} else if (ledge != null) {
+			this.remembered = ledge;
+			this.seenAt = player.World.ElapsedMilliseconds;
+			this.seenVersion = player.WatchedAttributes.GetInt("positionVersionNumber");
+		}
+	}
+
+	public Ledge? Recall(EntityPlayer player) {
+		var ledge = this.remembered;
+		this.remembered = null;
+		if (ledge == null || ledge.Dimension != player.Pos.Dimension ||
+			player.World.ElapsedMilliseconds - this.seenAt >= KnuckleConfig.Game.GrabMemoryMs ||
+			this.seenVersion != player.WatchedAttributes.GetInt("positionVersionNumber")) return null;
+
+		var live = WindmillGrip.Resolve(player.World, ledge, out _);
+		if (live == null || !LedgeFinder.InReach(player, live.Position)) return null;
+		return GripValidation.Verify(player, GripPoint.ForCatch(live), out _, graceMs: 0);
+	}
+
 	public void Press() => this.pressed = true;
 
 	public void Release() {
+		this.remembered = null;
 		this.pressed = false;
 		this.hold = null;
 	}
@@ -36,6 +62,7 @@ internal sealed class Grip {
 	public bool Catch(Ledge ledge) {
 		if (!this.CanCatch) return false;
 
+		this.remembered = null;
 		this.settleTime = 0;
 		this.exhausted = false;
 		this.block.Set(ledge.X, ledge.Y, ledge.Z);

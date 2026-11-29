@@ -72,7 +72,7 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		var along = b - a;
 		float length = along.LengthSquared();
 		float offset = length > 0 ? Math.Clamp(-Vector3.Dot(a, along) / length, 0, 1) : 0;
-		double margin = (underside ? KnuckleConfig.Game.AimMargin : GripAim.AimMargin(depth)) + error;
+		double margin = (underside ? GripAim.MaxMargin : GripAim.AimMargin(depth)) + error;
 		return (a + offset * along).LengthSquared() <= margin * margin;
 	}
 

@@ -4,7 +4,9 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal static class GripAim {
-	public static double AimMargin(double depth) => Math.Min(KnuckleConfig.Game.AimMargin, KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * depth);
+	public static float MaxMargin => KnuckleConfig.Game.AimMargin + GripSearch.AimPadding;
+
+	public static double AimMargin(double depth) => Math.Min(KnuckleConfig.Game.AimMargin, KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * depth) + GripSearch.AimPadding;
 
 	public static bool TryReach(GripRay ray, BlockEdge edge, (double Min, double Max) span, out (double Min, double Max) reachable) {
 		double axis = edge.AlongX ? ray.Eye.X : ray.Eye.Z;
@@ -166,7 +168,7 @@ internal static class GripAim {
 			if (!GripAim.ClipLinear(-this.Depth, -this.Alignment, ref min, ref max)) return false;
 			if (this.Depth + this.Alignment * (this.Alignment > 0 ? max : min) <= 0) return false;
 
-			double allowedSq = (double)KnuckleConfig.Game.AimMargin * KnuckleConfig.Game.AimMargin - this.FixedMissSq;
+			double allowedSq = (double)GripAim.MaxMargin * GripAim.MaxMargin - this.FixedMissSq;
 			if (allowedSq < 0) return false;
 			if (this.ViewSlope > 0) {
 				double allowed = Math.Sqrt(allowedSq);
@@ -176,7 +178,7 @@ internal static class GripAim {
 			if (min > max) return false;
 
 			if (!aimedAtFace) {
-				double cone = KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * this.Depth;
+				double cone = KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * this.Depth + GripSearch.AimPadding;
 				double growth = KnuckleConfig.Game.ConeGrowth * this.Alignment;
 				if (!GripAim.ClipCone(this.ViewSlope * this.ViewSlope - growth * growth, this.MovingMiss * this.ViewSlope - cone * growth,
 					this.FixedMissSq + this.MovingMiss * this.MovingMiss - cone * cone, ref min, ref max)) return false;
@@ -241,7 +243,7 @@ internal static class GripAim {
 		float depth = Vector3.Dot(point, look);
 		if (depth <= 0) return float.PositiveInfinity;
 		float miss = (point - look * depth).Length();
-		float margin = aimedAtFace ? KnuckleConfig.Game.AimMargin : (float)GripAim.AimMargin(depth);
+		float margin = aimedAtFace ? GripAim.MaxMargin : (float)GripAim.AimMargin(depth);
 		if (miss > margin) return float.PositiveInfinity;
 		return miss + KnuckleConfig.Game.DepthWeight * depth;
 	}

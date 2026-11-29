@@ -27,6 +27,9 @@ internal sealed partial class GripSearch : IDisposable {
 	public readonly List<(double Min, double Max)> Spans = [];
 	public bool InRay;
 	private bool cacheShapes;
+	private float aimPadding;
+
+	internal static float AimPadding => GripSearch.active?.aimPadding ?? 0;
 
 	internal readonly record struct Shape(Block Block, Cuboidf[]? Parts, bool SelectionOnly, bool GrippableSurface) {
 		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) => new(x, y, z, this.Block, part, this.SelectionOnly, this.GrippableSurface);
@@ -47,6 +50,9 @@ internal sealed partial class GripSearch : IDisposable {
 		search.dimensionOffset = player.Pos.InternalY - player.Pos.Y;
 		search.pos.dimension = player.Pos.Dimension;
 		search.cacheShapes = cacheShapes;
+		// allow one physics tick of movement on either side of the aim ray
+		search.aimPadding = player.World.Side == EnumAppSide.Client && VintageKnuckleSystem.InStance(player)
+			? (float)Math.Min(player.Pos.Motion.Length(), KnuckleConfig.Game.AimMargin / 2) : 0;
 		search.previous = GripSearch.active;
 		GripSearch.active = search;
 		return search;

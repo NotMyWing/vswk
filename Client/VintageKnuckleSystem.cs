@@ -37,6 +37,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private bool Holding => this.left.Hold != null || this.right.Hold != null;
 	private bool SentGrips => this.sentLeft != null || this.sentRight != null;
 	private bool jumpDown, jumpPressed, jumpedFromGrip;
+	private long? lastGroundMs;
 	private bool swallowLeftUp, swallowRightUp;
 	private ItemStack? attackingWith;
 	private bool forwardingMouse;
@@ -201,6 +202,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var player = this.api.World.Player.Entity;
 		if (this.CanReach(player) && hand.CanCatch && HandCompat.CanGrip(player, hand == this.left)) {
 			var grip = LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos));
+			if (grip != null) this.ShowReach(player, grip);
+			else grip = hand.Recall(player);
 			if (grip != null) {
 				this.CatchAt(hand, grip);
 				this.SyncGrips();
@@ -379,6 +382,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		}
 
 		this.physicsPlayer = player;
+		this.lastGroundMs = null;
 		this.stowLeftOnEntry = this.stowRightOnEntry = false;
 		this.stowAfterUse = 0;
 		this.nativeStep = this.checkedAim = this.stepStarted = false;
@@ -450,12 +454,13 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			var (left, right) = this.Reaching(player);
 			this.ReachForGrips(left, right, lip);
 		}
-		this.ShowReach(lip != null);
+		this.ShowReach(player, lip, hasInput);
 	}
 
-	private void ShowReach(bool inReach) {
-		if (this.hud == null) return;
-		this.hud.InReach = inReach;
+	private void ShowReach(EntityPlayer player, Ledge? lip, bool hasInput = true) {
+		this.left.Remember(player, lip, hasInput && HandCompat.CanGrip(player, true));
+		this.right.Remember(player, lip, hasInput && HandCompat.CanGrip(player, false));
+		if (this.hud != null) this.hud.InReach = lip != null;
 	}
 
 	private void ReachForGrips(bool reachLeft, bool reachRight, Ledge? lip) {
@@ -512,6 +517,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void Stop(bool keepGrips = false) {
 		this.EndAttack();
 		this.stance = false;
+		this.lastGroundMs = null;
 		this.stowAfterUse = 0;
 		this.stepStarted = false;
 		this.sweepLeft = this.sweepRight = false;

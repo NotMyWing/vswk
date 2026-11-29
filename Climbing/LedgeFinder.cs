@@ -226,9 +226,9 @@ internal static class LedgeFinder {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
 
-		double minX = Math.Min(eye.X, end.X) - KnuckleConfig.Game.AimMargin, maxX = Math.Max(eye.X, end.X) + KnuckleConfig.Game.AimMargin;
-		double minY = Math.Min(eye.Y, end.Y) - KnuckleConfig.Game.AimMargin, maxY = Math.Max(eye.Y, end.Y) + KnuckleConfig.Game.AimMargin;
-		double minZ = Math.Min(eye.Z, end.Z) - KnuckleConfig.Game.AimMargin, maxZ = Math.Max(eye.Z, end.Z) + KnuckleConfig.Game.AimMargin;
+		double minX = Math.Min(eye.X, end.X) - GripAim.MaxMargin, maxX = Math.Max(eye.X, end.X) + GripAim.MaxMargin;
+		double minY = Math.Min(eye.Y, end.Y) - GripAim.MaxMargin, maxY = Math.Max(eye.Y, end.Y) + GripAim.MaxMargin;
+		double minZ = Math.Min(eye.Z, end.Z) - GripAim.MaxMargin, maxZ = Math.Max(eye.Z, end.Z) + GripAim.MaxMargin;
 
 		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
 		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)

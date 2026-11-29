@@ -2,6 +2,7 @@
 	"version": 1,
 	"settings": [
 		{"type": "separator", "title": "Grip", "collapsible": true},
+		{"code": "GrabMemoryMs", "type": "integer", "ingui": "Handhold memory (ms)", "default": 200, "range": {"min": 0, "max": 500}},
 		{"code": "Reach", "type": "float", "ingui": "Grab range (blocks)", "default": 1.947, "range": {"min": 0.25, "max": 5}},
 		{"code": "AimMargin", "type": "float", "ingui": "Maximum aim margin (blocks)", "default": 0.48, "range": {"min": 0.01, "max": 1}},
 		{"code": "ConeStart", "type": "float", "ingui": "Aim margin at the eye (blocks)", "default": 0.055, "range": {"min": 0, "max": 1}},
@@ -15,6 +16,7 @@
 		{"code": "SettleSeconds", "type": "float", "ingui": "Time to settle into a grip (s)", "default": 0.25, "range": {"min": 0.02, "max": 2}},
 		{"code": "SlipDelay", "type": "float", "ingui": "Delay after losing a grip (s)", "default": 0.3, "range": {"min": 0, "max": 3}},
 		{"type": "separator", "title": "Movement", "collapsible": true},
+		{"code": "CoyoteTimeMs", "type": "integer", "ingui": "Ground jump grace (ms)", "default": 200, "range": {"min": 0, "max": 500}},
 		{"code": "PullSpeed", "type": "float", "ingui": "Pull-up speed (blocks/s)", "default": 1.92, "range": {"min": 0.1, "max": 10}},
 		{"code": "SlowdownDistance", "type": "float", "ingui": "Pull-up slowdown distance (blocks)", "default": 0.4, "range": {"min": 0.01, "max": 2}},
 		{"code": "PullLookY", "type": "float", "ingui": "Minimum upward look component to pull up", "default": 0.5, "range": {"min": 0, "max": 1}},

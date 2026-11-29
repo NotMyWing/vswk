@@ -1,6 +1,7 @@
 namespace VintageKnuckle;
 
 internal sealed class KnuckleSettings {
+	public int GrabMemoryMs = 200;
 	public float Reach = 1.947f;
 	public float AimMargin = 0.48f;
 	public float ConeStart = 0.055f;
@@ -14,6 +15,7 @@ internal sealed class KnuckleSettings {
 	public float SettleSeconds = 0.25f;
 	public float SlipDelay = 0.3f;
 
+	public int CoyoteTimeMs = 200;
 	public float PullSpeed = 1.92f;
 	public float SlowdownDistance = 0.4f;
 	public float PullLookY = 0.5f;

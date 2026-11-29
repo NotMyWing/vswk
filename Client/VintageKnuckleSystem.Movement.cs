@@ -27,7 +27,7 @@ public sealed partial class VintageKnuckleSystem {
 		using var search = GripSearch.Open(entity, cacheShapes: true);
 		var lip = GripSweep.Turn(entity, previousAim, currentAim, feet);
 		this.ReachForGrips(left, right, lip);
-		this.ShowReach(lip != null && this.HasFreeHand(entity) && LedgeFinder.FindAt(entity, this.View(), feet) != null);
+		this.ShowReach(entity, lip != null && this.HasFreeHand(entity) ? LedgeFinder.FindAt(entity, this.View(), feet) : null);
 		this.checkedAim = true;
 		this.SyncGrips();
 	}
@@ -145,7 +145,7 @@ public sealed partial class VintageKnuckleSystem {
 
 		var end = LedgeFinder.Feet(pos);
 		if (!this.CanReach(player)) {
-			this.ShowReach(false);
+			this.ShowReach(player, null, false);
 			return;
 		}
 
@@ -163,10 +163,9 @@ public sealed partial class VintageKnuckleSystem {
 			else lip = LedgeFinder.FindAt(player, this.stepView, end);
 		}
 		this.ReachForGrips(left, right, lip);
-		bool inReach = lip != null;
 		if (lip?.CaughtFrom is { } from && end.SquareDistanceTo(from) > 0)
-			inReach = this.HasFreeHand(player) && LedgeFinder.FindAt(player, this.stepView, end) != null;
-		this.ShowReach(inReach);
+			lip = this.HasFreeHand(player) ? LedgeFinder.FindAt(player, this.stepView, end) : null;
+		this.ShowReach(player, lip);
 		this.checkedAim = true;
 	}
 

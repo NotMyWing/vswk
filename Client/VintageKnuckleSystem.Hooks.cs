@@ -156,7 +156,7 @@ public sealed partial class VintageKnuckleSystem {
 		if (mod.left.Hold?.Dimension == dimension || mod.right.Hold?.Dimension == dimension) __result = false;
 	}
 
-	private static void CheckGripJump(Entity entity, EntityControls controls, ref bool __result) {
+	private static void CheckGripJump(Entity entity, EntityControls controls, ref bool __result, float ___antiCoyoteTimer) {
 		var mod = VintageKnuckleSystem.active;
 		if (mod == null || entity is not EntityPlayer player || player != mod.api.World.Player?.Entity) return;
 
@@ -164,12 +164,20 @@ public sealed partial class VintageKnuckleSystem {
 		mod.jumpDown = controls.Jump;
 		mod.jumpedFromGrip = false;
 
-		if (!mod.jumpPressed || !mod.CanJumpFromGrip(player)) return;
+		if (mod.stance) {
+			long now = entity.World.ElapsedMilliseconds;
+			if (entity.Swimming || ___antiCoyoteTimer > 0 || entity.Attributes.GetInt("dmgkb") > 0) mod.lastGroundMs = null;
+			else if (entity.OnGround) mod.lastGroundMs = now;
+		}
 
-		mod.jumpedFromGrip = true;
-
-		// coyote tick
-		__result = true;
+		if (!mod.jumpPressed) return;
+		if (mod.CanJumpFromGrip(player)) {
+			mod.jumpedFromGrip = true;
+			__result = true;
+		} else if (mod.stance && !entity.OnGround) {
+			mod.jumpPressed = entity.World.ElapsedMilliseconds - mod.lastGroundMs < KnuckleConfig.Game.CoyoteTimeMs;
+			__result |= mod.jumpPressed;
+		}
 	}
 
 	private bool CanJumpFromGrip(EntityPlayer player) => this.api.Input.MouseGrabbed && player.Alive &&
@@ -208,8 +216,10 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void AfterGripJump(Entity entity, EntityPos pos, ref long ___lastJump, JumpState __state) {
-		if (VintageKnuckleSystem.active is not { jumpedFromGrip: true } mod ||
-			entity is not EntityPlayer player || player != mod.api.World.Player?.Entity) return;
+		var mod = VintageKnuckleSystem.active;
+		if (entity is not EntityPlayer player || mod == null || player != mod.api.World.Player?.Entity) return;
+		if (___lastJump != __state.BeforeImpulse) mod.lastGroundMs = null;
+		if (!mod.jumpedFromGrip) return;
 
 		// the ground jump applies floor friction even in midair
 		if (__state.AirMotion is { } swing) {
@@ -223,7 +233,9 @@ public sealed partial class VintageKnuckleSystem {
 			return;
 		}
 
-		pos.Motion.Y = (__state.AirMotion?.Y ?? 0) + pos.Motion.Y * 1.3;
+		double rise = __state.AirMotion?.Y ?? 0;
+		double launch = pos.Motion.Y * 1.3;
+		pos.Motion.Y = mod.stance ? Math.Max(rise, launch) : rise + launch;
 		mod.left.Launch();
 		mod.right.Launch();
 		mod.SyncGrips(jump: true);

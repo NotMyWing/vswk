@@ -83,7 +83,7 @@ internal sealed class SailShape {
 		public bool Aim(Vector3 eye, Vector3 look, float length, out Vector3 point) {
 			point = default;
 			float depth = Math.Clamp(Vector3.Dot(this.center - eye, look), 0, length);
-			float margin = this.radius + KnuckleConfig.Game.AimMargin;
+			float margin = this.radius + GripAim.MaxMargin;
 			if (Vector3.DistanceSquared(eye + look * depth, this.center) > margin * margin) return false;
 
 			point = this.ClosestAlong(eye, look, length);
