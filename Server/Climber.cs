@@ -44,11 +44,7 @@ internal sealed class Climber {
 	public bool NeedsSync => this.LastSent?.Revision != this.Revision || this.LastSent.LeftStamina != this.Left.Stamina.Amount ||
 		this.LastSent.RightStamina != this.Right.Stamina.Amount;
 
-	public bool CanCatch(Hand hand) {
-		if (this.Entity.Swimming) return false;
-		var slot = hand == this.Left ? StowedHands.LeftHand(this.Entity) : StowedHands.RightHand(this.Entity);
-		return slot is { Empty: true };
-	}
+	public bool CanCatch(Hand hand) => HandCompat.CanGrip(this.Entity, hand == this.Left);
 
 	public void SetStowed(StowedHands hands) {
 		if (this.Stowed == hands) return;

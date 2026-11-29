@@ -27,8 +27,8 @@ internal sealed class GripHud : HudElement {
 
 		this.phase = (this.phase + dt * MathF.Tau / KnuckleConfig.Hud.CycleSeconds) % MathF.Tau;
 		var player = this.capi.World.Player.Entity;
-		this.Draw(this.left, true, !StowedHands.LeftHand(player).Empty);
-		this.Draw(this.right, false, !StowedHands.RightHand(player).Empty);
+		this.Draw(this.left, true, !HandCompat.CanGrip(player, true));
+		this.Draw(this.right, false, !HandCompat.CanGrip(player, false));
 	}
 
 	private void Draw(Grip grip, bool leftSide, bool occupied) {

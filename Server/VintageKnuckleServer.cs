@@ -170,7 +170,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 	private static bool CanClimb(IServerPlayer sender) => sender.Entity is { Alive: true, MountedOn: null } player &&
 		!player.Controls.IsFlying && !player.Controls.NoClip && !sender.WorldData.FreeMove && !sender.WorldData.NoClip &&
-		sender.WorldData.CurrentGameMode != EnumGameMode.Spectator;
+		sender.WorldData.CurrentGameMode != EnumGameMode.Spectator && HandCompat.Blocked(player) != BlockedHands.Both;
 
 	private static void ApplyImpact(Climber climber, GripChange change, bool wasHolding) {
 		if (climber.LastImpact >= change.Revision) return;
@@ -278,7 +278,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 		var player = climber.Entity;
 		long now = this.api.World.ElapsedMilliseconds;
-		bool canClimb = !player.Swimming && VintageKnuckleServer.CanClimb(climber.Owner) && climber.Positions.Matches(player);
+		bool canClimb = VintageKnuckleServer.CanClimb(climber.Owner) && climber.Positions.Matches(player);
 		bool leftSettled = this.ResolveHand(climber, true, now, canClimb, wasHolding, ref left);
 		bool rightSettled = this.ResolveHand(climber, false, now, canClimb, wasHolding, ref right);
 		return leftSettled || rightSettled;
@@ -378,7 +378,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var server = api.ModLoader.GetModSystem<VintageKnuckleServer>();
 		if (!server.climbers.TryGetValue(player.PlayerUID, out var climber) || climber.Entity != player || !climber.Climbing) return;
 		long now = api.World.ElapsedMilliseconds;
-		if (player.Swimming || !VintageKnuckleServer.CanClimb(climber.Owner)) climber.Positions.Clear();
+		if (!VintageKnuckleServer.CanClimb(climber.Owner)) climber.Positions.Clear();
 		else if (!climber.Positions.Record(player, now)) return;
 		if (!climber.Left.Pending && !climber.Right.Pending) return;
 		if (!climber.Holding) climber.FallMotion = Math.Min(climber.FallMotion, player.Pos.Motion.Y);
@@ -391,6 +391,10 @@ public sealed class VintageKnuckleServer : ModSystem {
 	}
 
 	private void Update(Climber climber, bool checkSupport = true) {
+		if (climber.Climbing && HandCompat.Blocked(climber.Entity) == BlockedHands.Both) {
+			this.Stop(climber.Owner);
+			return;
+		}
 		this.AdvanceStamina(climber);
 		if (climber.Stowed != default) {
 			var hands = climber.Stowed.InHands(climber.Entity);

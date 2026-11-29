@@ -47,7 +47,7 @@ public sealed partial class VintageKnuckleSystem {
 		this.stepDimension = pos.Dimension;
 		this.stepPositionVersion = player.WatchedAttributes.GetInt("positionVersionNumber");
 		this.stepView = this.View();
-		bool hasInput = !player.Swimming && this.api.Input.MouseGrabbed;
+		bool hasInput = this.api.Input.MouseGrabbed;
 
 		if (this.stance && hasInput && !launching) {
 			var (left, right) = this.Reaching(player);

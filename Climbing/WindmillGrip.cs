@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -29,13 +28,7 @@ internal sealed class WindmillGrip {
 			return;
 		}
 
-		if (rotor.Block.Code.Domain != "millwright") return;
-		var type = rotor.GetType();
-		this.sailLength = type.GetProperty("SailLength")?.GetMethod?.CreateDelegate<Func<int>>(rotor);
-		this.sailType = type.GetProperty("SailType")?.GetMethod?.CreateDelegate<Func<string>>(rotor);
-
-		var modifier = type.GetField("sailRotationModifier", BindingFlags.Instance | BindingFlags.NonPublic);
-		if (modifier?.GetValue(rotor) is float rotation) this.rotationModifier = rotation;
+		(this.sailLength, this.sailType, this.rotationModifier) = Millwright.Sails(rotor);
 	}
 
 	internal static WindmillGrip? At(BlockEntity? entity) {
@@ -82,12 +75,7 @@ internal sealed class WindmillGrip {
 			return pattern == null ? null : AssetLocation.Create(pattern.Replace("{length}", length.ToString()), block.Code.Domain);
 		}
 
-		// millwright only builds the sail path on the client
-		var hub = block.Shape.Base;
-		string folder = hub.Path[..hub.Path.LastIndexOf('/')];
-		string name = block.FirstCodePart() == "windmillrotorud" ? "windmillud" : "windmill";
-		if (string.IsNullOrEmpty(fabric)) fabric = "sailcentered";
-		return new AssetLocation(hub.Domain, $"{folder}/{fabric}/{name}-{length}blade");
+		return Millwright.SailShape(block, length, fabric);
 	}
 
 	private Quaternion Rotation(out Vector3 angularVelocity) {

@@ -130,7 +130,7 @@ public sealed class FlashlightSystem : ModSystem {
 	internal void Crank(ItemSlot hand, EntityPlayer player) {
 		if (!this.ClockReady || player != this.client?.World.Player.Entity || !player.Alive ||
 			player.Player?.WorldData.CurrentGameMode is null or EnumGameMode.Spectator || hand.Itemstack is not { Block: CrankFlashlight } stack) return;
-		if (hand != StowedHands.LeftHand(player) && hand != StowedHands.RightHand(player)) return;
+		if (HandCompat.Blocked(player, hand == player.LeftHandItemSlot) || hand != StowedHands.LeftHand(player) && hand != StowedHands.RightHand(player)) return;
 
 		long now = this.Now;
 		long remaining = stack.Attributes.GetLong(CrankFlashlight.Stroke) - now;
@@ -177,7 +177,7 @@ public sealed class FlashlightSystem : ModSystem {
 		if (stroke.Slot < 0 || stroke.Slot >= hotbar.Count ||
 			hotbar[stroke.Slot] is not { Itemstack: { Block: CrankFlashlight } stack } hand) return;
 		var player = sender.Entity;
-		if ((hand == player.LeftHandItemSlot  && StowedHands.IsStowed(player, true)) ||
+		if (HandCompat.Blocked(player, hand == player.LeftHandItemSlot) || (hand == player.LeftHandItemSlot && StowedHands.IsStowed(player, true)) ||
 			(hand == player.RightHandItemSlot && StowedHands.IsStowed(player, false))) return;
 		stroke.Apply(stack);
 

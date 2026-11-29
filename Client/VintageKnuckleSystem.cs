@@ -2,6 +2,7 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 using Vintagestory.GameContent;
@@ -41,10 +42,12 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private bool forwardingMouse;
 	private long handTick;
 	private EntityPlayer? physicsPlayer;
+	private TreeModifiedListener? carryListener;
 
 	public override void StartClientSide(ICoreClientAPI api) {
 		VintageKnuckleSystem.active?.Dispose();
 		this.api = api;
+		this.carryListener = CarryOn.Listener(api, this.CarryChanged);
 
 		this.climbChannel = api.Network.RegisterChannel(GripChange.Channel)
 			.RegisterMessageType<GripChange>().RegisterMessageType<GripState>()
@@ -95,7 +98,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			return true;
 		}
 		var player = this.api.World.Player.Entity;
-		if (!player.Alive || player.MountedOn != null) return false;
+		if (!player.Alive || player.MountedOn != null || HandCompat.Blocked(player) == BlockedHands.Both) return false;
 		this.WatchPlayer(player);
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;
@@ -106,7 +109,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.left.Press();
 			this.swallowLeftUp = true;
 		}
-		if (this.api.Input.MouseButton.Right && StowedHands.RightHand(player).Empty) {
+		if (this.api.Input.MouseButton.Right && HandCompat.CanGrip(player, false)) {
 			if (this.api.Input.InWorldMouseButton.Right) this.ForwardMouse(EnumMouseButton.Right, false);
 			this.right.Press();
 			this.swallowRightUp = true;
@@ -196,8 +199,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void PressHand(Grip hand) {
 		hand.Press();
 		var player = this.api.World.Player.Entity;
-		var slot = hand == this.left ? StowedHands.LeftHand(player) : StowedHands.RightHand(player);
-		if (this.CanReach(player) && slot.Empty && hand.CanCatch) {
+		if (this.CanReach(player) && hand.CanCatch && HandCompat.CanGrip(player, hand == this.left)) {
 			var grip = LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos));
 			if (grip != null) {
 				this.CatchAt(hand, grip);
@@ -371,6 +373,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if (this.physicsPlayer != null) {
 			this.SetStowed(this.physicsPlayer, default);
 			this.physicsPlayer.AfterPhysicsTick -= this.AfterPlayerStep;
+			if (this.carryListener != null) this.physicsPlayer.WatchedAttributes.OnModified.Remove(this.carryListener);
 			this.left.Reset();
 			this.right.Reset();
 		}
@@ -383,7 +386,14 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.swingExit = null;
 		this.jumpDown = player?.Controls.Jump == true;
 		this.jumpPressed = this.jumpedFromGrip = false;
-		if (player != null) player.AfterPhysicsTick += this.AfterPlayerStep;
+		if (player == null) return;
+		player.AfterPhysicsTick += this.AfterPlayerStep;
+		if (this.carryListener != null) player.WatchedAttributes.OnModified.Add(this.carryListener);
+		this.CarryChanged();
+	}
+
+	private void CarryChanged() {
+		if ((this.stance || this.Holding) && this.physicsPlayer is { } player && HandCompat.Blocked(player) == BlockedHands.Both) this.Stop();
 	}
 
 	private void UpdateHands(float dt) {
@@ -392,8 +402,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		var controls = player.Controls;
 		bool canMove = player.Alive && player.MountedOn == null && !controls.IsFlying && !controls.NoClip;
-		bool canClimb = canMove && !player.Swimming;
-		bool hasInput = canClimb && this.api.Input.MouseGrabbed;
+		bool hasInput = canMove && this.api.Input.MouseGrabbed;
 
 		if (this.attackingWith != null && (!hasInput || !object.ReferenceEquals(this.attackingWith, player.RightHandItemSlot.Itemstack))) {
 			this.EndAttack();
@@ -410,7 +419,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var leftSlip = this.left.Tick(dt, hands, player.OnGround, moving);
 		var rightSlip = this.right.Tick(dt, hands, player.OnGround, moving);
 
-		this.UpdateStrainSound(canClimb && !player.OnGround
+		this.UpdateStrainSound(canMove && !player.OnGround
 			? Math.Max(this.left.WarningLevel, this.right.WarningLevel) : 0);
 		if (leftSlip != null) this.PlaySlip(leftSlip, dimension);
 		if (rightSlip != null && rightSlip != leftSlip) this.PlaySlip(rightSlip, dimension);
@@ -425,15 +434,15 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private bool CanReach(EntityPlayer player) => this.api.Input.MouseGrabbed && !this.api.IsGamePaused && player.Alive
-		&& player.MountedOn == null && !player.Swimming && !player.Controls.IsFlying && !player.Controls.NoClip;
+		&& player.MountedOn == null && !player.Controls.IsFlying && !player.Controls.NoClip;
 
 	private Vec3f View() => EntityPos.GetViewVector(this.api.World.Player.CameraPitch, this.api.Input.MouseYaw);
 
 	private (bool Left, bool Right) Reaching(EntityPlayer player) =>
-		(this.left.CanCatch && StowedHands.LeftHand(player).Empty, this.right.CanCatch && StowedHands.RightHand(player).Empty);
+		(this.left.CanCatch && HandCompat.CanGrip(player, true), this.right.CanCatch && HandCompat.CanGrip(player, false));
 
 	private bool HasFreeHand(EntityPlayer player) =>
-		(this.left.Available && StowedHands.LeftHand(player).Empty) || (this.right.Available && StowedHands.RightHand(player).Empty);
+		(this.left.Available && HandCompat.CanGrip(player, true)) || (this.right.Available && HandCompat.CanGrip(player, false));
 
 	private void UpdateAim(EntityPlayer player, bool hasInput, bool catchAtPose = true) {
 		var lip = hasInput && this.HasFreeHand(player) ? LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos)) : null;

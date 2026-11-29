@@ -78,7 +78,7 @@ public sealed partial class VintageKnuckleSystem {
 
 	private static void CrankButton(ClientMain __instance, EnumMouseButton button, bool down, bool __result) {
 		if (__result || button != EnumMouseButton.Right || !__instance.MouseGrabbed || __instance.EntityPlayer is not { } player) return;
-		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight || StowedHands.IsStowed(player, false)) return;
+		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight || StowedHands.IsStowed(player, false) || HandCompat.Blocked(player, false)) return;
 
 		foreach (var system in __instance.clientSystems) {
 			if (system is not SystemMouseInWorldInteractions picking) continue;
