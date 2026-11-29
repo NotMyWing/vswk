@@ -26,6 +26,7 @@ internal sealed class FlashlightBeams : IRenderer {
 	private readonly FlashlightSystem system;
 	private readonly Harmony harmony = new("vintageknuckle.flashlight");
 	private readonly float[] origins = new float[4 * FlashlightBeams.Capacity], aims = new float[3 * FlashlightBeams.Capacity];
+	private readonly Vec4f beamShape = new();
 	private readonly string shader;
 	private readonly HashSet<Entity> carriers = [];
 	private readonly Dictionary<int, long> uploads = [];
@@ -151,6 +152,7 @@ internal sealed class FlashlightBeams : IRenderer {
 		beams.uploads[__instance.ProgramId] = frame;
 		__instance.Uniform("vkLampCount", count);
 		if (count == 0) return;
+		__instance.Uniform("vkLampShape", beams.beamShape);
 		__instance.Uniforms4("vkLampOrigin", count, beams.origins);
 		__instance.Uniforms3("vkLampAim", count, beams.aims);
 	}
@@ -165,6 +167,10 @@ internal sealed class FlashlightBeams : IRenderer {
 		this.count = 0;
 		this.frame++;
 		if (!this.system.ClockReady || this.api.World.Player?.Entity is not { World: not null } local) return;
+		var settings = KnuckleConfig.Game;
+		float halfAngle = settings.ConeDegrees * GameMath.DEG2RAD / 2;
+		this.beamShape.Set(settings.BeamRange, MathF.Cos(halfAngle),
+			MathF.Cos(halfAngle * (16.6f / 54.8f)), settings.Brightness);
 		long now = this.system.Now;
 		this.PlayerLights(local, now, dt, true);
 		foreach (var entity in this.carriers) {
@@ -214,13 +220,13 @@ internal sealed class FlashlightBeams : IRenderer {
 			y = player.CameraPos.Y - (m[4] * m[12] + m[5] * m[13] + m[6] * m[14]);
 			z = player.CameraPos.Z - (m[8] * m[12] + m[9] * m[13] + m[10] * m[14]);
 		}
-		this.Add(bag, now, 0.96f, x, y, z, dx, dy, dz);
+		this.Add(bag, now, KnuckleConfig.Game.PocketBrightness, x, y, z, dx, dy, dz);
 	}
 
 	private void FollowView(ref double dx, ref double dy, ref double dz, float dt, bool pocketed) {
 		double yaw = Math.Atan2(dx, dz), pitch = Math.Asin(Math.Clamp(dy, -1, 1));
 		if (pocketed && this.aimFrame == this.frame - 1) {
-			double blend = 1 - Math.Exp(-8 * dt);
+			double blend = 1 - Math.Exp(-KnuckleConfig.Game.FollowSpeed * dt);
 			this.aimYaw += Math.IEEERemainder(yaw - this.aimYaw, Math.Tau) * blend;
 			this.aimPitch += (pitch - this.aimPitch) * blend;
 			var (sinYaw, cosYaw) = Math.SinCos(this.aimYaw);

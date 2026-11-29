@@ -47,7 +47,7 @@ internal static class GripSweep {
 	}
 
 	private static Ledge? Find(EntityPlayer player, Path path, double travel, double angleTravel, bool includeStart) {
-		float range = GripAim.Range * LedgeFinder.ModelScale(player);
+		float range = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
 		float eyeHeight = (float)player.LocalEyePos.Y;
 		double reach = range + eyeHeight;
 		double displacement = travel + reach * angleTravel;

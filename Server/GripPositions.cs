@@ -65,7 +65,7 @@ internal sealed class GripPositions {
 			if (sample.Time < since || sample.Entered > until) continue;
 			if (live && sample.X == pos.X && sample.Y == pos.Y && sample.Z == pos.Z) return null;
 			(from ??= new Vec3d()).Set(sample.X, sample.Y, sample.Z);
-			if (first || request.OnSail || LedgeFinder.InReach(player, target ??= request.Position, 0.35, from)) return from;
+			if (first || request.OnSail || LedgeFinder.InReach(player, target ??= request.Position, KnuckleConfig.Game.CatchAllowance, from)) return from;
 		}
 		return null;
 	}

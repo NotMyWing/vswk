@@ -1,10 +1,14 @@
 namespace VintageKnuckle;
 
 internal sealed class HandStamina {
-	public const int JumpDelayMs = 300;
-	public const float JumpCost = 12;
-	public static float Recovery(float dt, bool grounded) => dt * (grounded ? 15 : 3);
-	public static float HangCost(float dt, int hands, bool moving) => dt * (moving ? 12 : 8) / hands;
+	// saved grips and HUD values use a percentage of one hand's stamina
+	public static float JumpCost => HandStamina.Percent(KnuckleConfig.Game.JumpCost);
+	private static float Percent(float points) => points * (100f / KnuckleConfig.Game.StaminaCapacity);
+
+	public static float Recovery(float dt, bool grounded) =>
+		dt * HandStamina.Percent(grounded ? KnuckleConfig.Game.GroundRecovery : KnuckleConfig.Game.AirRecovery);
+	public static float HangCost(float dt, int hands, bool moving) =>
+		dt * HandStamina.Percent(moving ? KnuckleConfig.Game.MovingCost : KnuckleConfig.Game.HangCost) / hands;
 
 	public float Amount { get; private set; } = 100;
 	public float Rest { get; private set; }
@@ -30,7 +34,7 @@ internal sealed class HandStamina {
 	private bool Spend(float cost) {
 		this.Amount = Math.Max(0, this.Amount - cost);
 		if (this.Amount > 0) return false;
-		this.Rest = 1;
+		this.Rest = KnuckleConfig.Game.RestSeconds;
 		return true;
 	}
 }

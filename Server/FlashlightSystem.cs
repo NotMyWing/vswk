@@ -10,7 +10,6 @@ namespace VintageKnuckle;
 public sealed class FlashlightSystem : ModSystem {
 	private const string Channel = "vintageknuckle-flashlight", Clock = "vkFlashlightClock";
 	internal const string Pocket = "vkPocketLight", OnBelt = "vkBeltLight";
-	private const int SoundRange = 12;
 	private static readonly AssetLocation ChargeSound = new("vintageknuckle", "sounds/flashlight/charge.ogg");
 	private ICoreServerAPI? server;
 	private ICoreClientAPI? client;
@@ -139,18 +138,20 @@ public sealed class FlashlightSystem : ModSystem {
 			if (this.queuedCranks.ContainsKey(hand)) return;
 			var crank = new QueuedCrank(this, player, hand, stack);
 			this.queuedCranks.Add(hand, crank);
-			crank.Callback = player.World.RegisterCallback(crank.Start, (int)Math.Min(remaining, CrankFlashlight.StrokeMs));
+			crank.Callback = player.World.RegisterCallback(crank.Start, (int)Math.Min(remaining, KnuckleConfig.Game.StrokeMs));
 			return;
 		}
 
 		this.CancelQueuedCrank(hand);
-		long charge = Math.Clamp(stack.Attributes.GetLong(CrankFlashlight.Until) - now + 20000, CrankFlashlight.MaxChargeMs / 2, CrankFlashlight.MaxChargeMs);
+		long remainingCharge = Math.Max(0, stack.Attributes.GetLong(CrankFlashlight.Until) - now);
+		long charge = Math.Clamp(remainingCharge + KnuckleConfig.Game.CrankSeconds * 1000,
+			(long)(CrankFlashlight.MaxChargeMs * KnuckleConfig.Game.MinimumCharge), CrankFlashlight.MaxChargeMs);
 		var stroke = new CrankStroke {
-			Slot = hand.Inventory.GetSlotId(hand), Finish = now + CrankFlashlight.StrokeMs, Until = now + charge
+			Slot = hand.Inventory.GetSlotId(hand), Finish = now + KnuckleConfig.Game.StrokeMs, Until = now + charge
 		};
 		stroke.Apply(stack);
 		this.PlaySound(player, true);
-		player.World.RegisterCallback(this.Shake, CrankFlashlight.StrokeMs);
+		player.World.RegisterCallback(this.Shake, KnuckleConfig.Game.StrokeMs);
 		if (this.clientChannel?.Connected == true) this.clientChannel.SendPacket(stroke);
 	}
 
@@ -183,7 +184,7 @@ public sealed class FlashlightSystem : ModSystem {
 		sender.InventoryManager.BroadcastHotbarSlot();
 
 		var sound = new CrankSound { EntityId = player.EntityId };
-		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, FlashlightSystem.SoundRange, FlashlightSystem.SoundRange)) {
+		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, KnuckleConfig.Game.SoundRange, KnuckleConfig.Game.SoundRange)) {
 			if (listener is IServerPlayer nearby && nearby != sender && nearby.Entity.Pos.Dimension == player.Pos.Dimension)
 				this.serverChannel!.SendPacket(sound, nearby);
 		}
@@ -197,10 +198,15 @@ public sealed class FlashlightSystem : ModSystem {
 
 	private void PlaySound(EntityPlayer player, bool local) {
 		var pos = player.Pos;
-		if (!this.sounds.TryGetValue(player.EntityId, out var sound)) {
+		if (this.sounds.TryGetValue(player.EntityId, out var sound) && sound.Params.Range != KnuckleConfig.Game.SoundRange) {
+			this.sounds.Remove(player.EntityId);
+			sound.Dispose();
+			sound = null;
+		}
+		if (sound == null) {
 			sound = this.client!.World.LoadSound(new SoundParams {
 				Location = FlashlightSystem.ChargeSound, DisposeOnFinish = false, ShouldLoop = false,
-				RelativePosition = local, Position = new Vec3f(), Volume = 0.5f, Range = FlashlightSystem.SoundRange
+				RelativePosition = local, Position = new Vec3f(), Volume = 0.5f, Range = KnuckleConfig.Game.SoundRange
 			});
 			if (sound == null) return;
 			this.sounds.Add(player.EntityId, sound);

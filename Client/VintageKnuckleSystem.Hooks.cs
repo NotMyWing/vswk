@@ -127,9 +127,8 @@ public sealed partial class VintageKnuckleSystem {
 		if (VintageKnuckleSystem.active is not { stance: true } mod || thrower is not EntityPlayer player ||
 			player != mod.api.World.Player.Entity || !SpearGrip.IsSpear(projectile)) return;
 
-		const float recoilFraction = 0.26f;
 		var flight = projectile.Pos.Motion;
-		var kick = new Vector3((float)flight.X, (float)flight.Y, (float)flight.Z) * -recoilFraction;
+		var kick = new Vector3((float)flight.X, (float)flight.Y, (float)flight.Z) * -KnuckleConfig.Game.RecoilFraction;
 		player.Pos.Motion.Add(kick.X, kick.Y, kick.Z);
 
 		float scale = LedgeFinder.ModelScale(player);

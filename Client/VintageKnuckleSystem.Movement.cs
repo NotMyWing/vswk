@@ -158,7 +158,7 @@ public sealed partial class VintageKnuckleSystem {
 		var lip = continuous ? GripSweep.Step(player, this.stepView, this.stepStart, end, includeStart: false)
 			: LedgeFinder.FindAt(player, this.stepView, end);
 		if (lip?.CaughtFrom is { } caughtFrom && WindmillGrip.Resolve(player.World, lip, out var carry) is { } anchor &&
-			((player.OnGround && caughtFrom.Y > end.Y && this.stepMotion.Y < 0) || !LedgeFinder.InReach(player, anchor.Position, 0.6))) {
+			((player.OnGround && caughtFrom.Y > end.Y && this.stepMotion.Y < 0) || !LedgeFinder.InReach(player, anchor.Position, KnuckleConfig.Game.HoldAllowance))) {
 			if (this.StopAtGrip(player, pos, end, caughtFrom, anchor, carry)) end.Set(caughtFrom);
 			else lip = LedgeFinder.FindAt(player, this.stepView, end);
 		}

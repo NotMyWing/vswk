@@ -36,7 +36,7 @@ internal static class LedgeFinder {
 		var eye = search.Eye.Set(feet).Add(player.LocalEyePos);
 		var look = Vector3.Normalize(new Vector3(view.X, view.Y, view.Z));
 		var eyeHeight = (float)player.LocalEyePos.Y;
-		var range = GripAim.Range * LedgeFinder.ModelScale(player);
+		var range = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
 		var ray = new GripRay(eye, look, eyeHeight, range);
 		var end = search.End.Set(eye).Add(look.X * ray.Length, look.Y * ray.Length, look.Z * ray.Length);
 
@@ -191,7 +191,7 @@ internal static class LedgeFinder {
 		double height = Math.Max(player.LocalEyePos.Y, player.Properties.EyeHeight);
 		double y = dy - Math.Clamp(dy, 0, height);
 		double x = point.X - (from?.X ?? pos.X), z = point.Z - (from?.Z ?? pos.Z);
-		double reach = GripAim.Range * LedgeFinder.ModelScale(player) + allowance;
+		double reach = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player) + allowance;
 		return x * x + y * y + z * z <= reach * reach;
 	}
 
@@ -226,9 +226,9 @@ internal static class LedgeFinder {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
 
-		double minX = Math.Min(eye.X, end.X) - GripAim.Margin, maxX = Math.Max(eye.X, end.X) + GripAim.Margin;
-		double minY = Math.Min(eye.Y, end.Y) - GripAim.Margin, maxY = Math.Max(eye.Y, end.Y) + GripAim.Margin;
-		double minZ = Math.Min(eye.Z, end.Z) - GripAim.Margin, maxZ = Math.Max(eye.Z, end.Z) + GripAim.Margin;
+		double minX = Math.Min(eye.X, end.X) - KnuckleConfig.Game.AimMargin, maxX = Math.Max(eye.X, end.X) + KnuckleConfig.Game.AimMargin;
+		double minY = Math.Min(eye.Y, end.Y) - KnuckleConfig.Game.AimMargin, maxY = Math.Max(eye.Y, end.Y) + KnuckleConfig.Game.AimMargin;
+		double minZ = Math.Min(eye.Z, end.Z) - KnuckleConfig.Game.AimMargin, maxZ = Math.Max(eye.Z, end.Z) + KnuckleConfig.Game.AimMargin;
 
 		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
 		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)

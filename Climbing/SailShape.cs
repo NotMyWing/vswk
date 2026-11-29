@@ -83,7 +83,7 @@ internal sealed class SailShape {
 		public bool Aim(Vector3 eye, Vector3 look, float length, out Vector3 point) {
 			point = default;
 			float depth = Math.Clamp(Vector3.Dot(this.center - eye, look), 0, length);
-			float margin = this.radius + GripAim.Margin;
+			float margin = this.radius + KnuckleConfig.Game.AimMargin;
 			if (Vector3.DistanceSquared(eye + look * depth, this.center) > margin * margin) return false;
 
 			point = this.ClosestAlong(eye, look, length);
@@ -139,8 +139,8 @@ internal sealed class SailShape {
 			float uDepth = Vector3.Dot(u, look), vDepth = Vector3.Dot(v, look);
 			float minDepth = Vector3.Dot(corner - eye, look) + Math.Min(0, uDepth) + Math.Min(0, vDepth);
 			float maxDepth = minDepth + Math.Abs(uDepth) + Math.Abs(vDepth);
-			return maxDepth > 0 && miss <= Math.Min(GripAim.Margin, 0.055f + 0.42f * maxDepth)
-				&& miss + 0.025f * Math.Max(0, minDepth) < bestScore;
+			return maxDepth > 0 && miss <= GripAim.AimMargin(maxDepth)
+				&& miss + KnuckleConfig.Game.DepthWeight * Math.Max(0, minDepth) < bestScore;
 		}
 
 		public const int AlternateCount = 14;

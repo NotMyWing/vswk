@@ -8,6 +8,8 @@ In stance, use **Q** (offhand) or **E** (main hand) to stow away.
 
 Adds a (fairly?) expensive Jonas flashlight. Right-click to crank it in your main hand, or left-click in climbing stance to crank it in your offhand. Hangs at your waist and works while in your inventory!
 
+Optionally supports [ConfigLib](https://mods.vintagestory.at/configlib) and [ImGui](https://mods.vintagestory.at/imgui). If present, you can edit settings in **Mods Settings > Vintage Knuckle**.
+
 ## Build
 
 Set `VINTAGE_STORY` to your game install and build with the .NET 10.0.4xx SDK or newer.

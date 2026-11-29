@@ -4,7 +4,6 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal sealed class Grip {
-	private const float HangRadius = 1.25f;
 	private volatile Ledge? hold;
 	private readonly BlockPos block = new(0);
 	private readonly Vec3d point = new();
@@ -15,7 +14,7 @@ internal sealed class Grip {
 	public float Stamina => this.stamina.Amount;
 	public float Strain => 1 - this.Stamina / 100;
 	public Ledge? Hold => this.hold;
-	public float WarningLevel => this.Hold == null ? 0 : Math.Max(0, 1 - this.Stamina / 25);
+	public float WarningLevel => this.Hold == null ? 0 : Math.Max(0, 1 - this.Stamina / KnuckleConfig.Hud.WarningStamina);
 
 	public void Reset() {
 		this.Release();
@@ -53,26 +52,26 @@ internal sealed class Grip {
 	}
 
 	public float SwingRadius(float distance, float scale, float dt) {
-		float target = Grip.HangRadius * scale;
-		const float easeIn = 0.25f;
+		float target = KnuckleConfig.Game.HangRadius * scale;
+		float easeIn = KnuckleConfig.Game.SettleSeconds;
 		this.settleTime = Math.Min(easeIn, this.settleTime + dt);
 		if (distance <= target) return target;
 
-		float speed = 2f * scale * (this.settleTime / easeIn);
+		float speed = KnuckleConfig.Game.SettleSpeed * scale * (this.settleTime / easeIn);
 		float excess = distance - target;
-		float pull = Math.Min(speed * dt, excess * (1 - MathF.Exp(-5f * dt)));
+		float pull = Math.Min(speed * dt, excess * (1 - MathF.Exp(-KnuckleConfig.Game.SettleRate * dt)));
 		return distance - pull;
 	}
 
 	public void LoseSupport(bool exhausted = false) {
 		this.hold = null;
-		this.cooldown = exhausted ? 0 : 0.3f;
+		this.cooldown = exhausted ? 0 : KnuckleConfig.Game.SlipDelay;
 	}
 
 	public void Launch() {
 		if (this.Hold == null) return;
 
-		this.cooldown = HandStamina.JumpDelayMs / 1000f;
+		this.cooldown = KnuckleConfig.Game.JumpDelayMs / 1000f;
 		this.exhausted = this.stamina.Jump();
 		this.hold = null;
 	}

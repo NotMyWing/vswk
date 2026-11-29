@@ -255,12 +255,12 @@ public sealed class VintageKnuckleServer : ModSystem {
 		if (!released && from != null && grip != null) {
 			if (point.OnSail) {
 				var sail = WindmillGrip.Resolve(player.World, grip, out _, out var angular);
-				supportedNow = sail != null && WindmillGrip.InReach(player, sail, angular, 0.6, grace);
-			} else supportedNow = LedgeFinder.InReach(player, grip.Position, 0.6);
+				supportedNow = sail != null && WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace);
+			} else supportedNow = LedgeFinder.InReach(player, grip.Position, KnuckleConfig.Game.HoldAllowance);
 		}
 		if (from != null && grip == null) waiting = true;
 		if (grip != null || !waiting || point.SweptFrom == null || point.OnSail) return grip;
-		if (!released && !LedgeFinder.InReach(player, point.Position, 0.6)) return null;
+		if (!released && !LedgeFinder.InReach(player, point.Position, KnuckleConfig.Game.HoldAllowance)) return null;
 
 		// the hand can see through an opening between two vanilla position packets
 		long since = attempt.Starts - grace;
@@ -453,10 +453,10 @@ public sealed class VintageKnuckleServer : ModSystem {
 			var sail = WindmillGrip.Resolve(player.World, hold, out _, out var angular);
 			if (sail == null) return false;
 			int grace = climber.InputGraceMs;
-			if (WindmillGrip.InReach(player, sail, angular, 0.6, grace)) hand.LastSailReach = now;
+			if (WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace)) hand.LastSailReach = now;
 			return now - hand.LastSailReach <= grace;
 		}
-		return LedgeFinder.InReach(player, hand.Point, 0.6) && hold.HasSupport(player, hand.Block, hand.Point);
+		return LedgeFinder.InReach(player, hand.Point, KnuckleConfig.Game.HoldAllowance) && hold.HasSupport(player, hand.Block, hand.Point);
 	}
 
 	private Climber Track(IServerPlayer player) {

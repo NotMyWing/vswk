@@ -4,11 +4,7 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal static class GripAim {
-	public const float Range = 1.65f * 1.18f;
-	public const float Margin = 0.48f;
-	private const float ConeStart = 0.055f, ConeGrowth = 0.42f, DepthWeight = 0.025f;
-
-	public static double AimMargin(double depth) => Math.Min(GripAim.Margin, GripAim.ConeStart + GripAim.ConeGrowth * depth);
+	public static double AimMargin(double depth) => Math.Min(KnuckleConfig.Game.AimMargin, KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * depth);
 
 	public static bool TryReach(GripRay ray, BlockEdge edge, (double Min, double Max) span, out (double Min, double Max) reachable) {
 		double axis = edge.AlongX ? ray.Eye.X : ray.Eye.Z;
@@ -170,7 +166,7 @@ internal static class GripAim {
 			if (!GripAim.ClipLinear(-this.Depth, -this.Alignment, ref min, ref max)) return false;
 			if (this.Depth + this.Alignment * (this.Alignment > 0 ? max : min) <= 0) return false;
 
-			double allowedSq = (double)GripAim.Margin * GripAim.Margin - this.FixedMissSq;
+			double allowedSq = (double)KnuckleConfig.Game.AimMargin * KnuckleConfig.Game.AimMargin - this.FixedMissSq;
 			if (allowedSq < 0) return false;
 			if (this.ViewSlope > 0) {
 				double allowed = Math.Sqrt(allowedSq);
@@ -180,13 +176,13 @@ internal static class GripAim {
 			if (min > max) return false;
 
 			if (!aimedAtFace) {
-				double cone = GripAim.ConeStart + GripAim.ConeGrowth * this.Depth;
-				double growth = GripAim.ConeGrowth * this.Alignment;
+				double cone = KnuckleConfig.Game.ConeStart + KnuckleConfig.Game.ConeGrowth * this.Depth;
+				double growth = KnuckleConfig.Game.ConeGrowth * this.Alignment;
 				if (!GripAim.ClipCone(this.ViewSlope * this.ViewSlope - growth * growth, this.MovingMiss * this.ViewSlope - cone * growth,
 					this.FixedMissSq + this.MovingMiss * this.MovingMiss - cone * cone, ref min, ref max)) return false;
 			}
 
-			double depthSlope = GripAim.DepthWeight * this.Alignment;
+			double depthSlope = KnuckleConfig.Game.DepthWeight * this.Alignment;
 			double at = depthSlope >= 0 ? min : max;
 			if (this.ViewSlope > Math.Abs(depthSlope)) {
 				double closest = -this.MovingMiss / this.ViewSlope;
@@ -201,7 +197,7 @@ internal static class GripAim {
 				if (contactDepth <= 0) return false;
 			}
 			double miss = this.MovingMiss + this.ViewSlope * at;
-			float score = (float)(Math.Sqrt(this.FixedMissSq + miss * miss) + GripAim.DepthWeight * contactDepth);
+			float score = (float)(Math.Sqrt(this.FixedMissSq + miss * miss) + KnuckleConfig.Game.DepthWeight * contactDepth);
 			contact = new Contact(start + at, start + min, start + max, score);
 			return float.IsFinite(score);
 		}
@@ -245,8 +241,8 @@ internal static class GripAim {
 		float depth = Vector3.Dot(point, look);
 		if (depth <= 0) return float.PositiveInfinity;
 		float miss = (point - look * depth).Length();
-		float margin = aimedAtFace ? GripAim.Margin : (float)GripAim.AimMargin(depth);
+		float margin = aimedAtFace ? KnuckleConfig.Game.AimMargin : (float)GripAim.AimMargin(depth);
 		if (miss > margin) return float.PositiveInfinity;
-		return miss + GripAim.DepthWeight * depth;
+		return miss + KnuckleConfig.Game.DepthWeight * depth;
 	}
 }

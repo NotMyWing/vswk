@@ -9,7 +9,6 @@ namespace VintageKnuckle;
 
 internal sealed class WindmillGrip {
 	public const int SearchRadius = 16; // room for the wide millwright sails
-	private const double CatchAllowance = 0.35;
 	private static readonly ConditionalWeakTable<ICoreAPI, Dictionary<AssetLocation, SailShape?>> Shapes = new();
 	private static readonly ConditionalWeakTable<BEBehaviorMPBase, WindmillGrip> Rotors = new();
 
@@ -306,7 +305,7 @@ internal sealed class WindmillGrip {
 		var sail = WindmillGrip.Resolve(player.World, request.ToLedge(player.Pos.Dimension), out _, out var angular);
 		if (sail == null) return null;
 		var live = sail.Position;
-		bool visible = LedgeFinder.InReach(player, live, WindmillGrip.CatchAllowance, from)
+		bool visible = LedgeFinder.InReach(player, live, KnuckleConfig.Game.CatchAllowance, from)
 			? LedgeFinder.Visible(player, eye, live)
 			: WindmillGrip.PhaseVisible(player, sail, angular, graceMs, eye, from);
 		if (visible) return sail;
@@ -320,7 +319,7 @@ internal sealed class WindmillGrip {
 		var high = eye.Clone();
 		double farthest = 0;
 		bool reachable = false;
-		WindmillGrip.TryReach(player, sail, angular, WindmillGrip.CatchAllowance, graceMs, from, Include);
+		WindmillGrip.TryReach(player, sail, angular, KnuckleConfig.Game.CatchAllowance, graceMs, from, Include);
 		if (!reachable) return false;
 
 		// a phase-adjusted catch must see the live sail too
@@ -331,7 +330,7 @@ internal sealed class WindmillGrip {
 		LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, low, high, search, search.Boxes);
 		search.Beams(eye, sightRange);
 		search.Entities(new GripRay(eye, default, 0, (float)sightRange));
-		return Visible(live) && WindmillGrip.TryReach(player, sail, angular, WindmillGrip.CatchAllowance, graceMs, from, Visible);
+		return Visible(live) && WindmillGrip.TryReach(player, sail, angular, KnuckleConfig.Game.CatchAllowance, graceMs, from, Visible);
 
 		bool Visible(Vec3d point) => LedgeFinder.Visible(player, eye, point, search.Boxes);
 

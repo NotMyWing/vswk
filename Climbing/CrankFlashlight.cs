@@ -11,8 +11,7 @@ public sealed class CrankFlashlight : Block {
 	internal const string Until = "vkFlashlightUntil";
 	private const string GroundFace = "vkFlashlightFacing";
 	internal const string Stroke = "vkFlashlightStroke";
-	internal const int StrokeMs = 200;
-	internal const int MaxChargeMs = 180000;
+	internal static int MaxChargeMs => KnuckleConfig.Game.ChargeSeconds * 1000;
 	private static readonly AssetLocation PickupSound = new("vintageknuckle", "sounds/flashlight/pickup");
 	internal readonly Matrixf[] Resting = new Matrixf[4];
 	internal readonly Vec4f[] GroundLens = new Vec4f[4];

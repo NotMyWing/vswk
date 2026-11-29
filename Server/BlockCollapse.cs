@@ -7,10 +7,10 @@ namespace VintageKnuckle;
 
 internal static class BlockCollapse {
 	public static float Delay(IWorldAccessor world, Block block) => block.BlockMaterial switch {
-		EnumBlockMaterial.Leaves when block.Code?.FirstCodePart() is "leavesbranchy" or "leavesbranchystatic" => 1,
-		EnumBlockMaterial.Leaves => 0.5f,
-		EnumBlockMaterial.Sand when world.Config.GetBool("allowFallingBlocks") => 1,
-		EnumBlockMaterial.Gravel when world.Config.GetBool("allowFallingBlocks") => 2,
+		EnumBlockMaterial.Leaves when block.Code?.FirstCodePart() is "leavesbranchy" or "leavesbranchystatic" => KnuckleConfig.Game.BranchDelay,
+		EnumBlockMaterial.Leaves => KnuckleConfig.Game.LeafDelay,
+		EnumBlockMaterial.Sand when world.Config.GetBool("allowFallingBlocks") => KnuckleConfig.Game.SandDelay,
+		EnumBlockMaterial.Gravel when world.Config.GetBool("allowFallingBlocks") => KnuckleConfig.Game.GravelDelay,
 		_ => 0
 	};
 

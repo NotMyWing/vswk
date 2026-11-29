@@ -13,7 +13,7 @@ internal static class GripValidation {
 
 		var target = request.Position;
 		bool belowFeet = !request.OnBeam && request.SpearId == 0 && target.Y < (from?.Y ?? player.Pos.Y) - 0.4;
-		if (!LedgeFinder.InReach(player, target, 0.35, from) || belowFeet) {
+		if (!LedgeFinder.InReach(player, target, KnuckleConfig.Game.CatchAllowance, from) || belowFeet) {
 			waitForPosition = LedgeFinder.InReach(player, target, retryReach, from);
 			return null;
 		}

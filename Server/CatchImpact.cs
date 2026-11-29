@@ -30,6 +30,6 @@ internal static class CatchImpact {
 	}
 
 	private static void ScaleFallHit(Entity __instance, [HarmonyArgument(0)] DamageSource source, [HarmonyArgument(1)] ref float damage) {
-		if (CatchImpact.IsCatch(__instance) && source.Source == EnumDamageSource.Fall) damage /= 3;
+		if (CatchImpact.IsCatch(__instance) && source.Source == EnumDamageSource.Fall) damage *= KnuckleConfig.Game.CatchDamage;
 	}
 }

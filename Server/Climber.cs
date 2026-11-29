@@ -20,7 +20,7 @@ internal sealed class Climber {
 	public long LastTick, NextSync;
 	public double FallMotion;
 	public GripState? LastSent;
-	private bool hungry;
+	private float hungerRate;
 	private readonly BlockPos footing = new(0);
 	private readonly Action<Climber> beforeJump;
 	private readonly Queue<long> jumpKeys = new(), gripJumps = new();
@@ -173,7 +173,7 @@ internal sealed class Climber {
 
 	private void ChargeJump(Hand hand, GripAttempt grip, long now) {
 		this.Stamina.Jump(grip, hand == this.Left);
-		hand.GrabAfter = now + HandStamina.JumpDelayMs;
+		hand.GrabAfter = now + KnuckleConfig.Game.JumpDelayMs;
 	}
 
 	public void OnAction(EnumEntityAction action, bool down, ref EnumHandling handling) {
@@ -250,9 +250,10 @@ internal sealed class Climber {
 	}
 
 	public void UpdateHunger(bool value) {
-		if (value == this.hungry) return;
-		this.hungry = value;
-		if (value) this.Entity.Stats.Set("hungerrate", "vintageknuckle", 0.6f, persistent: false);
+		float rate = value ? KnuckleConfig.Game.HungerRate : 0;
+		if (rate == this.hungerRate) return;
+		this.hungerRate = rate;
+		if (rate > 0) this.Entity.Stats.Set("hungerrate", "vintageknuckle", rate, persistent: false);
 		else this.Entity.Stats.Remove("hungerrate", "vintageknuckle");
 	}
 

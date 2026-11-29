@@ -6,23 +6,20 @@ internal static class ClimbMotion {
 	public const float PhysicsTicksPerSecond = 60f;
 
 	public static bool RecoilBreaksGrip(Vector3 kick, Vector3 fromGrip) {
-		const float breakSpeed = 3f;
-		return Vector3.Dot(kick, fromGrip) > breakSpeed * fromGrip.Length();
+		return Vector3.Dot(kick, fromGrip) > KnuckleConfig.Game.BreakSpeed * fromGrip.Length();
 	}
 
 	public static Vector3 CameraRight(float yaw) => new(-MathF.Cos(yaw), 0, MathF.Sin(yaw));
 
 	private static bool CanPullUp(float heightBelowGrip, float lookY) {
-		const float minimumLookY = 0.5f; // 30 degrees above the horizon
-		return heightBelowGrip > 0 && lookY >= minimumLookY;
+		return heightBelowGrip > 0 && lookY >= KnuckleConfig.Game.PullLookY;
 	}
 
 	public static float PullUp(float verticalSpeed, float heightBelowGrip, float lookY, float dt) {
 		if (dt <= 0 || !ClimbMotion.CanPullUp(heightBelowGrip, lookY)) return verticalSpeed;
-		const float pullSpeed = 1.92f;
-		const float slowdownDistance = 0.4f;
-		float target = Math.Min(pullSpeed, heightBelowGrip / Math.Max(slowdownDistance / pullSpeed, dt));
-		return verticalSpeed + Math.Clamp(target - verticalSpeed, 0, 90f * dt);
+		float pullSpeed = KnuckleConfig.Game.PullSpeed;
+		float target = Math.Min(pullSpeed, heightBelowGrip / Math.Max(KnuckleConfig.Game.SlowdownDistance / pullSpeed, dt));
+		return verticalSpeed + Math.Clamp(target - verticalSpeed, 0, KnuckleConfig.Game.PullAcceleration * dt);
 	}
 
 	public static Vector3 Steer(Vector3 velocity, Vector3 look, Vector3 right, int forward, int strafe, bool grounded, float dt) {
@@ -34,8 +31,7 @@ internal static class ClimbMotion {
 		if (strength < 0.0001f) return velocity;
 
 		wish /= strength;
-		const float acceleration = 6f, steeringSpeed = 2f;
-		var push = Math.Clamp(steeringSpeed - Vector3.Dot(velocity, wish), 0, acceleration * Math.Min(1, strength) * dt);
+		var push = Math.Clamp(KnuckleConfig.Game.SteeringSpeed - Vector3.Dot(velocity, wish), 0, KnuckleConfig.Game.SteeringAcceleration * Math.Min(1, strength) * dt);
 		return velocity + wish * push;
 	}
 
