@@ -19,8 +19,12 @@ public sealed partial class VintageKnuckleSystem {
 
 	private static readonly AccessTools.FieldRef<SystemMouseInWorldInteractions, long> LastBuild =
 		AccessTools.FieldRefAccess<SystemMouseInWorldInteractions, long>("lastbuildMilliseconds");
+	private static readonly AccessTools.FieldRef<SystemPlayerControl, bool> SitRequested =
+		AccessTools.FieldRefAccess<SystemPlayerControl, bool>("nowFloorSitting");
 
 	private void PatchClient(Harmony harmony) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnKeyDown)),
+			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckSit)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.OnFocusChanged)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.StowFocusChanged)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
@@ -72,6 +76,19 @@ public sealed partial class VintageKnuckleSystem {
 
 		var damage = AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage));
 		harmony.Patch(damage, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckFallDamage)));
+	}
+
+	private static void StandUp(EntityPlayer player) {
+		foreach (var system in ((ClientMain)player.World).clientSystems) {
+			if (system is not SystemPlayerControl input) continue;
+			VintageKnuckleSystem.SitRequested(input) = false;
+			break;
+		}
+		player.Controls.FloorSitting = false;
+	}
+
+	private static void CheckSit(SystemPlayerControl __instance) {
+		if (VintageKnuckleSystem.active is { stance: true }) VintageKnuckleSystem.SitRequested(__instance) = false;
 	}
 
 	private static void StowFocusChanged(bool focus) {

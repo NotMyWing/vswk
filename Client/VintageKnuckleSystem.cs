@@ -103,6 +103,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.WatchPlayer(player);
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;
+		VintageKnuckleSystem.StandUp(player);
 		this.stowAfterUse = this.stowRightOnEntry ? StowedHands.ItemKey(player, false) : 0;
 		this.SetStowed(player, new(this.stowLeftOnEntry ? StowedHands.ItemKey(player, true) : 0, this.RestoreMainHand(player)));
 		if (this.api.Input.MouseButton.Left) {
