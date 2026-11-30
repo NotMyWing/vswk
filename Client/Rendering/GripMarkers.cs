@@ -22,6 +22,7 @@ internal sealed class GripMarkers : IRenderer {
 
 	private static readonly AccessTools.FieldRef<EntityShapeRenderer, ITexPositionSource> RendererTextures =
 		AccessTools.FieldRefAccess<EntityShapeRenderer, ITexPositionSource>("defaultTexSource");
+	private static readonly ConditionalWeakTable<IAnimator, Shape> PlayerShapes = new();
 
 	private readonly ICoreClientAPI api;
 	private IShaderProgram shader = null!;
@@ -40,6 +41,12 @@ internal sealed class GripMarkers : IRenderer {
 	public int RenderRange => 8;
 
 	internal static float ReturnProgress(double elapsed) => GameMath.SmoothStep((float)Math.Clamp(elapsed / 0.22, 0, 1));
+
+	internal static void RememberShape(EntityPlayer __instance, Shape entityShape) {
+		if ((__instance.World as IClientWorldAccessor)?.Player?.Entity != __instance) return;
+		if (__instance.SelfFpAnimManager?.Animator is { } first) GripMarkers.PlayerShapes.AddOrUpdate(first, entityShape);
+		if (__instance.TpAnimManager?.Animator is { } third) GripMarkers.PlayerShapes.AddOrUpdate(third, entityShape);
+	}
 
 	private sealed class HandTextures(ITexPositionSource source, Size2i atlasSize, TextureAtlasPosition missing) : ITexPositionSource {
 		public Size2i AtlasSize => atlasSize;
@@ -167,14 +174,15 @@ internal sealed class GripMarkers : IRenderer {
 			return palm;
 		}
 
-		public void Update(ICoreClientAPI api, EntityPlayer player, MultiTextureMeshRef currentMesh, ShapeElement? element) {
+		public void Update(ICoreClientAPI api, EntityPlayer player, IAnimator animator, MultiTextureMeshRef currentMesh, ShapeElement? element) {
 			if (this.source == element && this.playerMesh == currentMesh) return;
 
 			this.Mesh?.Dispose();
 			this.Mesh = null;
 			this.playerMesh = null;
 
-			var model = player.Properties.Client.LoadedShapeForEntity ?? player.Properties.Client.LoadedShape;
+			if (!GripMarkers.PlayerShapes.TryGetValue(animator, out var model))
+				model = player.Properties.Client.LoadedShapeForEntity ?? player.Properties.Client.LoadedShape;
 			if (model == null || element is not { From: { Length: 3 } from, To: { Length: 3 } to }) return;
 			if (player.Properties.Client.Renderer is not EntityShapeRenderer renderer) return;
 
@@ -367,7 +375,7 @@ internal sealed class GripMarkers : IRenderer {
 		if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) return;
 
 		var arm = hand.Rig(player, animator);
-		hand.Update(this.api, player, mesh, arm.Hand);
+		hand.Update(this.api, player, animator, mesh, arm.Hand);
 		if (hand.Mesh == null) return;
 
 		float size = player.Properties.Client.Size;

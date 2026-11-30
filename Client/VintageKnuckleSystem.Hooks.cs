@@ -36,6 +36,8 @@ public sealed partial class VintageKnuckleSystem {
 		LadderMovement.Patch(harmony);
 		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.OnTesselation),
+			[typeof(Shape).MakeByRefType(), typeof(string)]), postfix: new HarmonyMethod(typeof(GripMarkers), nameof(GripMarkers.RememberShape)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PoseGrips)));
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);

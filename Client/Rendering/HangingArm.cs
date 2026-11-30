@@ -19,6 +19,7 @@ internal sealed class HangingArm {
 		this.lower = HangingArm.Bone(player, animator, side, "lowerArm", "LowerArm");
 		var upper = HangingArm.Bone(player, animator, side, "upperArm", "UpperArm");
 		var palm = HangingArm.Bone(player, animator, side, "hand", "Hand");
+		if (palm?.ForElement is { StepParentName: not null } glove && glove.JointId == glove.ParentElement?.JointId) palm = null;
 		if (HangingArm.BelongsTo(this.lower, upper)) this.upper = upper;
 		if (this.lower == null || HangingArm.BelongsTo(palm, this.lower)) this.palm = palm;
 		var other = left ? "R" : "L";
