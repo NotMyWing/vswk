@@ -48,9 +48,9 @@ internal static class GripBlocks {
 
 	public static bool IsDoor(IBlockAccessor world, Block block, BlockPos pos) {
 		if (block is BlockMultiblock part) block = world.GetBlock(pos.AddCopy(part.OffsetInv));
-		
-		if (block is BlockBaseDoor or BlockFenceGate or BlockFenceGateRoughHewn or BlockCokeOvenDoor) return true;
-		return block.HasBehavior<BlockBehaviorDoor>()     ||
+
+		return block is BlockBaseDoor or BlockFenceGate or BlockFenceGateRoughHewn or BlockCokeOvenDoor ||
+			block.HasBehavior<BlockBehaviorDoor>()     ||
 			block.HasBehavior<BlockBehaviorTrapDoor>() ||
 			block.HasBehavior<BlockBehaviorJonasBoilerDoor>();
 	}

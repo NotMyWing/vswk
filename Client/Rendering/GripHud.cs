@@ -16,11 +16,12 @@ internal sealed class GripHud : HudElement {
 		this.left = left;
 		this.right = right;
 
-		int Icon(string name) => api.Render.GetOrLoadTexture(new AssetLocation("vintageknuckle", "textures/gui/" + name + ".png"));
-		this.palm = Icon("hand-open");
-		this.fist = Icon("hand-grabbed");
-		this.blocked = Icon("hand-blocked");
+		this.palm = this.Icon("hand-open");
+		this.fist = this.Icon("hand-grabbed");
+		this.blocked = this.Icon("hand-blocked");
 	}
+
+	private int Icon(string name) => this.capi.Render.GetOrLoadTexture(new AssetLocation("vintageknuckle", $"textures/gui/{name}.png"));
 
 	public override void OnRenderGUI(float dt) {
 		if (this.capi.HideGuis) return;

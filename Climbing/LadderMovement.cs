@@ -51,15 +51,18 @@ internal static class LadderMovement {
 	private static bool GetStepBoxes(IBlockAccessor world, Cuboidf body, Vec3d pos, out CachedCuboidList boxes, BlockPos tmp,
 		bool touch, EntityBehaviorControlledPhysics physics) {
 		if (!EntityBehaviorControlledPhysics.GetCollidingCollisionBox(world, body, pos, out boxes, tmp, touch)) return false;
-		if (!LadderMovement.InStance(physics.Entity)) return true;
+		return !LadderMovement.InStance(physics.Entity) || LadderMovement.RemoveLadders(boxes);
+	}
 
+	private static bool RemoveLadders(CachedCuboidList boxes) {
 		int kept = 0;
 		for (int i = 0; i < boxes.Count; i++) {
 			if (GripBlocks.IsLadder(boxes.blocks[i], boxes.positions[i], out _)) continue;
 			if (kept != i) {
-				boxes.cuboids[kept] = boxes.cuboids[i];
+				// the engine refills these objects in place on the next collision check
+				(boxes.cuboids[kept], boxes.cuboids[i]) = (boxes.cuboids[i], boxes.cuboids[kept]);
 				boxes.blocks[kept] = boxes.blocks[i];
-				boxes.positions[kept] = boxes.positions[i];
+				(boxes.positions[kept], boxes.positions[i]) = (boxes.positions[i], boxes.positions[kept]);
 			}
 			kept++;
 		}

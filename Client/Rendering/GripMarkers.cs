@@ -314,8 +314,11 @@ internal sealed class GripMarkers : IRenderer {
 		if (this.posed.Length != original.Length) this.posed = new float[original.Length];
 		original.CopyTo(this.posed, 0);
 
-		void Pose(Hand hand, float shared) {
-			if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) return;
+		var spread = hands.Spread(player.Properties.Client.Size);
+		for (int i = 0; i < 2; i++) {
+			var hand = i == 0 ? hands.Left : hands.Right;
+			float shared = i == 0 ? spread.Left : spread.Right;
+			if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) continue;
 
 			var arm = hand.Rig(player, animator);
 			arm.Return = hand.Return;
@@ -330,7 +333,7 @@ internal sealed class GripMarkers : IRenderer {
 				var placement = Matrix4x4.CreateTranslation(-pad) * Matrix4x4.CreateScale(player.Properties.Client.Size)
 					* Matrix4x4.CreateWorld(contact, palm.Up * hand.PalmRoll, palm.Outward) * toModel;
 				arm.PoseOnModel(original, this.posed, pad, placement, this.frameTime, shadow, remote);
-				return;
+				continue;
 			}
 
 			if (arm.HandPose is { } native) {
@@ -343,10 +346,6 @@ internal sealed class GripMarkers : IRenderer {
 			var wrist = this.FirstPersonWrist(player, arm, palm, toModel);
 			arm.PoseFirstPerson(original, this.posed, wrist, this.frameTime, planted, eyeLevel);
 		}
-
-		var spread = hands.Spread(player.Properties.Client.Size);
-		Pose(hands.Left, spread.Left);
-		Pose(hands.Right, spread.Right);
 		return this.posed;
 	}
 

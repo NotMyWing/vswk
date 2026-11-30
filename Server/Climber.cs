@@ -37,7 +37,7 @@ internal sealed class Climber {
 
 	public bool Holding => this.Left.Hold != null || this.Right.Hold != null;
 	public bool Climbing => this.Stance || this.Holding || this.Left.Pending || this.Right.Pending;
-	public bool Rested => this.Left.Stamina.Amount == 100 && this.Right.Stamina.Amount == 100;
+	public bool Rested => this.Left.Stamina.Rested && this.Right.Stamina.Rested;
 
 	public bool FinishedPending => !this.Stamina.Pending && ((this.LastSent?.LeftPending == true && !this.Left.Pending) ||
 		(this.LastSent?.RightPending == true && !this.Right.Pending));
@@ -142,20 +142,20 @@ internal sealed class Climber {
 	public void SettleStamina(ref int left, ref int right) {
 		this.Stamina.Settle();
 		if (this.Stamina.CorrectionRequired) {
-			Correct(this.Left, ref left);
-			Correct(this.Right, ref right);
+			this.DropRejectedGrip(this.Left, ref left);
+			this.DropRejectedGrip(this.Right, ref right);
 		}
 		int slipLeft = this.Left.CheckStamina(this.Entity, this.Stamina, true);
 		int slipRight = this.Right.CheckStamina(this.Entity, this.Stamina, false);
 		if (slipLeft != 0) left = slipLeft;
 		if (slipRight != 0) right = slipRight;
+	}
 
-		void Correct(Hand hand, ref int released) {
-			hand.Released.RemoveAll(static grip => grip.Valid.HasValue);
-			if (hand.Active is not { Valid: false }) return;
-			hand.Drop(this.Entity);
-			released = hand.Revision;
-		}
+	private void DropRejectedGrip(Hand hand, ref int released) {
+		hand.Released.RemoveAll(static grip => grip.Valid.HasValue);
+		if (hand.Active is not { Valid: false }) return;
+		hand.Drop(this.Entity);
+		released = hand.Revision;
 	}
 
 	public void KickOff(Hand hand) {
@@ -181,14 +181,14 @@ internal sealed class Climber {
 
 		this.beforeJump(this);
 		this.RememberJump(this.jumpKeys, now);
-		Schedule(this.Left);
-		Schedule(this.Right);
+		this.ScheduleJump(this.Left, now);
+		this.ScheduleJump(this.Right, now);
+	}
 
-		void Schedule(Hand hand) {
-			if (hand.KickAt != 0 || hand.Active is not { } grip || now < grip.Starts) return;
-			this.ChargeJump(hand, grip, now);
-			hand.KickAt = now + Climber.NativeJumpWaitMs;
-		}
+	private void ScheduleJump(Hand hand, long now) {
+		if (hand.KickAt != 0 || hand.Active is not { } grip || now < grip.Starts) return;
+		this.ChargeJump(hand, grip, now);
+		hand.KickAt = now + Climber.NativeJumpWaitMs;
 	}
 
 	public void GripJumpReported(GripChange change) {
@@ -279,7 +279,7 @@ internal sealed class Climber {
 
 	public void Save() {
 		var (left, right) = this.Stamina.Confirmed();
-		if (left.Amount == 100 && right.Amount == 100) {
+		if (left.Rested && right.Rested) {
 			this.Owner.RemoveModdata(Climber.SaveKey);
 			return;
 		}

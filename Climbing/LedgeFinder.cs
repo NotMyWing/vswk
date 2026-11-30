@@ -45,7 +45,6 @@ internal static class LedgeFinder {
 		search.Entities(ray);
 		float bestScore = float.PositiveInfinity;
 		Ledge? grip = null;
-		var spans = search.Spans;
 		int blockCount = specialOnly ? 0 : boxes.Count;
 		for (int i = 0; i < blockCount; i++) {
 			var box = boxes[i];
@@ -62,58 +61,63 @@ internal static class LedgeFinder {
 				}
 			}
 
-			FindEdges(box, underside: false);
-			if (box.CanGripUnderside && box.Y1 >= feet.Y - 0.05) FindEdges(box, underside: true);
+			grip = LedgeFinder.FindEdges(search, ray, box, false, ref bestScore) ?? grip;
+			if (box.CanGripUnderside && box.Y1 >= feet.Y - 0.05)
+				grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
 		}
 
 		var nearby = NearbyGrips.Find(player, ray);
 		grip = WindmillGrip.Find(player, ray, boxes, nearby.Windmills, sailStep, ref bestScore) ?? grip;
 		grip = BeamGrip.Find(player, ray, boxes, search.Beams(eye, range + eyeHeight), ref bestScore) ?? grip;
 		return SpearGrip.Find(player, ray, boxes, bestScore, search.Spears) ?? grip;
+	}
 
-		void FindEdges(CollisionBox box, bool underside) {
-			bool aimedAtFace = underside && box.HitsUnderside(eye, end);
-			foreach (var face in BlockFacing.HORIZONTALS) {
-				var n = face.Normali;
-				var edge = new BlockEdge(box, face, underside);
-				if (!GripAim.TryEdge(ray, edge, edge.Span, aimedAtFace, out var full)) continue;
-				if (full.Score >= bestScore) continue;
+	private static Ledge? FindEdges(GripSearch search, GripRay ray, CollisionBox box, bool underside, ref float bestScore) {
+		var player = search.Player;
+		var eye = ray.Eye;
+		var spans = search.Spans;
+		Ledge? grip = null;
+		bool aimedAtFace = underside && box.HitsUnderside(eye, search.End);
+		foreach (var face in BlockFacing.HORIZONTALS) {
+			var n = face.Normali;
+			var edge = new BlockEdge(box, face, underside);
+			if (!GripAim.TryEdge(ray, edge, edge.Span, aimedAtFace, out var full)) continue;
+			if (full.Score >= bestScore) continue;
 
-				spans.Clear();
-				spans.Add(edge.Span);
-				for (int i = 0; i < search.Shadows.Count && spans.Count != 0; i++)
-					search.Shadows[i].Trim(edge, spans, eye);
-				if (spans.Count == 0) continue;
-				foreach (var neighbor in boxes) {
-					edge.Trim(spans, neighbor, eye);
-					if (spans.Count == 0) break;
+			spans.Clear();
+			spans.Add(edge.Span);
+			for (int i = 0; i < search.Shadows.Count && spans.Count != 0; i++)
+				search.Shadows[i].Trim(edge, spans, eye);
+			if (spans.Count == 0) continue;
+			foreach (var neighbor in search.Boxes) {
+				edge.Trim(spans, neighbor, eye);
+				if (spans.Count == 0) break;
+			}
+
+			foreach (var span in spans) {
+				var contact = full with { Min = Math.Max(span.Min, full.Min), Max = Math.Min(span.Max, full.Max) };
+				if (contact.At < span.Min || contact.At > span.Max) {
+					if (!GripAim.TryEdge(ray, edge, span, aimedAtFace, out contact)) continue;
 				}
 
-				foreach (var span in spans) {
-					var contact = full with { Min = Math.Max(span.Min, full.Min), Max = Math.Min(span.Max, full.Max) };
-					if (contact.At < span.Min || contact.At > span.Max) {
-						if (!GripAim.TryEdge(ray, edge, span, aimedAtFace, out contact)) continue;
-					}
-
-					double at = Math.Clamp(contact.At, span.Min, span.Max);
-					float score = contact.Score;
-					if (score >= bestScore) continue;
-					if (LedgeFinder.EdgeBlocked(player, eye, edge, at, search)) {
-						var sight = new EdgeSight(player, ray, edge, search, aimedAtFace);
-						var visible = search.VisibleEdge(eye, edge, sight);
-						if (!contact.AroundBlocker(sight, visible, bestScore, out at, out score)) continue;
-					}
-
-					var (hitX, hitZ) = edge.PointAt(at);
-					var lip = new Ledge(box.X, box.Y, box.Z, pos.Dimension, box.Block.Id, n.X, n.Z, hitX, hitZ) {
-						Top = edge.Height, EdgeMin = span.Min, EdgeMax = span.Max
-					};
-
-					bestScore = score;
-					grip = lip;
+				double at = Math.Clamp(contact.At, span.Min, span.Max);
+				float score = contact.Score;
+				if (score >= bestScore) continue;
+				if (LedgeFinder.EdgeBlocked(player, eye, edge, at, search)) {
+					var sight = new EdgeSight(player, ray, edge, search, aimedAtFace);
+					var visible = search.VisibleEdge(eye, edge, sight);
+					if (!contact.AroundBlocker(sight, visible, bestScore, out at, out score)) continue;
 				}
+
+				var (hitX, hitZ) = edge.PointAt(at);
+				grip = new Ledge(box.X, box.Y, box.Z, player.Pos.Dimension, box.Block.Id, n.X, n.Z, hitX, hitZ) {
+					Top = edge.Height, EdgeMin = span.Min, EdgeMax = span.Max
+				};
+
+				bestScore = score;
 			}
 		}
+		return grip;
 	}
 
 	private readonly record struct EdgeSight(EntityPlayer Player, GripRay Ray, BlockEdge Edge, GripSearch Search, bool Underside) : GripAim.ISightLine {
@@ -226,9 +230,10 @@ internal static class LedgeFinder {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
 
-		double minX = Math.Min(eye.X, end.X) - GripAim.MaxMargin, maxX = Math.Max(eye.X, end.X) + GripAim.MaxMargin;
-		double minY = Math.Min(eye.Y, end.Y) - GripAim.MaxMargin, maxY = Math.Max(eye.Y, end.Y) + GripAim.MaxMargin;
-		double minZ = Math.Min(eye.Z, end.Z) - GripAim.MaxMargin, maxZ = Math.Max(eye.Z, end.Z) + GripAim.MaxMargin;
+		double margin = GripAim.MaxMargin;
+		double minX = Math.Min(eye.X, end.X) - margin, maxX = Math.Max(eye.X, end.X) + margin;
+		double minY = Math.Min(eye.Y, end.Y) - margin, maxY = Math.Max(eye.Y, end.Y) + margin;
+		double minZ = Math.Min(eye.Z, end.Z) - margin, maxZ = Math.Max(eye.Z, end.Z) + margin;
 
 		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
 		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)

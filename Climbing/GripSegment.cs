@@ -7,7 +7,10 @@ namespace VintageKnuckle;
 
 internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 	public static Vector3 Offset(Vec3d point, Vec3d origin) =>
-		new((float)(point.X - origin.X), (float)(point.Y - origin.Y), (float)(point.Z - origin.Z));
+		GripSegment.Offset(point.X, point.Y, point.Z, origin);
+
+	public static Vector3 Offset(double x, double y, double z, Vec3d origin) =>
+		new((float)(x - origin.X), (float)(y - origin.Y), (float)(z - origin.Z));
 
 	public bool CanAim(GripRay ray, Vector3 eyeOffset, double movement, double angle) {
 		if (this.InReach(ray, eyeOffset, movement) is not { } segment) return false;
@@ -19,47 +22,48 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		var start = this.Start - eyeOffset;
 		var axis = this.End - this.Start;
 		double reach = ray.Range + movement + tolerance;
-		double first = 1, last = 0;
+		var span = (First: 1d, Last: 0d);
 
 		if (axis.Y == 0) {
-			Clip(0, 1);
+			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, 0, 1, ref span);
 		} else {
 			double feet = (-ray.EyeHeight - (double)start.Y) / axis.Y;
 			double eye = -(double)start.Y / axis.Y;
 			double low = Math.Clamp(Math.Min(feet, eye), 0, 1), high = Math.Clamp(Math.Max(feet, eye), 0, 1);
-			Clip(0, low);
-			Clip(low, high);
-			Clip(high, 1);
+			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, 0, low, ref span);
+			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, low, high, ref span);
+			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, high, 1, ref span);
 		}
 
-		return first <= last ? new GripSegment(start + (float)first * axis, start + (float)last * axis) : null;
+		return span.First <= span.Last ? new GripSegment(start + (float)span.First * axis, start + (float)span.Last * axis) : null;
+	}
 
-		void Clip(double low, double high) {
-			var point = start;
-			var delta = axis;
-			double y = start.Y + axis.Y * ((low + high) * 0.5);
-			if (y < -ray.EyeHeight) {
-				point.Y += ray.EyeHeight;
-			} else if (y <= 0) {
-				point.Y = delta.Y = 0;
-			}
-
-			double speedSq = GripSegment.Dot(delta, delta);
-			double distanceSq = GripSegment.Dot(point, point);
-			if (speedSq > 0) {
-				double projection = GripSegment.Dot(point, delta);
-				double center = -projection / speedSq;
-				double remainder = reach * reach - distanceSq + projection * projection / speedSq;
-				if (remainder < 0) return;
-				double width = Math.Sqrt(remainder / speedSq);
-				low = Math.Max(low, center - width);
-				high = Math.Min(high, center + width);
-			} else if (distanceSq > reach * reach) return;
-			if (low > high) return;
-
-			first = Math.Min(first, low);
-			last = Math.Max(last, high);
+	private static void ClipReach(Vector3 start, Vector3 axis, float eyeHeight, double reach, double low, double high,
+		ref (double First, double Last) span) {
+		var point = start;
+		var delta = axis;
+		double y = start.Y + axis.Y * ((low + high) * 0.5);
+		if (y < -eyeHeight) {
+			point.Y += eyeHeight;
+		} else if (y <= 0) {
+			point.Y = delta.Y = 0;
 		}
+
+		double speedSq = GripSegment.Dot(delta, delta);
+		double distanceSq = GripSegment.Dot(point, point);
+		if (speedSq > 0) {
+			double projection = GripSegment.Dot(point, delta);
+			double center = -projection / speedSq;
+			double remainder = reach * reach - distanceSq + projection * projection / speedSq;
+			if (remainder < 0) return;
+			double width = Math.Sqrt(remainder / speedSq);
+			low = Math.Max(low, center - width);
+			high = Math.Min(high, center + width);
+		} else if (distanceSq > reach * reach) return;
+		if (low > high) return;
+
+		span.First = Math.Min(span.First, low);
+		span.Last = Math.Max(span.Last, high);
 	}
 
 	internal static bool PassesAim(Vector3 a, Vector3 b, Vector3 look, double error, bool underside = false) {
@@ -101,22 +105,22 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		var axis = segment / length;
 		var difference = eye - this.Start;
 		float near = 0, far = 0.99999f;
-		if (!Clip(Vector3.Dot(difference, axis), Vector3.Dot(ray, axis), 0, length, ref near, ref far)) return false;
+		if (!GripSegment.Clip(Vector3.Dot(difference, axis), Vector3.Dot(ray, axis), 0, length, ref near, ref far)) return false;
 
 		var side = Vector3.Cross(axis, Vector3.UnitY);
 		float horizontal = side.Length();
 		side = horizontal > 0.00001f ? side / horizontal : Vector3.UnitZ;
 		var up = Vector3.Cross(axis, side);
-		return Clip(Vector3.Dot(difference, up), Vector3.Dot(ray, up), bounds.X, bounds.Z, ref near, ref far)
-			&& Clip(Vector3.Dot(difference, side), Vector3.Dot(ray, side), bounds.Y, bounds.W, ref near, ref far);
+		return GripSegment.Clip(Vector3.Dot(difference, up), Vector3.Dot(ray, up), bounds.X, bounds.Z, ref near, ref far)
+			&& GripSegment.Clip(Vector3.Dot(difference, side), Vector3.Dot(ray, side), bounds.Y, bounds.W, ref near, ref far);
+	}
 
-		static bool Clip(float origin, float delta, float min, float max, ref float near, ref float far) {
-			if (Math.Abs(delta) < 0.000001f) return origin > min && origin < max;
-			float first = (min - origin) / delta, last = (max - origin) / delta;
-			near = Math.Max(near, Math.Min(first, last));
-			far = Math.Min(far, Math.Max(first, last));
-			return near < far;
-		}
+	private static bool Clip(float origin, float delta, float min, float max, ref float near, ref float far) {
+		if (Math.Abs(delta) < 0.000001f) return origin > min && origin < max;
+		float first = (min - origin) / delta, last = (max - origin) / delta;
+		near = Math.Max(near, Math.Min(first, last));
+		far = Math.Min(far, Math.Max(first, last));
+		return near < far;
 	}
 
 	public Vec3d? Find(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, ref float bestScore,

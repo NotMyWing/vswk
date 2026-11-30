@@ -19,6 +19,7 @@ public sealed class KnuckleConfig : ModSystem {
 	private readonly Dictionary<string, Setting> settings = [];
 	private readonly Changes changes = new();
 	private ICoreServerAPI? server;
+	private IEventAPI? configEvents;
 	private IServerNetworkChannel? channel;
 
 	private sealed record Setting(FieldInfo Field, float Min, float Max, bool Local);
@@ -42,8 +43,9 @@ public sealed class KnuckleConfig : ModSystem {
 		}
 
 		if (!api.ModLoader.IsModEnabled("configlib")) return;
-		api.Event.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-loaded");
-		api.Event.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-changed");
+		this.configEvents = api.Event;
+		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-loaded");
+		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-changed");
 	}
 
 	public override void AssetsLoaded(ICoreAPI api) {
@@ -68,6 +70,7 @@ public sealed class KnuckleConfig : ModSystem {
 		this.Set(setting, value);
 		if (this.server == null) return;
 
+		this.values.RefreshStaminaRates();
 		this.changes.Values[code] = value;
 		this.channel!.BroadcastPacket(this.changes);
 	}
@@ -83,9 +86,13 @@ public sealed class KnuckleConfig : ModSystem {
 		foreach (var (code, value) in packet.Values) {
 			if (this.settings.TryGetValue(code, out var setting) && !setting.Local) this.Set(setting, value);
 		}
+		this.values.RefreshStaminaRates();
 	}
 
 	public override void Dispose() {
+		// the event bus removes one registration per call
+		this.configEvents?.UnregisterEventBusListener(this.ApplyEvent);
+		this.configEvents?.UnregisterEventBusListener(this.ApplyEvent);
 		if (this.server != null) this.server.Event.PlayerNowPlaying -= this.Join;
 		if (KnuckleConfig.host == this) KnuckleConfig.host = null;
 		if (KnuckleConfig.client == this) KnuckleConfig.client = null;

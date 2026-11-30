@@ -113,9 +113,9 @@ internal sealed partial class GripSearch {
 		// the game only tests entities within the length of the individual ray
 		var a = edge.SightPoint(span.Min);
 		var b = edge.SightPoint(span.Max);
-		static double Gap(double a, double b, double c, double d) =>
-			Math.Max(0, Math.Max(Math.Min(a, b), Math.Min(c, d)) - Math.Min(Math.Max(a, b), Math.Max(c, d)));
-		double x = Gap(start.X, end.X, a.X, b.X), y = Gap(start.Y, end.Y, a.Y, b.Y), z = Gap(start.Z, end.Z, a.Z, b.Z);
+		double x = GripSearch.Gap(start.X, end.X, a.X, b.X);
+		double y = GripSearch.Gap(start.Y, end.Y, a.Y, b.Y);
+		double z = GripSearch.Gap(start.Z, end.Z, a.Z, b.Z);
 		float shortest = (float)Math.Sqrt(x * x + y * y + z * z);
 		double dy = this.dimensionOffset;
 		var origin = this.ray.origin;
@@ -131,18 +131,24 @@ internal sealed partial class GripSearch {
 		if (entity == null || !entity.InRangeOf(origin.Set(start.X, start.Y + dy, start.Z), shortest * shortest, shortest) ||
 			!entity.InRangeOf(origin.Set(end.X, end.Y + dy, end.Z), shortest * shortest, shortest)) return false;
 
-		int box = Hit(start, a);
-		if (box < 0 || !this.NativeBox(entity, box) || Hit(start, b) != box || Hit(end, a) != box || Hit(end, b) != box) return false;
+		int box = this.HitBox(entity, test, start, a);
+		if (box < 0 || !this.NativeBox(entity, box)) return false;
+		if (this.HitBox(entity, test, start, b) != box ||
+			this.HitBox(entity, test, end, a)   != box ||
+			this.HitBox(entity, test, end, b)   != box) return false;
 		// crossing into the model can let the player see out between the two poses
-		return Hit(start, end) < 0 && Hit(end, start) < 0;
+		return this.HitBox(entity, test, start, end) < 0 && this.HitBox(entity, test, end, start) < 0;
+	}
 
-		int Hit(Vec3d eye, Vec3d point) {
-			var ray = this.LoadRay(test, eye, point, dy);
-			test.hitPosition = this.rayHit.Set(ray.origin);
-			int index = 0;
-			return entity.IntersectsRay(ray, test, out _, ref index) && ray.origin.SquareDistanceTo(test.hitPosition) <= eye.SquareDistanceTo(point)
-				? index : -1;
-		}
+	private static double Gap(double a, double b, double c, double d) =>
+		Math.Max(0, Math.Max(Math.Min(a, b), Math.Min(c, d)) - Math.Min(Math.Max(a, b), Math.Max(c, d)));
+
+	private int HitBox(Entity entity, AABBIntersectionTest test, Vec3d eye, Vec3d point) {
+		var ray = this.LoadRay(test, eye, point, this.dimensionOffset);
+		test.hitPosition = this.rayHit.Set(ray.origin);
+		int index = 0;
+		return entity.IntersectsRay(ray, test, out _, ref index) && ray.origin.SquareDistanceTo(test.hitPosition) <= eye.SquareDistanceTo(point)
+			? index : -1;
 	}
 
 	private EntitySelection? TraceCustom(Vec3d from, Vec3d to, Entity? ignore) {

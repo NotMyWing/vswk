@@ -55,49 +55,47 @@ internal static class GripAim {
 	internal readonly record struct Contact(double At, double Min, double Max, float Score) {
 		public bool AroundBlocker<T>(T sight, List<double>? visible, float limit, out double at, out float score)
 			where T : struct, ISightLine {
-			double bestAt = this.At, blocked = this.At;
-			float best = limit;
+			at = this.At;
+			score = limit;
 			if (visible == null) {
-				Scan(this.Min);
-				Scan(this.Max);
+				this.Scan(sight, this.Min, ref at, ref score);
+				this.Scan(sight, this.Max, ref at, ref score);
 			} else {
-				int index = visible.BinarySearch(blocked);
+				int index = visible.BinarySearch(this.At);
 				if (index < 0) index = ~index;
-				if (index > 0 && visible[index - 1] >= this.Min) Refine(visible[index - 1]);
-				else if (sight.Visible(this.Min, out _)) Refine(this.Min);
-				if (index < visible.Count && visible[index] <= this.Max) Refine(visible[index]);
-				else if (sight.Visible(this.Max, out _)) Refine(this.Max);
+				if (index > 0 && visible[index - 1] >= this.Min) this.Refine(sight, visible[index - 1], ref at, ref score);
+				else if (sight.Visible(this.Min, out _)) this.Refine(sight, this.Min, ref at, ref score);
+				if (index < visible.Count && visible[index] <= this.Max) this.Refine(sight, visible[index], ref at, ref score);
+				else if (sight.Visible(this.Max, out _)) this.Refine(sight, this.Max, ref at, ref score);
 			}
-			at = bestAt;
-			score = best;
-			return best < limit;
+			return score < limit;
+		}
 
-			void Scan(double end) {
-				double next = blocked;
-				while (next != end) {
-					bool clear = sight.Visible(next, out var blocker);
-					if (clear && float.IsFinite(sight.Score(next))) {
-						Refine(next);
-						return;
-					}
-					double exit = blocker?.Exit(sight, next, end) ?? next;
-					double distance = Math.Min(GripAim.SightSpacing, Math.Abs(end - next));
-					next = exit != next ? exit : next + Math.CopySign(distance, end - next);
-					if (float.IsFinite(best) && sight.Score(next) >= best) return;
+		private void Scan<T>(T sight, double end, ref double at, ref float score) where T : struct, ISightLine {
+			double next = this.At;
+			while (next != end) {
+				bool clear = sight.Visible(next, out var blocker);
+				if (clear && float.IsFinite(sight.Score(next))) {
+					this.Refine(sight, next, ref at, ref score);
+					return;
 				}
-				if (sight.Visible(end, out _)) Refine(end);
+				double exit = blocker?.Exit(sight, next, end) ?? next;
+				double distance = Math.Min(GripAim.SightSpacing, Math.Abs(end - next));
+				next = exit != next ? exit : next + Math.CopySign(distance, end - next);
+				if (float.IsFinite(score) && sight.Score(next) >= score) return;
 			}
+			if (sight.Visible(end, out _)) this.Refine(sight, end, ref at, ref score);
+		}
 
-			void Refine(double next) {
-				double previous = next + Math.CopySign(Math.Min(GripAim.SightSpacing, Math.Abs(next - blocked)), blocked - next);
-				for (int i = 0; i < 5; i++) {
-					double middle = (previous + next) / 2;
-					if (float.IsFinite(sight.Score(middle)) && sight.Visible(middle, out _)) next = middle;
-					else previous = middle;
-				}
-				float value = sight.Score(next);
-				if (value < best) (bestAt, best) = (next, value);
+		private void Refine<T>(T sight, double next, ref double at, ref float score) where T : struct, ISightLine {
+			double previous = next + Math.CopySign(Math.Min(GripAim.SightSpacing, Math.Abs(next - this.At)), this.At - next);
+			for (int i = 0; i < 5; i++) {
+				double middle = (previous + next) / 2;
+				if (float.IsFinite(sight.Score(middle)) && sight.Visible(middle, out _)) next = middle;
+				else previous = middle;
 			}
+			float value = sight.Score(next);
+			if (value < score) (at, score) = (next, value);
 		}
 	}
 

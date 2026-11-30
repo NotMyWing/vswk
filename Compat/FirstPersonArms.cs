@@ -50,23 +50,21 @@ internal static class FirstPersonArms {
 		var arms = new HashSet<int>();
 		var body = new HashSet<int>();
 
-		void Visit(ShapeElement element, bool arm) {
-			arm |= string.Equals(element.Name, left, StringComparison.OrdinalIgnoreCase) ||
-				string.Equals(element.Name, right, StringComparison.OrdinalIgnoreCase);
-			if (element.FacesResolved?.Any(face => face != null) == true) {
-				var joints = arm ? arms : body;
-				joints.Add(element.JointId);
-			}
+		foreach (var root in shape.Elements) FirstPersonArms.CollectJoints(root, left, right, false, arms, body);
+		arms.ExceptWith(body);
+		if (arms.Count > 0) FirstPersonArms.ArmJoints.Add(mesh, arms);
+	}
 
-			if (element.Children == null) return;
-			foreach (var child in element.Children) Visit(child, arm);
+	private static void CollectJoints(ShapeElement element, string left, string right, bool arm, HashSet<int> arms, HashSet<int> body) {
+		arm |= string.Equals(element.Name, left, StringComparison.OrdinalIgnoreCase) ||
+			string.Equals(element.Name, right, StringComparison.OrdinalIgnoreCase);
+		if (element.FacesResolved?.Any(static face => face != null) == true) {
+			var joints = arm ? arms : body;
+			joints.Add(element.JointId);
 		}
 
-		foreach (var root in shape.Elements) Visit(root, false);
-		if (arms.Count == 0) return;
-
-		arms.ExceptWith(body);
-		FirstPersonArms.ArmJoints.Add(mesh, arms);
+		if (element.Children == null) return;
+		foreach (var child in element.Children) FirstPersonArms.CollectJoints(child, left, right, arm, arms, body);
 	}
 
 	private static IEnumerable<CodeInstruction> FilterArms(IEnumerable<CodeInstruction> code) {

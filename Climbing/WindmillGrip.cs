@@ -162,7 +162,6 @@ internal sealed class WindmillGrip {
 		var eye = ray.Eye;
 		var point = GripSearch.For(player)?.SightPoint ?? new Vec3d();
 		Ledge? best = null;
-		float scoreToBeat = bestScore;
 		Span<Vector3> alternatives = stackalloc Vector3[SailShape.Face.AlternateCount];
 		Span<(float Score, int Point)> ranked = stackalloc (float, int)[SailShape.Face.AlternateCount];
 
@@ -193,14 +192,19 @@ internal sealed class WindmillGrip {
 				var localEye = Vector3.Transform(fromHub, inverse);
 				var localLook = Vector3.Transform(ray.Look, inverse);
 				var localDown = Vector3.Transform(-Vector3.UnitY, inverse);
-				bool foundThisPose = false;
+				float before = bestScore;
+				bool previousPose = pose != rotation;
 				foreach (var face in sails.Faces) {
 					if (!face.Aim(localEye, localLook, ray.Length, out var local)) continue;
 
 					var offset = Vector3.Transform(local, pose);
 					float score = ray.Score(offset - fromHub);
-					if (score < scoreToBeat && See(local, offset, score)) continue;
-					if (!face.CanImprove(localEye, localLook, ray.Length, local, scoreToBeat) ||
+					if (score < bestScore && mill.VisibleContact(player, ray, boxes, point, local, offset, rotation, previousPose) is { } hit) {
+						best = hit;
+						bestScore = score;
+						continue;
+					}
+					if (!face.CanImprove(localEye, localLook, ray.Length, local, bestScore) ||
 						!face.Alternatives(localEye, localLook, localDown, ray.EyeHeight, ray.Range, local, alternatives)) continue;
 
 					int count = 0;
@@ -208,75 +212,85 @@ internal sealed class WindmillGrip {
 						var alternate = alternatives[j];
 						if (Vector3.DistanceSquared(alternate, local) <= 0.000001f) continue;
 						float alternateScore = ray.Score(Vector3.Transform(alternate, pose) - fromHub);
-						if (alternateScore < scoreToBeat) ranked[count++] = (alternateScore, j);
+						if (alternateScore < bestScore) ranked[count++] = (alternateScore, j);
 					}
 
 					var viable = ranked[..count];
 					viable.Sort();
 					foreach (var candidate in viable) {
 						var alternate = alternatives[candidate.Point];
-						if (See(alternate, Vector3.Transform(alternate, pose), candidate.Score)) break;
+						var contact = mill.VisibleContact(player, ray, boxes, point, alternate, Vector3.Transform(alternate, pose),
+							rotation, previousPose);
+						if (contact == null) continue;
+						best = contact;
+						bestScore = candidate.Score;
+						break;
 					}
 				}
-				if (foundThisPose) break;
-
-				bool See(Vector3 local, Vector3 offset, float score) {
-					point.Set(hub.X + 0.5 + offset.X, hub.Y + 0.5 + offset.Y, hub.Z + 0.5 + offset.Z);
-					if (!LedgeFinder.Visible(player, eye, point, boxes)) return false;
-					if (pose != rotation) {
-						offset = Vector3.Transform(local, rotation);
-						point.Set(hub.X + 0.5 + offset.X, hub.Y + 0.5 + offset.Y, hub.Z + 0.5 + offset.Z);
-						if (!LedgeFinder.Visible(player, eye, point)) return false;
-					}
-
-					best = mill.Contact(local, offset);
-					scoreToBeat = score;
-					foundThisPose = true;
-					return true;
-				}
+				if (bestScore < before) break;
 			}
 		}
-		bestScore = scoreToBeat;
 		return best;
 	}
 
-	public static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs) {
-		return WindmillGrip.TryReach(player, sail, angular, allowance, graceMs, null, null);
+	private Ledge? VisibleContact(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, Vec3d point,
+		Vector3 local, Vector3 offset, Quaternion rotation, bool previousPose) {
+		var hub = this.rotor.Position;
+		point.Set(hub.X + 0.5 + offset.X, hub.Y + 0.5 + offset.Y, hub.Z + 0.5 + offset.Z);
+		if (!LedgeFinder.Visible(player, ray.Eye, point, boxes)) return null;
+		if (previousPose) {
+			offset = Vector3.Transform(local, rotation);
+			point.Set(hub.X + 0.5 + offset.X, hub.Y + 0.5 + offset.Y, hub.Z + 0.5 + offset.Z);
+			if (!LedgeFinder.Visible(player, ray.Eye, point)) return null;
+		}
+		return this.Contact(local, offset);
 	}
 
-	private static bool TryReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs,
-		Vec3d? from, Predicate<Vec3d>? visible) {
+	public static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs) =>
+		WindmillGrip.InReach(player, sail, angular, allowance, graceMs, null);
+
+	private static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs, Vec3d? from) {
 		var point = sail.Position;
-		bool Reachable() => LedgeFinder.InReach(player, point, allowance, from) && (visible == null || visible(point));
-		if (Reachable()) return true;
+		if (LedgeFinder.InReach(player, point, allowance, from)) return true;
 
-		float speed = angular.Length();
-		if (speed == 0 || !float.IsFinite(speed)) return false;
+		var arc = new SailArc(sail, angular, graceMs);
+		return arc.NextReachable(player, sail, allowance, from, point);
+	}
 
-		var axis = angular / speed;
-		var offset = new Vector3((float)(point.X - sail.X - 0.5), (float)(point.Y - sail.Y - 0.5), (float)(point.Z - sail.Z - 0.5));
-		var radius = Vector3.Cross(axis, offset).Length();
-		float arc = Math.Min(MathF.PI, speed * graceMs / 1000f);
-		const float stepLength = 0.35f;
-		int steps = (int)MathF.Ceiling(arc * Math.Min(radius, WindmillGrip.SearchRadius) / stepLength);
-		if (steps == 0) return false;
+	private struct SailArc {
+		private readonly Quaternion turn, back;
+		private Vector3 ahead, behind;
+		private int remaining;
 
-		// the client's rotor can lead or trail the server
-		var turn = Quaternion.CreateFromAxisAngle(axis, arc / steps);
-		var back = Quaternion.Conjugate(turn);
-		var ahead = offset;
-		var behind = offset;
-		bool At(Vector3 spoke) {
-			point.Set(sail.X + 0.5 + spoke.X, sail.Y + 0.5 + spoke.Y, sail.Z + 0.5 + spoke.Z);
-			return Reachable();
+		public SailArc(Ledge sail, Vector3 angular, int graceMs) {
+			float speed = angular.Length();
+			if (speed == 0 || !float.IsFinite(speed)) return;
+
+			var axis = angular / speed;
+			this.ahead = this.behind = new Vector3((float)(sail.HitX - sail.X - 0.5), (float)(sail.Top - sail.Y - 0.5),
+				(float)(sail.HitZ - sail.Z - 0.5));
+			float radius = Vector3.Cross(axis, this.ahead).Length();
+			float arc = Math.Min(MathF.PI, speed * graceMs / 1000f);
+			const float stepLength = 0.35f;
+			int steps = (int)MathF.Ceiling(arc * Math.Min(radius, WindmillGrip.SearchRadius) / stepLength);
+			if (steps <= 0) return;
+
+			this.turn = Quaternion.CreateFromAxisAngle(axis, arc / steps);
+			this.back = Quaternion.Conjugate(this.turn);
+			this.remaining = 2 * steps;
 		}
 
-		for (int i = 0; i < steps; i++) {
-			ahead = Vector3.Transform(ahead, turn);
-			behind = Vector3.Transform(behind, back);
-			if (At(behind) || At(ahead)) return true;
+		public bool NextReachable(EntityPlayer player, Ledge sail, double allowance, Vec3d? from, Vec3d point) {
+			// the client's rotor can lead or trail the server
+			while (this.remaining > 0) {
+				bool backwards = this.remaining-- % 2 == 0;
+				ref var spoke = ref (backwards ? ref this.behind : ref this.ahead);
+				spoke = Vector3.Transform(spoke, backwards ? this.back : this.turn);
+				point.Set(sail.X + 0.5 + spoke.X, sail.Y + 0.5 + spoke.Y, sail.Z + 0.5 + spoke.Z);
+				if (LedgeFinder.InReach(player, point, allowance, from)) return true;
+			}
+			return false;
 		}
-		return false;
 	}
 
 	public static Ledge? CheckGrip(EntityPlayer player, GripPoint request, Vec3d eye, double retryReach, int graceMs,
@@ -298,36 +312,37 @@ internal sealed class WindmillGrip {
 			: WindmillGrip.PhaseVisible(player, sail, angular, graceMs, eye, from);
 		if (visible) return sail;
 
-		waitForPosition = WindmillGrip.TryReach(player, sail, angular, retryReach, graceMs, from, null);
+		waitForPosition = WindmillGrip.InReach(player, sail, angular, retryReach, graceMs, from);
 		return null;
 	}
 
 	private static bool PhaseVisible(EntityPlayer player, Ledge sail, Vector3 angular, int graceMs, Vec3d eye, Vec3d? from) {
-		var low = eye.Clone();
-		var high = eye.Clone();
-		double farthest = 0;
-		bool reachable = false;
-		WindmillGrip.TryReach(player, sail, angular, KnuckleConfig.Game.CatchAllowance, graceMs, from, Include);
-		if (!reachable) return false;
+		double allowance = KnuckleConfig.Game.CatchAllowance;
+		var arc = new SailArc(sail, angular, graceMs);
+		var replay = arc;
+		var point = sail.Position;
+		if (!arc.NextReachable(player, sail, allowance, from, point)) return false;
 
 		// a phase-adjusted catch must see the live sail too
 		var live = sail.Position;
-		Include(live);
+		var low = new Vec3d(Math.Min(eye.X, live.X), Math.Min(eye.Y, live.Y), Math.Min(eye.Z, live.Z));
+		var high = new Vec3d(Math.Max(eye.X, live.X), Math.Max(eye.Y, live.Y), Math.Max(eye.Z, live.Z));
+		double farthest = eye.SquareDistanceTo(live);
+		do {
+			low.Set(Math.Min(low.X, point.X), Math.Min(low.Y, point.Y), Math.Min(low.Z, point.Z));
+			high.Set(Math.Max(high.X, point.X), Math.Max(high.Y, point.Y), Math.Max(high.Z, point.Z));
+			farthest = Math.Max(farthest, eye.SquareDistanceTo(point));
+		} while (arc.NextReachable(player, sail, allowance, from, point));
+
 		using var search = GripSearch.Open(player, cacheShapes: false);
 		double sightRange = Math.Sqrt(farthest);
 		LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, low, high, search, search.Boxes);
 		search.Beams(eye, sightRange);
 		search.Entities(new GripRay(eye, default, 0, (float)sightRange));
-		return Visible(live) && WindmillGrip.TryReach(player, sail, angular, KnuckleConfig.Game.CatchAllowance, graceMs, from, Visible);
-
-		bool Visible(Vec3d point) => LedgeFinder.Visible(player, eye, point, search.Boxes);
-
-		bool Include(Vec3d point) {
-			reachable = true;
-			low.Set(Math.Min(low.X, point.X), Math.Min(low.Y, point.Y), Math.Min(low.Z, point.Z));
-			high.Set(Math.Max(high.X, point.X), Math.Max(high.Y, point.Y), Math.Max(high.Z, point.Z));
-			farthest = Math.Max(farthest, eye.SquareDistanceTo(point));
-			return false;
+		if (!LedgeFinder.Visible(player, eye, live, search.Boxes)) return false;
+		while (replay.NextReachable(player, sail, allowance, from, point)) {
+			if (LedgeFinder.Visible(player, eye, point, search.Boxes)) return true;
 		}
+		return false;
 	}
 }

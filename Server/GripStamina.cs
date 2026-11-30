@@ -21,8 +21,8 @@ internal sealed class GripStamina {
 			return !this.spent;
 		}
 
-		public void Tick(float dt, bool held, int hands, bool grounded, bool moving) {
-			if (this.Stamina.Tick(dt, held, hands, grounded, moving)) this.spent = true;
+		public void Tick(float dt, bool held, int hands, HandStamina.Rates rates) {
+			if (this.Stamina.Tick(dt, held, hands, rates)) this.spent = true;
 		}
 
 		public Balance Copy() {
@@ -34,12 +34,14 @@ internal sealed class GripStamina {
 
 	private enum Action { Tick, Jump, Start }
 
-	private readonly record struct Step(GripAttempt? Left, GripAttempt? Right, long Milliseconds = 0, bool Grounded = false, bool Moving = false, Action Kind = Action.Tick) {
+	private readonly record struct Step(GripAttempt? Left, GripAttempt? Right, HandStamina.Rates Rates,
+		long Milliseconds = 0, Action Kind = Action.Tick) {
 		public float Seconds => this.Milliseconds / 1000f;
-		public bool Waiting => this.Kind != Action.Start && (this.Left is { Valid: null, Eligible: not false } || this.Right is { Valid: null, Eligible: not false });
+		public bool Waiting => this.Kind != Action.Start &&
+			(this.Left is { Valid: null, Eligible: not false } || this.Right is { Valid: null, Eligible: not false });
 		public float MaximumCost => this.Kind switch {
-			Action.Jump => HandStamina.JumpCost,
-			Action.Tick when !this.Grounded => HandStamina.HangCost(this.Seconds, 1, this.Moving),
+			Action.Jump => this.Rates.JumpCost,
+			Action.Tick => this.Seconds * this.Rates.HangCost,
 			_ => 0
 		};
 
@@ -49,16 +51,16 @@ internal sealed class GripStamina {
 				if (this.Right != null) this.Right.Eligible = right.Stamina.Ready;
 				return;
 			}
-			bool l = left.Holding(this.Left), r = right.Holding(this.Right);
+			bool holdingLeft = left.Holding(this.Left), holdingRight = right.Holding(this.Right);
 			if (this.Kind == Action.Jump) {
-				if (l) left.Stamina.Jump();
-				if (r) right.Stamina.Jump();
+				if (holdingLeft) left.Stamina.Jump(this.Rates);
+				if (holdingRight) right.Stamina.Jump(this.Rates);
 				return;
 			}
 
-			int hands = (l ? 1 : 0) + (r ? 1 : 0);
-			left.Tick(this.Seconds, l, hands, this.Grounded, this.Moving);
-			right.Tick(this.Seconds, r, hands, this.Grounded, this.Moving);
+			int hands = (holdingLeft ? 1 : 0) + (holdingRight ? 1 : 0);
+			left.Tick(this.Seconds, holdingLeft, hands, this.Rates);
+			right.Tick(this.Seconds, holdingRight, hands, this.Rates);
 		}
 	}
 
@@ -69,13 +71,14 @@ internal sealed class GripStamina {
 	public bool CorrectionRequired { get; set; }
 
 	public void Advance(long from, long until, GripAttempt? left, GripAttempt? right, bool grounded, bool moving) {
+		var rates = KnuckleConfig.Game.StaminaRates(grounded, moving);
 		while (from < until) {
 			long end = until;
 			if (left != null && left.Starts > from) end = Math.Min(end, left.Starts);
 			if (right != null && right.Starts > from) end = Math.Min(end, right.Starts);
 			if (left?.Starts <= from) this.Begin(left, true);
 			if (right?.Starts <= from) this.Begin(right, false);
-			this.Record(new Step(left?.Starts <= from ? left : null, right?.Starts <= from ? right : null, end - from, grounded, moving));
+			this.Record(new Step(left?.Starts <= from ? left : null, right?.Starts <= from ? right : null, rates, end - from));
 			from = end;
 		}
 	}
@@ -86,7 +89,7 @@ internal sealed class GripStamina {
 		var balance = left ? this.Left : this.Right;
 		if (!this.Pending) grip.Eligible = balance.Stamina.Ready;
 		else if (this.CanCover(left)) grip.Eligible = true;
-		else this.Record(new Step(left ? grip : null, left ? null : grip, Kind: Action.Start));
+		else this.Record(new Step(left ? grip : null, left ? null : grip, default, Kind: Action.Start));
 	}
 
 	public bool CanCover(bool left) {
@@ -111,13 +114,13 @@ internal sealed class GripStamina {
 		foreach (var step in this.steps) {
 			if (step.Kind != Action.Tick) continue;
 			if ((left ? step.Left : step.Right) != grip) {
-				if (!holding) amount = Math.Min(100, amount + HandStamina.Recovery(step.Seconds, step.Grounded));
+				if (!holding) amount = Math.Min(100, amount + step.Seconds * step.Rates.Recovery);
 				continue;
 			}
 			holding = true;
-			if (step.Grounded) continue;
+			if (step.Rates.HangCost == 0) continue;
 			int hands = (left ? step.Right : step.Left) is { Valid: not false, Eligible: not false } ? 2 : 1;
-			amount -= HandStamina.HangCost(step.Seconds, hands, step.Moving);
+			amount -= step.MaximumCost / hands;
 			if (amount <= 0) return true;
 		}
 		return false;
@@ -125,7 +128,7 @@ internal sealed class GripStamina {
 
 	public void Jump(GripAttempt grip, bool left) {
 		this.Begin(grip, left);
-		this.Record(new Step(left ? grip : null, left ? null : grip, Kind: Action.Jump));
+		this.Record(new Step(left ? grip : null, left ? null : grip, KnuckleConfig.Game.StaminaRates(grounded: false, moving: false), Kind: Action.Jump));
 	}
 
 	private void Record(Step step) {
@@ -150,7 +153,7 @@ internal sealed class GripStamina {
 		if (step.Kind != Action.Tick || previous != (step with { Milliseconds = previous.Milliseconds })) return false;
 		var merged = previous with { Milliseconds = previous.Milliseconds + step.Milliseconds };
 		double increase = (double)merged.MaximumCost - previous.MaximumCost;
-		if (!step.Grounded) {
+		if (step.Rates.HangCost > 0) {
 			// a slip changes both hands' rates on the next tick
 			double cost = Math.Max(step.MaximumCost, increase) + GripStamina.RoundingMargin;
 			if (step.Left is { Valid: not false, Eligible: not false } && this.Left.Stamina.Amount - this.leftCost <= cost ||

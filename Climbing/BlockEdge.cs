@@ -94,36 +94,36 @@ internal readonly record struct BlockEdge {
 			previous = box;
 		}
 		var walls = new List<Cuboidd>();
-		Join(runs);
-		if (bridges.Count != 0) Join(bridges);
+		BlockEdge.Join(runs, walls);
+		if (bridges.Count != 0) BlockEdge.Join(bridges, walls);
 		return walls;
+	}
 
-		void Join(List<Wall> runs) {
-			// join touching faces without covering the holes between them
-			for (int axis = 0; axis < 3; axis++) {
-				runs.Sort();
-				int count = 0;
-				for (int i = 0; i < runs.Count; i++) {
-					var run = runs[i];
-					if (count > 0) {
-						var last = runs[count - 1];
-						if (run.Y == last.Y && run.Z == last.Z && run.X.Min <= last.X.Max) {
-							runs[count - 1] = last with { X = (last.X.Min, Math.Max(last.X.Max, run.X.Max)), Joined = true };
-							continue;
-						}
+	private static void Join(List<Wall> runs, List<Cuboidd> walls) {
+		// join touching faces without covering the holes between them
+		for (int axis = 0; axis < 3; axis++) {
+			runs.Sort();
+			int count = 0;
+			for (int i = 0; i < runs.Count; i++) {
+				var run = runs[i];
+				if (count > 0) {
+					var last = runs[count - 1];
+					if (run.Y == last.Y && run.Z == last.Z && run.X.Min <= last.X.Max) {
+						runs[count - 1] = last with { X = (last.X.Min, Math.Max(last.X.Max, run.X.Max)), Joined = true };
+						continue;
 					}
-					runs[count++] = run;
 				}
-				runs.RemoveRange(count, runs.Count - count);
-				for (int i = 0; i < runs.Count; i++) {
-					var run = runs[i];
-					runs[i] = run.Rotate();
-				}
+				runs[count++] = run;
 			}
+			runs.RemoveRange(count, runs.Count - count);
+			for (int i = 0; i < runs.Count; i++) {
+				var run = runs[i];
+				runs[i] = run.Rotate();
+			}
+		}
 
-			foreach (var run in runs) {
-				if (run.Joined) walls.Add(new Cuboidd(run.X.Min, run.Y.Min, run.Z.Min, run.X.Max, run.Y.Max, run.Z.Max));
-			}
+		foreach (var run in runs) {
+			if (run.Joined) walls.Add(new Cuboidd(run.X.Min, run.Y.Min, run.Z.Min, run.X.Max, run.Y.Max, run.Z.Max));
 		}
 	}
 

@@ -56,4 +56,22 @@ internal sealed class KnuckleSettings {
 	public float IdleOpacity = 0.48f;
 	public float CycleSeconds = 1.6f;
 	public float WarningStamina = 25;
+
+	private volatile HandStamina.Rates[] staminaRates = [];
+
+	public KnuckleSettings() => this.RefreshStaminaRates();
+
+	public HandStamina.Rates StaminaRates(bool grounded, bool moving) =>
+		this.staminaRates[grounded ? 0 : moving ? 2 : 1];
+
+	public void RefreshStaminaRates() {
+		// saved grips and HUD values use a percentage of one hand's stamina
+		float percent = 100f / this.StaminaCapacity;
+		var hanging = new HandStamina.Rates(this.HangCost * percent, this.AirRecovery * percent, this.JumpCost * percent, this.RestSeconds);
+		this.staminaRates = [
+			hanging with { HangCost = 0, Recovery = this.GroundRecovery * percent },
+			hanging,
+			hanging with { HangCost = this.MovingCost * percent }
+		];
+	}
 }

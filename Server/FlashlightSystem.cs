@@ -177,11 +177,14 @@ public sealed class FlashlightSystem : ModSystem {
 		if (stroke.Slot < 0 || stroke.Slot >= hotbar.Count ||
 			hotbar[stroke.Slot] is not { Itemstack: { Block: CrankFlashlight } stack } hand) return;
 		var player = sender.Entity;
-		if (HandCompat.Blocked(player, hand == player.LeftHandItemSlot) || (hand == player.LeftHandItemSlot && StowedHands.IsStowed(player, true)) ||
-			(hand == player.RightHandItemSlot && StowedHands.IsStowed(player, false))) return;
+		bool left = hand == player.LeftHandItemSlot;
+		bool held = left || hand == player.RightHandItemSlot;
+		if (HandCompat.Blocked(player, left) || held && StowedHands.IsStowed(player, left)) return;
 		stroke.Apply(stack);
 
-		sender.InventoryManager.BroadcastHotbarSlot();
+		// the cranker may have switched slots while the stroke was in flight
+		if (held) sender.InventoryManager.BroadcastHotbarSlot();
+		else hand.MarkDirty();
 
 		var sound = new CrankSound { EntityId = player.EntityId };
 		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, KnuckleConfig.Game.SoundRange, KnuckleConfig.Game.SoundRange)) {

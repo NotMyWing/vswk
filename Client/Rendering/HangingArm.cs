@@ -16,14 +16,13 @@ internal sealed class HangingArm {
 
 	public HangingArm(EntityPlayer player, IAnimator animator, bool left) {
 		var side = left ? "L" : "R";
-		ElementPose? Bone(string part, string name) => animator.GetPosebyName(player.GetBoneName(part + side + "BoneName", name + side));
-		this.lower = Bone("lowerArm", "LowerArm");
-		var upper = Bone("upperArm", "UpperArm");
-		var palm = Bone("hand", "Hand");
+		this.lower = HangingArm.Bone(player, animator, side, "lowerArm", "LowerArm");
+		var upper = HangingArm.Bone(player, animator, side, "upperArm", "UpperArm");
+		var palm = HangingArm.Bone(player, animator, side, "hand", "Hand");
 		if (HangingArm.BelongsTo(this.lower, upper)) this.upper = upper;
 		if (this.lower == null || HangingArm.BelongsTo(palm, this.lower)) this.palm = palm;
 		var other = left ? "R" : "L";
-		this.otherShoulder = animator.GetPosebyName(player.GetBoneName("upperArm" + other + "BoneName", "UpperArm" + other));
+		this.otherShoulder = HangingArm.Bone(player, animator, other, "upperArm", "UpperArm");
 		this.outward = left ? Vector3.UnitZ : -Vector3.UnitZ;
 
 		if (this.Hand is not { } hand) return;
@@ -32,6 +31,9 @@ internal sealed class HangingArm {
 		this.Depth = size.Z;
 		this.Length = this.palm != null ? size.Y : Math.Min(size.Y, Math.Max(size.X, size.Z) * 1.25f);
 	}
+
+	private static ElementPose? Bone(EntityPlayer player, IAnimator animator, string side, string part, string name) =>
+		animator.GetPosebyName(player.GetBoneName(part + side + "BoneName", name + side));
 
 	private static bool BelongsTo(ElementPose? child, ElementPose? parent) {
 		if (parent == null) return false;

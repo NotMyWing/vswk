@@ -344,30 +344,30 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.SetStowed(player, state.Stowed.InHands(player));
 		}
 
-		Ledge? Update(Grip hand, ref Ledge? sent, int revision) {
-			if (state.Revision < revision) return null;
-
-			bool left = hand == this.left;
-			float amount = left ? state.LeftStamina : state.RightStamina;
-			float rest = left ? state.LeftRest : state.RightRest;
-			bool pending = left ? state.LeftPending : state.RightPending;
-			if (!pending) hand.SyncStamina(amount, rest, released: sent == null);
-
-			int released = left ? state.ReleaseLeft : state.ReleaseRight;
-			if (sent == null || released != revision || hand.Hold != sent) return null;
-
-			bool exhausted = rest > 0;
-			var slipped = exhausted ? sent : null;
-			hand.LoseSupport(exhausted);
-			sent = null;
-			this.swingExit = null;
-			return slipped;
-		}
-
-		var leftSlip = Update(this.left, ref this.sentLeft, this.leftRevision);
-		var rightSlip = Update(this.right, ref this.sentRight, this.rightRevision);
+		var leftSlip = this.UpdateGrip(state, this.left, ref this.sentLeft, this.leftRevision);
+		var rightSlip = this.UpdateGrip(state, this.right, ref this.sentRight, this.rightRevision);
 		if (leftSlip != null) this.PlaySlip(leftSlip, this.sentDimension);
 		if (rightSlip != null && rightSlip != leftSlip) this.PlaySlip(rightSlip, this.sentDimension);
+	}
+
+	private Ledge? UpdateGrip(GripState state, Grip hand, ref Ledge? sent, int revision) {
+		if (state.Revision < revision) return null;
+
+		bool left = hand == this.left;
+		float amount = left ? state.LeftStamina : state.RightStamina;
+		float rest = left ? state.LeftRest : state.RightRest;
+		bool pending = left ? state.LeftPending : state.RightPending;
+		if (!pending) hand.SyncStamina(amount, rest, released: sent == null);
+
+		int released = left ? state.ReleaseLeft : state.ReleaseRight;
+		if (sent == null || released != revision || hand.Hold != sent) return null;
+
+		bool exhausted = rest > 0;
+		var slipped = exhausted ? sent : null;
+		hand.LoseSupport(exhausted);
+		sent = null;
+		this.swingExit = null;
+		return slipped;
 	}
 
 	private void WatchPlayer(EntityPlayer? player) {
@@ -420,8 +420,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		int hands = (this.left.Hold != null ? 1 : 0) + (this.right.Hold != null ? 1 : 0);
 		bool moving = hasInput && controls.TriesToMove;
 		var before = (this.left.Available, this.right.Available);
-		var leftSlip = this.left.Tick(dt, hands, player.OnGround, moving);
-		var rightSlip = this.right.Tick(dt, hands, player.OnGround, moving);
+		var rates = KnuckleConfig.Game.StaminaRates(player.OnGround, moving);
+		var leftSlip = this.left.Tick(dt, hands, rates);
+		var rightSlip = this.right.Tick(dt, hands, rates);
 
 		this.UpdateStrainSound(canMove && !player.OnGround
 			? Math.Max(this.left.WarningLevel, this.right.WarningLevel) : 0);

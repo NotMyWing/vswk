@@ -101,21 +101,21 @@ internal sealed class SailShape {
 
 			double aim = GripAim.AimMargin(maxDepth) + error;
 			var faceRadius = Math.Max(this.radius, (u - v).Length() / 2);
-			if (DistanceToLine(this.center, look, length) > faceRadius + aim) return false;
+			if (Face.DistanceToLine(eye, this.center, look, length) > faceRadius + aim) return false;
 			double reach = ray.Range + movement + 0.00001;
-			if (DistanceToLine(this.center, down, ray.EyeHeight) > faceRadius + reach) return false;
+			if (Face.DistanceToLine(eye, this.center, down, ray.EyeHeight) > faceRadius + reach) return false;
 			if (Math.Abs(Vector3.Dot(u, v)) > 0.00001f * u.Length() * v.Length()) return true;
 
 			var aimedAt = this.ClosestAlong(eye, look, length);
-			if (DistanceToLine(aimedAt, look, length) > aim + length / 4096) return false;
+			if (Face.DistanceToLine(eye, aimedAt, look, length) > aim + length / 4096) return false;
 			var closest = this.ClosestAlong(eye, down, ray.EyeHeight);
-			return DistanceToLine(closest, down, ray.EyeHeight) <= reach + ray.EyeHeight / 4096;
+			return Face.DistanceToLine(eye, closest, down, ray.EyeHeight) <= reach + ray.EyeHeight / 4096;
+		}
 
-			float DistanceToLine(Vector3 point, Vector3 direction, float limit) {
-				var offset = point - eye;
-				float along = Math.Clamp(Vector3.Dot(offset, direction), 0, limit);
-				return (offset - direction * along).Length();
-			}
+		private static float DistanceToLine(Vector3 eye, Vector3 point, Vector3 direction, float limit) {
+			var offset = point - eye;
+			float along = Math.Clamp(Vector3.Dot(offset, direction), 0, limit);
+			return (offset - direction * along).Length();
 		}
 
 		private Vector3 ClosestAlong(Vector3 eye, Vector3 look, float length) {
@@ -147,7 +147,8 @@ internal sealed class SailShape {
 
 		public bool Alternatives(Vector3 eye, Vector3 look, Vector3 down, float eyeHeight, float reach, Vector3 nearest, Span<Vector3> points) {
 			var bodyPoint = this.ClosestAlong(eye, down, eyeHeight);
-			if (DistanceToBody(bodyPoint) > reach + eyeHeight / 4096) return false;
+			float bodyDistance = Face.DistanceToLine(eye, bodyPoint, down, eyeHeight);
+			if (bodyDistance > reach + eyeHeight / 4096) return false;
 
 			points[0] = bodyPoint;
 			points[1] = this.center;
@@ -155,37 +156,31 @@ internal sealed class SailShape {
 			points[3] = corner + u;
 			points[4] = corner + v;
 			points[5] = corner + u + v;
-			if (DistanceToBody(bodyPoint) <= reach && DistanceToBody(nearest) > reach) {
+			if (bodyDistance <= reach && Face.DistanceToLine(eye, nearest, down, eyeHeight) > reach) {
 				var outside = nearest;
 				var inside = bodyPoint;
 				for (int i = 0; i < 12; i++) {
 					var mid = (outside + inside) / 2;
-					if (DistanceToBody(mid) <= reach) inside = mid;
+					if (Face.DistanceToLine(eye, mid, down, eyeHeight) <= reach) inside = mid;
 					else outside = mid;
 				}
 				points[1] = inside;
 			}
 
-			points[6] = Edge(corner, u);
-			points[7] = Edge(corner, v);
-			points[8] = Edge(corner + u, v);
-			points[9] = Edge(corner + v, u);
+			points[6] = Face.ClosestOnEdge(eye, look, corner, u);
+			points[7] = Face.ClosestOnEdge(eye, look, corner, v);
+			points[8] = Face.ClosestOnEdge(eye, look, corner + u, v);
+			points[9] = Face.ClosestOnEdge(eye, look, corner + v, u);
 			for (int i = 6; i < 10; i++) points[i + 4] = (points[i] + nearest) / 2;
 			return true;
+		}
 
-			float DistanceToBody(Vector3 target) {
-				var offset = target - eye;
-				float downDistance = Math.Clamp(Vector3.Dot(offset, down), 0, eyeHeight);
-				return Vector3.Distance(offset, down * downDistance);
-			}
-
-			Vector3 Edge(Vector3 start, Vector3 axis) {
-				var flat = axis - look * Vector3.Dot(axis, look);
-				float length = flat.LengthSquared();
-				float along = length > 0.000001f ? Vector3.Dot(eye - start, flat) / length
-					: Vector3.Dot(eye - start, axis) / axis.LengthSquared();
-				return start + axis * Math.Clamp(along, 0, 1);
-			}
+		private static Vector3 ClosestOnEdge(Vector3 eye, Vector3 look, Vector3 start, Vector3 axis) {
+			var flat = axis - look * Vector3.Dot(axis, look);
+			float length = flat.LengthSquared();
+			float along = length > 0.000001f ? Vector3.Dot(eye - start, flat) / length
+				: Vector3.Dot(eye - start, axis) / axis.LengthSquared();
+			return start + axis * Math.Clamp(along, 0, 1);
 		}
 
 		internal void ExpandBounds(ref Vector3 min, ref Vector3 max) {

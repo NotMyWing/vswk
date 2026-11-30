@@ -98,15 +98,15 @@ internal sealed class Grip {
 		if (this.Hold == null) return;
 
 		this.cooldown = KnuckleConfig.Game.JumpDelayMs / 1000f;
-		this.exhausted = this.stamina.Jump();
+		this.exhausted = this.stamina.Jump(KnuckleConfig.Game.StaminaRates(grounded: false, moving: false));
 		this.hold = null;
 	}
 
-	public Ledge? Tick(float dt, int hands, bool grounded, bool pulling) {
+	public Ledge? Tick(float dt, int hands, HandStamina.Rates rates) {
 		this.cooldown = Math.Max(0, this.cooldown - dt);
 
 		var lip = this.Hold;
-		if (!this.stamina.Tick(dt, lip != null, hands, grounded, pulling)) return null;
+		if (!this.stamina.Tick(dt, lip != null, hands, rates)) return null;
 
 		this.exhausted = true;
 		this.hold = null;

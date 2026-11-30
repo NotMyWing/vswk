@@ -69,16 +69,16 @@ internal static class GripValidation {
 			}
 			foreach (var span in spans) {
 				if (along < span.Min - tolerance || along > span.Max + tolerance) continue;
-				var (x, z) = edge.PointAt(Math.Clamp(along, span.Min, span.Max));
-				var lip = new Ledge(pos.X, pos.Y, pos.Z, pos.dimension, block.Id, normal.X, normal.Z, x, z) {
+				double at = Math.Clamp(along, span.Min, span.Max);
+				if (LedgeFinder.EdgeBlocked(player, eye, edge, at)) continue;
+				var (x, z) = edge.PointAt(at);
+				waitForPosition = false;
+				return new Ledge(pos.X, pos.Y, pos.Z, pos.dimension, block.Id, normal.X, normal.Z, x, z) {
 					Top = edge.Height,
 					EdgeMin = span.Min,
 					EdgeMax = span.Max,
 					CollapseDelay = BlockCollapse.Delay(player.World, block)
 				};
-				if (LedgeFinder.EdgeBlocked(player, eye, edge, Math.Clamp(along, span.Min, span.Max))) continue;
-				waitForPosition = false;
-				return lip;
 			}
 		}
 		return null;
