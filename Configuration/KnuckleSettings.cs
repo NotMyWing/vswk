@@ -47,13 +47,16 @@ internal sealed class KnuckleSettings {
 	public float MinimumCharge = 0.5f;
 	public int StrokeMs = 200;
 	public int SoundRange = 12;
-	public float BeamRange = 14;
+
+	public float BeamRange = 23.75f;
 	public float ConeDegrees = 109.6f;
-	public float Brightness = 0.7f;
+	internal const float DefaultBrightness = 0.7f;
+	public float Brightness = KnuckleSettings.DefaultBrightness;
 	public float PocketBrightness = 0.96f;
 	public float FollowSpeed = 8;
 
 	public bool AlwaysSprint = false;
+	public bool AutoJump = true;
 	public bool AutoUnpocket = false;
 
 	public float HandSize = 70;

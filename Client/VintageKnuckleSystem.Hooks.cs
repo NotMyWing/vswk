@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Vintagestory.API.Client;
@@ -44,7 +45,8 @@ public sealed partial class VintageKnuckleSystem {
 		harmony.Patch(AccessTools.Method(typeof(GuiDialogToolMode), "OnSlotClick"), transpiler: slots);
 		LadderMovement.Patch(harmony);
 		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
-			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)));
+			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)),
+			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandsFlipped)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.OnTesselation),
 			[typeof(Shape).MakeByRefType(), typeof(string)]), postfix: new HarmonyMethod(typeof(GripMarkers), nameof(GripMarkers.RememberShape)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
@@ -159,6 +161,14 @@ public sealed partial class VintageKnuckleSystem {
 		VintageKnuckleSystem.active is not { Holding: true, physicsPlayer: { } player } ||
 		!GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot);
 
+	private static void HandsFlipped(InventoryBase __instance, int targetSlotId, ItemSlot itemSlot, object? __result) {
+		if (__result == null || VintageKnuckleSystem.active is not { stance: true, physicsPlayer: { } player } mod ||
+			!KnuckleConfig.Local.AutoUnpocket || !GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot)) return;
+
+		mod.SetPockets(player, false, false);
+		mod.SetStowed(player, default);
+	}
+
 	private static IEnumerable<CodeInstruction> PoseGrips(IEnumerable<CodeInstruction> code) {
 		var matrices = AccessTools.PropertyGetter(typeof(IAnimator), nameof(IAnimator.Matrices));
 		foreach (var instruction in code) {
@@ -243,15 +253,20 @@ public sealed partial class VintageKnuckleSystem {
 		action != EnumEntityAction.Jump || !down || VintageKnuckleSystem.active is not { } mod ||
 		mod.api.World.Player?.Entity is not { } player || !mod.CanJumpFromGrip(player);
 
-	private static IEnumerable<CodeInstruction> GroundJump(IEnumerable<CodeInstruction> code) =>
+	private static IEnumerable<CodeInstruction> GroundJump(IEnumerable<CodeInstruction> code, MethodBase original) =>
 		code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityControls), nameof(EntityControls.Jump)),
-			AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.WantsJump)));
+			AccessTools.Method(typeof(VintageKnuckleSystem), original.DeclaringType == typeof(PModuleOnGround) ?
+				nameof(VintageKnuckleSystem.WantsJump) : nameof(VintageKnuckleSystem.PressedJump)));
 
-	private static bool WantsJump(EntityControls controls) {
+	private static bool PressedJump(EntityControls controls) {
 		if (!controls.Jump) return false;
-		if (VintageKnuckleSystem.active is { stance: true } mod && controls == mod.physicsPlayer?.Controls) return mod.jumpPressed;
-		return true;
+		if (VintageKnuckleSystem.active is not { } mod || controls != mod.physicsPlayer?.Controls) return true;
+		return mod.jumpPressed || (!mod.stance && !mod.Holding);
 	}
+
+	private static bool WantsJump(EntityControls controls) => VintageKnuckleSystem.PressedJump(controls) ||
+		controls.Jump && VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { OnGround: true } player } &&
+		controls == player.Controls && KnuckleConfig.Local.AutoJump;
 
 	private static bool InFreeAir(EntityControls controls) =>
 		VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { } player } &&

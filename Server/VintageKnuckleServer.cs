@@ -98,8 +98,14 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 	private void UseHand(IServerPlayer player, EnumHandInteractNw action, float seconds, ref EnumHandling handling) {
 		if (action >= EnumHandInteractNw.StartBlockUse || !this.climbers.TryGetValue(player.PlayerUID, out var climber)) return;
-		if (StowedHands.IsStowed(player.Entity, false) || (climber.Right.Hold != null && !player.Entity.RightHandItemSlot.Empty &&
-			action is EnumHandInteractNw.StartHeldItemUse or EnumHandInteractNw.StepHeldItemUse))
+		if (StowedHands.IsStowed(player.Entity, false)) {
+			handling = EnumHandling.PreventDefault;
+			return;
+		}
+		if (action is not (EnumHandInteractNw.StartHeldItemUse or EnumHandInteractNw.StepHeldItemUse) || (!climber.Stance && !climber.Holding)) return;
+
+		var slot = player.Entity.RightHandItemSlot;
+		if ((climber.Right.Hold != null && !slot.Empty) || !HandCompat.CanUse(player.Entity, HandCompat.Tool(slot), climber.Left.Hold != null))
 			handling = EnumHandling.PreventDefault;
 	}
 

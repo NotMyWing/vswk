@@ -4,10 +4,10 @@ using Vintagestory.API.Common;
 namespace VintageKnuckle;
 
 internal static class GripSlots {
-	public static void Patch(Harmony harmony, HarmonyMethod occupied, HarmonyMethod canFlip) {
+	public static void Patch(Harmony harmony, HarmonyMethod occupied, HarmonyMethod canFlip, HarmonyMethod? flipped = null) {
 		harmony.Patch(AccessTools.Method(typeof(ItemSlot), nameof(ItemSlot.CanHold)), postfix: occupied);
 		harmony.Patch(AccessTools.Method(typeof(ItemSlot), nameof(ItemSlot.CanTakeFrom)), postfix: occupied);
-		harmony.Patch(AccessTools.Method(typeof(InventoryBase), nameof(InventoryBase.TryFlipItems)), prefix: canFlip);
+		harmony.Patch(AccessTools.Method(typeof(InventoryBase), nameof(InventoryBase.TryFlipItems)), prefix: canFlip, postfix: flipped);
 	}
 
 	public static bool Occupied(EntityPlayer player, ItemSlot slot, ItemSlot sourceSlot, bool stance, bool left, bool right) {

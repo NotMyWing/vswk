@@ -22,7 +22,10 @@
 	"sideAo": { "all": false },
 	"collisionbox": null,
 	"selectionbox": { "x1": 0.259, "y1": 0, "z1": 0.447, "x2": 0.741, "y2": 0.109, "z2": 0.625 },
-	"behaviors": [{ "name": "RightClickPickup", "properties": { "sound": "vintageknuckle:sounds/flashlight/pickup" } }],
+	"behaviors": [
+		{ "name": "UnstableFalling" },
+		{ "name": "RightClickPickup", "properties": { "sound": "vintageknuckle:sounds/flashlight/pickup" } }
+	],
 	"creativeinventory": { "general": ["*-released"], "decorative": ["*-released"] },
 	"attributes": { "rotateWhenFalling": false },
 	"groundTransform": {

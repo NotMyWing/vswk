@@ -10,7 +10,8 @@ namespace VintageKnuckle;
 
 internal sealed class FlashlightBeams : IRenderer {
 	private const int Capacity = 8;
-	private const string Light = "vec3 blockLightColor = lightColor.rgb;";
+	private const string Sunlight = "vec3 sunLightColor = max(0.001, lightColor.a) * ambientColor.rgb;";
+	private const string LightPosition = "vec4(worldPos.xyz, dot(sunLightColor, vec3(1.0 / 3.0)))";
 	private static readonly Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo> RenderItem =
 		AccessTools.Method(typeof(EntityShapeRenderer), "RenderItem").CreateDelegate<Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo>>();
 	private static readonly ModelTransform BeltTransform = new() {
@@ -127,7 +128,7 @@ internal sealed class FlashlightBeams : IRenderer {
 
 	private static void AddLight(ShaderProgram __instance) {
 		if (FlashlightBeams.active is not { } beams || __instance.VertexShader?.Code is not { } vertex ||
-			!vertex.Contains(FlashlightBeams.Light, StringComparison.Ordinal) || vertex.Contains("vkLamp", StringComparison.Ordinal)) return;
+			!vertex.Contains(FlashlightBeams.Sunlight, StringComparison.Ordinal) || vertex.Contains("vkLamp", StringComparison.Ordinal)) return;
 
 		int start = vertex.IndexOf("vec4 applyLight(", StringComparison.Ordinal);
 		if (start < 0) return;
@@ -135,12 +136,15 @@ internal sealed class FlashlightBeams : IRenderer {
 			__instance.FragmentShader?.Code is { } fragment && fragment.Contains("in vec4 rgba;", StringComparison.Ordinal) &&
 			fragment.Contains("void main()", StringComparison.Ordinal)) {
 
-			__instance.VertexShader.Code = vertex.Insert(start, "out vec3 vkLampPosition;\n")
-				.Replace(FlashlightBeams.Light, "vkLampPosition = worldPos.xyz;\n\t" + FlashlightBeams.Light);
-			__instance.FragmentShader.Code = fragment.Replace("void main()", "void vkShadeTerrain(vec4 rgba)") + "\n#define VK_TERRAIN\n" + beams.shader;
+			__instance.VertexShader.Code = vertex.Insert(start, "out vec4 vkLampPosition;\n")
+				.Replace(FlashlightBeams.Sunlight, FlashlightBeams.Sunlight + "\n\tvkLampPosition = " + FlashlightBeams.LightPosition + ";");
+			__instance.FragmentShader.Code = fragment.Replace("void main()", "void vkShadeTerrain(vec4 rgba)")
+				.Replace("in float blockBrightness;", "in float blockBrightness;\nfloat vkLampShadow;")
+				.Replace("b + blockBrightness", "b + vkLampShadow") + "\n#define VK_TERRAIN\n" + beams.shader;
 		} else {
 			__instance.VertexShader.Code = vertex.Insert(start, beams.shader + "\n")
-				.Replace(FlashlightBeams.Light, "vec3 blockLightColor = lightColor.rgb + flashlightAt(worldPos.xyz);");
+				.Replace(FlashlightBeams.Sunlight, FlashlightBeams.Sunlight + "\n\tblockLightColor += vkLampTint * flashlightAt(" +
+					FlashlightBeams.LightPosition + ", vec2(dot(blockLightColor, vkLampMean))).x;");
 		}
 	}
 
@@ -170,7 +174,7 @@ internal sealed class FlashlightBeams : IRenderer {
 		var settings = KnuckleConfig.Game;
 		float halfAngle = settings.ConeDegrees * GameMath.DEG2RAD / 2;
 		this.beamShape.Set(settings.BeamRange, MathF.Cos(halfAngle),
-			MathF.Cos(halfAngle * (16.6f / 54.8f)), settings.Brightness);
+			MathF.Cos(halfAngle * (16.6f / 54.8f)), settings.Brightness / KnuckleSettings.DefaultBrightness);
 		long now = this.system.Now;
 		this.PlayerLights(local, now, dt, true);
 		foreach (var entity in this.carriers) {
@@ -243,7 +247,7 @@ internal sealed class FlashlightBeams : IRenderer {
 		if (expiry <= now || this.count == FlashlightBeams.Capacity) return;
 		var m = this.api.Render.PerspectiveViewMat;
 		float charge = Math.Min(1, (expiry - now) / (float)CrankFlashlight.MaxChargeMs);
-		float brightness = charge * (2 - charge) * 1.22f * scale;
+		float brightness = charge * (2 - charge) * scale;
 		if (charge < 0.5f) {
 			double time = (now % 1000000) * 0.001;
 			brightness *= 1 - (0.5f - charge) * (1 + (float)(Math.Sin(time * 11.3) * Math.Cos(time * 3.7)));

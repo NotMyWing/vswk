@@ -26,12 +26,14 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private Ledge? sentLeft, sentRight;
 	private bool sentStance;
 	private StowedHands stowed, sentStowed;
-	private bool stowLeftOnEntry, stowRightOnEntry;
-	private long stowAfterUse;
+	private bool stowLeft, stowRight;
+	private IInventory? hotbar;
+	private ItemStack? stowAfterUse;
 	private bool qDown, eDown;
 	private int revision, leftRevision, rightRevision, sentDimension;
 	private GripHud? hud;
 	private GripMarkers? markers;
+	private TagSet meleeWeapons;
 
 	private volatile bool stance;
 	private bool autoSprinting;
@@ -62,6 +64,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		api.Input.RegisterHotKey(VintageKnuckleSystem.ModId, "Vintage Knuckle: climbing stance", GlKeys.V, HotkeyType.CharacterControls);
 		api.Input.SetHotKeyHandler(VintageKnuckleSystem.ModId, this.Toggle);
+		api.Input.InWorldAction += this.CheckHandAction;
 
 		api.Event.MouseDown += this.MouseDown;
 		api.Event.MouseUp += this.MouseUp;
@@ -70,11 +73,15 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		api.Event.BeforeActiveSlotChanged += this.ChangeHotbarSlot;
 		api.Event.AfterActiveSlotChanged += this.HotbarSlotChanged;
 		this.handTick = api.Event.RegisterGameTickListener(this.UpdateHands, 20);
-		api.Event.LevelFinalize += this.PrepareMarkers;
+		api.Event.LevelFinalize += this.PrepareHands;
 		api.Event.LeaveWorld += this.Leave;
 	}
 
-	private void PrepareMarkers() => this.markers ??= new GripMarkers(this.api, this.left, this.right);
+	private void PrepareHands() {
+		if (this.markers != null) return;
+		this.api.CollectibleTagRegistry.TryCreateTagSet(out this.meleeWeapons, "weapon-melee");
+		this.markers = new GripMarkers(this.api, this.left, this.right);
+	}
 
 	private EnumHandling ChangeHotbarSlot(ActiveSlotChangeEventArgs change) => this.right.Hold != null ?
 		GripSlots.ChangeHotbarSlot(this.api.World.Player, change) : EnumHandling.PassThrough;
@@ -82,11 +89,13 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void HotbarSlotChanged(ActiveSlotChangeEventArgs change) {
 		if (change.FromSlot == change.ToSlot || this.api.World.Player?.Entity is not { } player) return;
 
-		bool stow = this.stance && this.stowRightOnEntry && !KnuckleConfig.Local.AutoUnpocket;
-		this.SetStowed(player, this.stowed with { Right = this.StowSelectedItem(player, stow) });
-		// an empty slot or spear has no stow key
-		if (this.stance) this.stowRightOnEntry = stow;
+		if (this.stance && KnuckleConfig.Local.AutoUnpocket) this.SetPockets(player, this.stowLeft, false);
 		this.SyncGrips();
+	}
+
+	private void HotbarSlotModified(int slotId) {
+		if (!this.stance || this.physicsPlayer is not { } player || this.hotbar?[slotId] is not { } slot) return;
+		if (slot == player.LeftHandItemSlot || slot == player.RightHandItemSlot) this.SetStowed(player, this.Pockets(player));
 	}
 
 	private bool Toggle(KeyCombination _) {
@@ -107,9 +116,12 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;
 		VintageKnuckleSystem.StandUp(player);
-		this.SetStowed(player, new(this.stowLeftOnEntry ? StowedHands.ItemKey(player, true) : 0,
-			this.StowSelectedItem(player, this.stowRightOnEntry)));
-		if (this.api.Input.MouseButton.Left) {
+		int pockets = this.api.Settings.Int.Get(VintageKnuckleSystem.PocketSetting(player));
+		this.stowLeft = (pockets & 1) != 0;
+		this.stowRight = (pockets & 2) != 0;
+		this.stowAfterUse = this.stowRight && this.UsingMainHand(player) ? player.RightHandItemSlot.Itemstack : null;
+		this.SetStowed(player, this.Pockets(player));
+		if (this.api.Input.MouseButton.Left && !this.CanChisel(player)) {
 			if (this.api.Input.InWorldMouseButton.Left) this.ForwardMouse(EnumMouseButton.Left, false);
 			this.left.Press();
 			this.swallowLeftUp = true;
@@ -120,7 +132,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.swallowRightUp = true;
 		}
 
-		this.PrepareMarkers();
+		this.PrepareHands();
 
 		this.hud ??= new GripHud(this.api, this.left, this.right);
 		this.hud.ShowFreeHands = true;
@@ -147,6 +159,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			return;
 		}
 		if (e.Button == EnumMouseButton.Left) {
+			if (!this.swallowLeftUp && this.CanChisel(player)) return;
 			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
 				if (!this.swallowLeftUp) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
 			} else {
@@ -163,17 +176,40 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			return;
 		}
 		var slot = StowedHands.RightHand(player);
-		var stack = slot.Itemstack;
-		if (stack?.Class == EnumItemClass.Block || stack?.Collectible.GetTool(slot) == EnumTool.Spear) return;
-
-		this.swallowRightUp = true;
-		if (stack != null) {
+		if (slot.Itemstack is { } stack) {
+			if (!this.UsesAttack(slot, player.Controls.ShiftKey)) return;
 			this.attackingWith = stack;
 			this.ForwardMouse(EnumMouseButton.Left, true);
 		} else {
 			this.PressHand(this.right);
 		}
+		this.swallowRightUp = true;
 		e.Handled = true;
+	}
+
+	private bool UsesAttack(ItemSlot slot, bool shift) {
+		if (slot.Itemstack is not { Item: { } item } stack || item.HasBehavior<CollectibleBehaviorThrowable>(true)) return false;
+
+		return HandCompat.Tool(slot) switch {
+			EnumTool.Knife => !shift,
+			EnumTool.Sword or EnumTool.Pickaxe or EnumTool.Shovel or EnumTool.Axe or EnumTool.Hammer or
+			EnumTool.Shears or EnumTool.Scythe or EnumTool.Sickle or EnumTool.Saw or EnumTool.Drill => true,
+			EnumTool.Bow or EnumTool.Sling or EnumTool.Spear or EnumTool.Javelin or EnumTool.Crossbow or
+			EnumTool.Firearm or EnumTool.Hoe or EnumTool.Chisel => false,
+			_ => item.GetTags(stack).Overlaps(this.meleeWeapons) || item.GetMiningSpeeds(slot) is { Count: > 0 }
+		};
+	}
+
+	private bool CanChisel(EntityPlayer player) => HandCompat.Tool(StowedHands.RightHand(player)) == EnumTool.Chisel &&
+		this.right.Hold == null && HandCompat.CanUse(player, EnumTool.Chisel, this.left.Hold != null);
+
+	private void CheckHandAction(EnumEntityAction action, bool on, ref EnumHandling handling) {
+		if (!on || action is not (EnumEntityAction.InWorldLeftMouseDown or EnumEntityAction.InWorldRightMouseDown) ||
+			(!this.stance && !this.Holding) || this.api.World.Player?.Entity is not { } player) return;
+
+		if (this.right.Hold != null || StowedHands.IsStowed(player, false) ||
+			!HandCompat.CanUse(player, HandCompat.Tool(player.RightHandItemSlot), this.left.Hold != null))
+			handling = EnumHandling.PreventSubsequent;
 	}
 
 	private bool TryUseDoor(EnumMouseButton button) {
@@ -261,13 +297,11 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		e.Handled = true;
 		down = true;
 		if ((left ? this.left : this.right).Hold != null) return;
-		long key = StowedHands.ItemKey(player, left);
-		if (key == 0) return;
+		if (!(left ? this.stowLeft : this.stowRight) && StowedHands.ItemKey(player, left) == 0) return;
+		if ((!left || this.CanChisel(player)) && this.UsingMainHand(player)) return;
 
-		if (!left && this.UsingMainHand(player)) return;
-
-		this.SetStowed(player, left ? this.stowed with { Left = this.stowed.Left == key ? 0 : key } :
-			this.stowed with { Right = this.stowed.Right == key ? 0 : key });
+		if (left) this.SetPockets(player, !this.stowLeft, this.stowRight);
+		else this.SetPockets(player, this.stowLeft, !this.stowRight);
 		this.SyncGrips();
 	}
 
@@ -283,30 +317,29 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	// stopping a held action can consume the item
 	private bool UsingMainHand(EntityPlayer player) => player.Controls.HandUse != EnumHandInteract.None ||
-		this.attackingWith != null || this.api.Input.InWorldMouseButton.Right;
+		this.attackingWith != null || this.api.Input.InWorldMouseButton.Left || this.api.Input.InWorldMouseButton.Right;
 
-	private long StowSelectedItem(EntityPlayer player, bool stow) {
-		this.stowAfterUse = stow ? StowedHands.ItemKey(player, false) : 0;
-		return this.stowAfterUse == 0 ? 0 : this.RestoreMainHand(player);
+	private static string PocketSetting(EntityPlayer player) => $"vintageknuckle-pockets-{player.World.SavegameIdentifier}-{player.PlayerUID}";
+
+	private void SetPockets(EntityPlayer player, bool left, bool right) {
+		if (this.stowLeft == left && this.stowRight == right) return;
+
+		this.stowLeft = left;
+		this.stowRight = right;
+		this.api.Settings.Int[VintageKnuckleSystem.PocketSetting(player)] = (left ? 1 : 0) | (right ? 2 : 0);
 	}
 
-	private long RestoreMainHand(EntityPlayer player) {
-		if (this.stowAfterUse == 0) return this.stowed.Right;
-		long key = StowedHands.ItemKey(player, false);
-		if (key != this.stowAfterUse) key = 0;
-		else if (this.stowed.Right == 0 && this.UsingMainHand(player)) return 0;
+	private StowedHands Pockets(EntityPlayer player) {
+		if (this.stowAfterUse != null && (this.stowAfterUse != player.RightHandItemSlot.Itemstack || !this.UsingMainHand(player)))
+			this.stowAfterUse = null;
 
-		this.stowAfterUse = 0;
-		return key;
+		return new(this.stowLeft ? StowedHands.ItemKey(player, true) : 0,
+			this.stowRight && this.stowAfterUse == null ? StowedHands.ItemKey(player, false) : 0);
 	}
 
 	private void SetStowed(EntityPlayer player, StowedHands hands) {
 		if (this.stowed == hands) return;
 		bool rightChanged = this.stowed.Right != hands.Right;
-		if (this.stance) {
-			if (this.stowed.Left != hands.Left) this.stowLeftOnEntry = hands.Left != 0;
-			if (rightChanged) this.stowRightOnEntry = hands.Right != 0;
-		}
 		this.stowed = hands;
 		hands.Changed(player, rightChanged);
 	}
@@ -316,8 +349,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var right = this.right.Hold;
 		if (!this.stance && !this.sentStance && !this.SentGrips && this.stowed == default && this.sentStowed == default) return;
 		if (this.api.World.Player?.Entity is not { } player || !this.climbChannel.Connected) return;
-		var hands = (this.stowed with { Right = this.RestoreMainHand(player) }).InHands(player);
-		if (!this.stance) hands = new(left == null ? 0 : hands.Left, right == null ? 0 : hands.Right);
+		var hands = this.stance ? this.Pockets(player) :
+			new StowedHands(left == null ? 0 : this.stowed.Left, right == null ? 0 : this.stowed.Right).InHands(player);
 		this.SetStowed(player, hands);
 		if (left == this.sentLeft && right == this.sentRight && this.stance == this.sentStance &&
 			hands == this.sentStowed && this.sentDimension == player.Pos.Dimension) return;
@@ -349,8 +382,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void UpdateGrips(GripState state) {
 		if (!this.sentStance && !this.SentGrips && state.Revision != this.revision) return;
 		if (state.Revision == this.revision && this.api.World.Player?.Entity is { } player) {
+			if (!this.stance) this.SetStowed(player, state.Stowed.InHands(player));
 			this.sentStowed = state.Stowed;
-			this.SetStowed(player, state.Stowed.InHands(player));
 		}
 
 		var leftSlip = this.UpdateGrip(state, this.left, ref this.sentLeft, this.leftRevision);
@@ -380,6 +413,14 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void WatchPlayer(EntityPlayer? player) {
+		if (this.hotbar != null && this.physicsPlayer != player) {
+			this.hotbar.SlotModified -= this.HotbarSlotModified;
+			this.hotbar = null;
+		}
+		if (this.hotbar == null && player != null && this.api.World.Player.InventoryManager?.GetHotbarInventory() is { } hotbar) {
+			this.hotbar = hotbar;
+			hotbar.SlotModified += this.HotbarSlotModified;
+		}
 		if (this.physicsPlayer == player) return;
 
 		if (this.physicsPlayer != null) {
@@ -393,8 +434,6 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.physicsPlayer = player;
 		this.autoSprinting = false;
 		this.lastGroundMs = null;
-		this.stowLeftOnEntry = this.stowRightOnEntry = false;
-		this.stowAfterUse = 0;
 		this.nativeStep = this.checkedAim = this.stepStarted = false;
 		this.sweepLeft = this.sweepRight = false;
 		this.swingExit = null;
@@ -529,7 +568,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.EndAttack();
 		this.stance = false;
 		this.lastGroundMs = null;
-		this.stowAfterUse = 0;
+		this.stowAfterUse = null;
 		this.stepStarted = false;
 		this.sweepLeft = this.sweepRight = false;
 		if (!keepGrips || this.left.Hold == null) this.left.Release();
@@ -558,6 +597,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.swallowLeftUp = this.swallowRightUp = false;
 		this.jumpDown = this.jumpedFromGrip = false;
 		this.WatchPlayer(null);
+		this.stowLeft = this.stowRight = false;
 		this.left.Reset();
 		this.right.Reset();
 
@@ -581,7 +621,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.api.Event.BeforeActiveSlotChanged -= this.ChangeHotbarSlot;
 		this.api.Event.AfterActiveSlotChanged -= this.HotbarSlotChanged;
 		this.api.Event.UnregisterGameTickListener(this.handTick);
-		this.api.Event.LevelFinalize -= this.PrepareMarkers;
+		this.api.Event.LevelFinalize -= this.PrepareHands;
+		this.api.Input.InWorldAction -= this.CheckHandAction;
 		this.api.Event.LeaveWorld -= this.Leave;
 		this.harmony?.UnpatchAll(VintageKnuckleSystem.ModId);
 		this.Leave();
