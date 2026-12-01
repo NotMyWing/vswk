@@ -1,6 +1,13 @@
 {
 	"version": 1,
 	"settings": [
+		{"type": "separator", "title": "Clientside", "collapsible": true},
+		{"code": "AlwaysSprint", "type": "boolean", "ingui": "Always sprint in VK stance (hold sprint to walk)", "default": false, "clientSide": true},
+		{"code": "AutoUnpocket", "type": "boolean", "ingui": "Unpocket when switching hotbar slots", "default": false, "clientSide": true},
+		{"code": "HandSize", "type": "float", "ingui": "Hand size (pixels)", "default": 70, "range": {"min": 16, "max": 160}, "clientSide": true},
+		{"code": "IdleOpacity", "type": "float", "ingui": "Idle hand opacity", "default": 0.48, "range": {"min": 0, "max": 1}, "clientSide": true},
+		{"code": "CycleSeconds", "type": "float", "ingui": "Hand sway period (s)", "default": 1.6, "range": {"min": 0.1, "max": 10}, "clientSide": true},
+		{"code": "WarningStamina", "type": "float", "ingui": "Rope strain sound below stamina (%)", "default": 25, "range": {"min": 1, "max": 100}, "clientSide": true},
 		{"type": "separator", "title": "Grip", "collapsible": true},
 		{"code": "GrabMemoryMs", "type": "integer", "ingui": "Handhold memory (ms)", "default": 200, "range": {"min": 0, "max": 500}},
 		{"code": "Reach", "type": "float", "ingui": "Grab range (blocks)", "default": 1.947, "range": {"min": 0.25, "max": 5}},
@@ -17,6 +24,7 @@
 		{"code": "SlipDelay", "type": "float", "ingui": "Delay after losing a grip (s)", "default": 0.3, "range": {"min": 0, "max": 3}},
 		{"type": "separator", "title": "Movement", "collapsible": true},
 		{"code": "CoyoteTimeMs", "type": "integer", "ingui": "Ground jump grace (ms)", "default": 200, "range": {"min": 0, "max": 500}},
+		{"code": "AirDrag", "type": "float", "ingui": "Horizontal air drag (per block)", "default": 0.046, "range": {"min": 0, "max": 0.3}},
 		{"code": "PullSpeed", "type": "float", "ingui": "Pull-up speed (blocks/s)", "default": 1.92, "range": {"min": 0.1, "max": 10}},
 		{"code": "SlowdownDistance", "type": "float", "ingui": "Pull-up slowdown distance (blocks)", "default": 0.4, "range": {"min": 0.01, "max": 2}},
 		{"code": "PullLookY", "type": "float", "ingui": "Minimum upward look component to pull up", "default": 0.5, "range": {"min": 0, "max": 1}},
@@ -51,11 +59,6 @@
 		{"code": "ConeDegrees", "type": "float", "ingui": "Beam cone angle (degrees)", "default": 109.6, "range": {"min": 5, "max": 175}},
 		{"code": "Brightness", "type": "float", "ingui": "Beam brightness", "default": 0.7, "range": {"min": 0, "max": 2}},
 		{"code": "PocketBrightness", "type": "float", "ingui": "Pocket brightness multiplier", "default": 0.96, "range": {"min": 0, "max": 1}},
-		{"code": "FollowSpeed", "type": "float", "ingui": "Pocket follow speed", "default": 8, "range": {"min": 0.1, "max": 40}},
-		{"type": "separator", "title": "Hand HUD", "collapsible": true},
-		{"code": "HandSize", "type": "float", "ingui": "Hand size (pixels)", "default": 70, "range": {"min": 16, "max": 160}, "clientSide": true},
-		{"code": "IdleOpacity", "type": "float", "ingui": "Idle hand opacity", "default": 0.48, "range": {"min": 0, "max": 1}, "clientSide": true},
-		{"code": "CycleSeconds", "type": "float", "ingui": "Hand sway period (s)", "default": 1.6, "range": {"min": 0.1, "max": 10}, "clientSide": true},
-		{"code": "WarningStamina", "type": "float", "ingui": "Rope strain sound below stamina (%)", "default": 25, "range": {"min": 1, "max": 100}, "clientSide": true}
+		{"code": "FollowSpeed", "type": "float", "ingui": "Pocket follow speed", "default": 8, "range": {"min": 0.1, "max": 40}}
 	]
 }

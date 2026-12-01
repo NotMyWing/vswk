@@ -34,7 +34,7 @@ public sealed partial class VintageKnuckleSystem {
 
 	private void Tick(EntityPlayer player, EntityPos pos, EntityControls controls, float dt) {
 		bool launching = this.jumpedFromGrip;
-		this.jumpPressed = this.jumpedFromGrip = false;
+		this.jumpedFromGrip = false;
 		this.jumpDown = controls.Jump;
 		this.sweepLeft = this.sweepRight = false;
 		this.swingExit = null;

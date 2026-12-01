@@ -34,6 +34,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private GripMarkers? markers;
 
 	private volatile bool stance;
+	private bool autoSprinting;
+	private bool AlwaysSprint => this.stance && KnuckleConfig.Local.AlwaysSprint;
 	private bool Holding => this.left.Hold != null || this.right.Hold != null;
 	private bool SentGrips => this.sentLeft != null || this.sentRight != null;
 	private bool jumpDown, jumpPressed, jumpedFromGrip;
@@ -66,7 +68,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		api.Event.KeyDown += this.StowKeyDown;
 		api.Event.KeyUp += this.StowKeyUp;
 		api.Event.BeforeActiveSlotChanged += this.ChangeHotbarSlot;
-		api.Event.AfterActiveSlotChanged += this.DrawSelectedItem;
+		api.Event.AfterActiveSlotChanged += this.HotbarSlotChanged;
 		this.handTick = api.Event.RegisterGameTickListener(this.UpdateHands, 20);
 		api.Event.LevelFinalize += this.PrepareMarkers;
 		api.Event.LeaveWorld += this.Leave;
@@ -77,12 +79,13 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private EnumHandling ChangeHotbarSlot(ActiveSlotChangeEventArgs change) => this.right.Hold != null ?
 		GripSlots.ChangeHotbarSlot(this.api.World.Player, change) : EnumHandling.PassThrough;
 
-	private void DrawSelectedItem(ActiveSlotChangeEventArgs change) {
-		if (change.FromSlot == change.ToSlot) return;
-		if (this.stance) this.stowRightOnEntry = false;
-		this.stowAfterUse = 0;
-		if (this.stowed.Right == 0 || this.api.World.Player?.Entity is not { } player) return;
-		this.SetStowed(player, this.stowed with { Right = 0 });
+	private void HotbarSlotChanged(ActiveSlotChangeEventArgs change) {
+		if (change.FromSlot == change.ToSlot || this.api.World.Player?.Entity is not { } player) return;
+
+		bool stow = this.stance && this.stowRightOnEntry && !KnuckleConfig.Local.AutoUnpocket;
+		this.SetStowed(player, this.stowed with { Right = this.StowSelectedItem(player, stow) });
+		// an empty slot or spear has no stow key
+		if (this.stance) this.stowRightOnEntry = stow;
 		this.SyncGrips();
 	}
 
@@ -104,8 +107,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;
 		VintageKnuckleSystem.StandUp(player);
-		this.stowAfterUse = this.stowRightOnEntry ? StowedHands.ItemKey(player, false) : 0;
-		this.SetStowed(player, new(this.stowLeftOnEntry ? StowedHands.ItemKey(player, true) : 0, this.RestoreMainHand(player)));
+		this.SetStowed(player, new(this.stowLeftOnEntry ? StowedHands.ItemKey(player, true) : 0,
+			this.StowSelectedItem(player, this.stowRightOnEntry)));
 		if (this.api.Input.MouseButton.Left) {
 			if (this.api.Input.InWorldMouseButton.Left) this.ForwardMouse(EnumMouseButton.Left, false);
 			this.left.Press();
@@ -282,11 +285,16 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private bool UsingMainHand(EntityPlayer player) => player.Controls.HandUse != EnumHandInteract.None ||
 		this.attackingWith != null || this.api.Input.InWorldMouseButton.Right;
 
+	private long StowSelectedItem(EntityPlayer player, bool stow) {
+		this.stowAfterUse = stow ? StowedHands.ItemKey(player, false) : 0;
+		return this.stowAfterUse == 0 ? 0 : this.RestoreMainHand(player);
+	}
+
 	private long RestoreMainHand(EntityPlayer player) {
 		if (this.stowAfterUse == 0) return this.stowed.Right;
 		long key = StowedHands.ItemKey(player, false);
 		if (key != this.stowAfterUse) key = 0;
-		else if (key != this.stowed.Right && this.UsingMainHand(player)) return 0;
+		else if (this.stowed.Right == 0 && this.UsingMainHand(player)) return 0;
 
 		this.stowAfterUse = 0;
 		return key;
@@ -383,6 +391,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		}
 
 		this.physicsPlayer = player;
+		this.autoSprinting = false;
 		this.lastGroundMs = null;
 		this.stowLeftOnEntry = this.stowRightOnEntry = false;
 		this.stowAfterUse = 0;
@@ -570,7 +579,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.api.Event.KeyDown -= this.StowKeyDown;
 		this.api.Event.KeyUp -= this.StowKeyUp;
 		this.api.Event.BeforeActiveSlotChanged -= this.ChangeHotbarSlot;
-		this.api.Event.AfterActiveSlotChanged -= this.DrawSelectedItem;
+		this.api.Event.AfterActiveSlotChanged -= this.HotbarSlotChanged;
 		this.api.Event.UnregisterGameTickListener(this.handTick);
 		this.api.Event.LevelFinalize -= this.PrepareMarkers;
 		this.api.Event.LeaveWorld -= this.Leave;

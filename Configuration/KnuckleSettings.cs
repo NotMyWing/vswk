@@ -16,6 +16,7 @@ internal sealed class KnuckleSettings {
 	public float SlipDelay = 0.3f;
 
 	public int CoyoteTimeMs = 200;
+	public float AirDrag = 0.046f; // appx. white knuckle scaling
 	public float PullSpeed = 1.92f;
 	public float SlowdownDistance = 0.4f;
 	public float PullLookY = 0.5f;
@@ -51,6 +52,9 @@ internal sealed class KnuckleSettings {
 	public float Brightness = 0.7f;
 	public float PocketBrightness = 0.96f;
 	public float FollowSpeed = 8;
+
+	public bool AlwaysSprint = false;
+	public bool AutoUnpocket = false;
 
 	public float HandSize = 70;
 	public float IdleOpacity = 0.48f;

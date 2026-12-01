@@ -26,7 +26,7 @@ internal sealed class GripHud : HudElement {
 	public override void OnRenderGUI(float dt) {
 		if (this.capi.HideGuis) return;
 
-		this.phase = (this.phase + dt * MathF.Tau / KnuckleConfig.Hud.CycleSeconds) % MathF.Tau;
+		this.phase = (this.phase + dt * MathF.Tau / KnuckleConfig.Local.CycleSeconds) % MathF.Tau;
 		var player = this.capi.World.Player.Entity;
 		this.Draw(this.left, true, !HandCompat.CanGrip(player, true));
 		this.Draw(this.right, false, !HandCompat.CanGrip(player, false));
@@ -38,13 +38,13 @@ internal sealed class GripHud : HudElement {
 		if (!holding && !this.ShowFreeHands) return;
 
 		float scale = (float)RuntimeEnv.GUIScale;
-		float size = KnuckleConfig.Hud.HandSize * scale;
+		float size = KnuckleConfig.Local.HandSize * scale;
 		float side = leftSide ? -1 : 1;
 		var (sin, cos) = MathF.SinCos(this.phase);
 		float x = render.FrameWidth * 0.5f + side * (size * 0.47f + 2.5f * scale * cos);
 		float y = (render.FrameHeight - size) * 0.5f + side * 1.5f * scale * sin;
 
-		float opacity = holding || (!occupied && this.InReach && grip.Available) ? 1f : KnuckleConfig.Hud.IdleOpacity;
+		float opacity = holding || (!occupied && this.InReach && grip.Available) ? 1f : KnuckleConfig.Local.IdleOpacity;
 		float cool = 1f - 0.95f * grip.Strain;
 		float width = side * size * (holding ? 96f : 104f) / 128f;
 		this.tint.Set(1f, cool, cool, opacity);

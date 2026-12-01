@@ -17,7 +17,7 @@ internal sealed class Grip {
 	public float Stamina => this.stamina.Amount;
 	public float Strain => 1 - this.Stamina / 100;
 	public Ledge? Hold => this.hold;
-	public float WarningLevel => this.Hold == null ? 0 : Math.Max(0, 1 - this.Stamina / KnuckleConfig.Hud.WarningStamina);
+	public float WarningLevel => this.Hold == null ? 0 : Math.Max(0, 1 - this.Stamina / KnuckleConfig.Local.WarningStamina);
 
 	public void Reset() {
 		this.Release();

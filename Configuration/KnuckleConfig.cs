@@ -13,7 +13,7 @@ public sealed class KnuckleConfig : ModSystem {
 	private static KnuckleConfig? host, client;
 
 	internal static KnuckleSettings Game => KnuckleConfig.host?.values ?? KnuckleConfig.client?.values ?? KnuckleConfig.Defaults;
-	internal static KnuckleSettings Hud => KnuckleConfig.client?.values ?? KnuckleConfig.Defaults;
+	internal static KnuckleSettings Local => KnuckleConfig.client?.values ?? KnuckleConfig.Defaults;
 
 	private readonly KnuckleSettings values = new();
 	private readonly Dictionary<string, Setting> settings = [];
@@ -61,6 +61,10 @@ public sealed class KnuckleConfig : ModSystem {
 	private void ApplyEvent(string name, ref EnumHandling handling, IAttribute data) {
 		if (data is not ITreeAttribute tree || tree.GetString("setting") is not { } code ||
 			!this.settings.TryGetValue(code, out var setting) || setting.Local != (this.server == null)) return;
+		if (setting.Field.FieldType == typeof(bool)) {
+			if (tree["value"] is BoolAttribute toggle) setting.Field.SetValue(this.values, toggle.value);
+			return;
+		}
 		if (tree["value"] is not (FloatAttribute or IntAttribute)) return;
 
 		float value = (float)tree.GetDecimal("value");

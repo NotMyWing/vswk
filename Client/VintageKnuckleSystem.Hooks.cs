@@ -6,6 +6,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
+using Vintagestory.Client;
 using Vintagestory.Client.NoObf;
 using Vintagestory.GameContent;
 
@@ -23,6 +24,10 @@ public sealed partial class VintageKnuckleSystem {
 		AccessTools.FieldRefAccess<SystemPlayerControl, bool>("nowFloorSitting");
 
 	private void PatchClient(Harmony harmony) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemHotkeys), "KeyToggleFly"),
+			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AllowFlyShortcut)));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnGameTick)),
+			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.SprintInput)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnKeyDown)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckSit)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.OnFocusChanged)),
@@ -64,9 +69,16 @@ public sealed partial class VintageKnuckleSystem {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ModSystemGliding), "Input_InWorldAction"),
 			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AllowGliderInput)));
 		var jump = AccessTools.Method(typeof(PModuleOnGround), nameof(PModuleOnGround.DoApply));
+		var jumpInput = new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.GroundJump));
 		harmony.Patch(jump, prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.BeforeJump)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterGripJump)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.GroundJump)));
+			transpiler: jumpInput);
+		// holding jump raises the step sensor above the lip before the feet clear it
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), "HandleSteppingOnBlocks"), transpiler: jumpInput);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModulePlayerInAir), nameof(PModulePlayerInAir.ApplyFreeFall)),
+			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AirControl)));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModuleMotionDrag), nameof(PModuleMotionDrag.DoApply)),
+			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.ApplyAirDrag)));
 
 		harmony.Patch(AccessTools.Method(typeof(EntityTalkUtil), nameof(EntityTalkUtil.Talk)),
 			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.OnNewVoiceLine)));
@@ -76,6 +88,30 @@ public sealed partial class VintageKnuckleSystem {
 
 		var damage = AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage));
 		harmony.Patch(damage, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckFallDamage)));
+	}
+
+	private static bool AllowFlyShortcut([HarmonyArgument(0)] KeyCombination keys) =>
+		keys is not { KeyCode: (int)GlKeys.Space, SecondKeyCode: (int)GlKeys.Space } ||
+		VintageKnuckleSystem.active is not { stance: true } mod || mod.api.World.Player.WorldData.FreeMove;
+
+	private static IEnumerable<CodeInstruction> SprintInput(IEnumerable<CodeInstruction> code) =>
+		code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityControls), nameof(EntityControls.Sprint)),
+			AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.ManualSprint)))
+			.MethodReplacer(AccessTools.PropertySetter(typeof(EntityControls), nameof(EntityControls.Sprint)),
+				AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.SetSprint)));
+
+	// vanilla toggle sprint carries the last tick's sprint into the next key check
+	private static bool ManualSprint(EntityControls controls) => controls.Sprint &&
+		!(VintageKnuckleSystem.active is { physicsPlayer: { } player } mod && controls == player.Controls &&
+			(mod.autoSprinting || mod.AlwaysSprint));
+
+	private static void SetSprint(EntityControls controls, bool sprint) {
+		if (VintageKnuckleSystem.active is { physicsPlayer: { } player } mod && controls == player.Controls) {
+			bool alwaysSprint = mod.AlwaysSprint;
+			if (alwaysSprint) sprint = !sprint && controls.TriesToMove && !controls.Sneak && mod.CanReach(player);
+			mod.autoSprinting = alwaysSprint && sprint;
+		}
+		controls.Sprint = sprint;
 	}
 
 	private static void StandUp(EntityPlayer player) {
@@ -217,17 +253,43 @@ public sealed partial class VintageKnuckleSystem {
 		return true;
 	}
 
+	private static bool InFreeAir(EntityControls controls) =>
+		VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { } player } &&
+		controls == player.Controls && player.Alive && !player.OnGround && !player.FeetInLiquid && !player.Swimming &&
+		player.MountedOn == null && !controls.IsFlying && !controls.Gliding && !controls.IsClimbing && !controls.NoClip;
+
+	private static IEnumerable<CodeInstruction> AirControl(IEnumerable<CodeInstruction> code) =>
+		code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityControls), nameof(EntityControls.Jump)),
+			AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanSteerInAir)));
+
+	private static bool CanSteerInAir(EntityControls controls) => controls.Jump || VintageKnuckleSystem.InFreeAir(controls);
+
+	private static bool ApplyAirDrag(float dt, EntityPos pos, EntityControls controls, double ___airDragValue) {
+		if (!VintageKnuckleSystem.InFreeAir(controls)) return true;
+
+		var motion = pos.Motion;
+		double speed = motion.Length() * ClimbMotion.PhysicsTicksPerSecond;
+		double keep = Math.Max(0.5, 1 - KnuckleConfig.Game.AirDrag * speed * dt);
+		motion.X *= keep;
+		motion.Z *= keep;
+		motion.Y *= (float)Math.Pow(___airDragValue, dt * 33f);
+		return false;
+	}
+
 	private struct JumpState(long lastJump) {
 		public readonly long Original = lastJump;
 		public long BeforeImpulse = lastJump;
-		public Vec3d? AirMotion;
+		public (double X, double Y, double Z)? AirMotion;
 	}
 
 	private static void BeforeJump(Entity entity, EntityPos pos, ref long ___lastJump, out JumpState __state) {
 		__state = new JumpState(___lastJump);
-		if (VintageKnuckleSystem.active is not { jumpedFromGrip: true } mod || entity != mod.api.World.Player?.Entity) return;
+		if (VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || entity != player) return;
 
-		if (!entity.OnGround) __state.AirMotion = pos.Motion.Clone();
+		// the ground module still applies floor friction during coyote time
+		if (!player.OnGround && (mod.jumpedFromGrip || VintageKnuckleSystem.InFreeAir(player.Controls)))
+			__state.AirMotion = (pos.Motion.X, pos.Motion.Y, pos.Motion.Z);
+		if (!mod.jumpedFromGrip) return;
 
 		const int jumpCooldownMs = 500;
 		___lastJump = Math.Min(___lastJump, entity.World.ElapsedMilliseconds - jumpCooldownMs - 1);
@@ -238,13 +300,11 @@ public sealed partial class VintageKnuckleSystem {
 		var mod = VintageKnuckleSystem.active;
 		if (entity is not EntityPlayer player || mod == null || player != mod.api.World.Player?.Entity) return;
 		if (___lastJump != __state.BeforeImpulse) mod.lastGroundMs = null;
-		if (!mod.jumpedFromGrip) return;
-
-		// the ground jump applies floor friction even in midair
-		if (__state.AirMotion is { } swing) {
-			pos.Motion.X = swing.X;
-			pos.Motion.Z = swing.Z;
+		if (__state.AirMotion is { } motion) {
+			pos.Motion.X = motion.X;
+			pos.Motion.Z = motion.Z;
 		}
+		if (!mod.jumpedFromGrip) return;
 
 		if (___lastJump == __state.BeforeImpulse) {
 			___lastJump = __state.Original;
