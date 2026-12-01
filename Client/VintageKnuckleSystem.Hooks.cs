@@ -48,7 +48,8 @@ public sealed partial class VintageKnuckleSystem {
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)),
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandsFlipped)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.OnTesselation),
-			[typeof(Shape).MakeByRefType(), typeof(string)]), postfix: new HarmonyMethod(typeof(GripMarkers), nameof(GripMarkers.RememberShape)));
+			[typeof(Shape).MakeByRefType(), typeof(string)]),
+			postfix: new HarmonyMethod(typeof(GripMarkers), nameof(GripMarkers.RememberShape)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PoseGrips)));
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
@@ -76,7 +77,8 @@ public sealed partial class VintageKnuckleSystem {
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterGripJump)),
 			transpiler: jumpInput);
 		// holding jump raises the step sensor above the lip before the feet clear it
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), "HandleSteppingOnBlocks"), transpiler: jumpInput);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), "HandleSteppingOnBlocks"),
+			transpiler: jumpInput);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModulePlayerInAir), nameof(PModulePlayerInAir.ApplyFreeFall)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AirControl)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModuleMotionDrag), nameof(PModuleMotionDrag.DoApply)),
@@ -109,7 +111,7 @@ public sealed partial class VintageKnuckleSystem {
 
 	private static void SetSprint(EntityControls controls, bool sprint) {
 		if (VintageKnuckleSystem.active is { physicsPlayer: { } player } mod && controls == player.Controls) {
-			bool alwaysSprint = mod.AlwaysSprint;
+			var alwaysSprint = mod.AlwaysSprint;
 			if (alwaysSprint) sprint = !sprint && controls.TriesToMove && !controls.Sneak && mod.CanReach(player);
 			mod.autoSprinting = alwaysSprint && sprint;
 		}
@@ -162,8 +164,8 @@ public sealed partial class VintageKnuckleSystem {
 		!GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot);
 
 	private static void HandsFlipped(InventoryBase __instance, int targetSlotId, ItemSlot itemSlot, object? __result) {
-		if (__result == null || VintageKnuckleSystem.active is not { stance: true, physicsPlayer: { } player } mod ||
-			!KnuckleConfig.Local.AutoUnpocket || !GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot)) return;
+		if (__result is null || VintageKnuckleSystem.active is not { stance: true, physicsPlayer: { } player } mod) return;
+		if (!KnuckleConfig.Local.AutoUnpocket || !GripSlots.FlipsHands(player, __instance, targetSlotId, itemSlot)) return;
 
 		mod.SetPockets(player, false, false);
 		mod.SetStowed(player, default);
@@ -261,17 +263,25 @@ public sealed partial class VintageKnuckleSystem {
 	private static bool PressedJump(EntityControls controls) {
 		if (!controls.Jump) return false;
 		if (VintageKnuckleSystem.active is not { } mod || controls != mod.physicsPlayer?.Controls) return true;
+
 		return mod.jumpPressed || (!mod.stance && !mod.Holding);
 	}
 
-	private static bool WantsJump(EntityControls controls) => VintageKnuckleSystem.PressedJump(controls) ||
-		controls.Jump && VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { OnGround: true } player } &&
-		controls == player.Controls && KnuckleConfig.Local.AutoJump;
+	private static bool WantsJump(EntityControls controls) {
+		if (!controls.Jump) return false;
+		if (VintageKnuckleSystem.PressedJump(controls)) return true;
 
-	private static bool InFreeAir(EntityControls controls) =>
-		VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { } player } &&
-		controls == player.Controls && player.Alive && !player.OnGround && !player.FeetInLiquid && !player.Swimming &&
-		player.MountedOn == null && !controls.IsFlying && !controls.Gliding && !controls.IsClimbing && !controls.NoClip;
+		return VintageKnuckleSystem.active is { stance: true, Holding: false, physicsPlayer: { OnGround: true } player } &&
+			controls == player.Controls && KnuckleConfig.Local.AutoJump;
+	}
+
+	private static bool InFreeAir(EntityControls controls) {
+		if (VintageKnuckleSystem.active is not { stance: true, Holding: false, physicsPlayer: { } player }) return false;
+		if (controls != player.Controls) return false;
+
+		return player is { Alive: true, OnGround: false, FeetInLiquid: false, Swimming: false, MountedOn: null } &&
+			controls is { IsFlying: false, Gliding: false, IsClimbing: false, NoClip: false };
+	}
 
 	private static IEnumerable<CodeInstruction> AirControl(IEnumerable<CodeInstruction> code) =>
 		code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityControls), nameof(EntityControls.Jump)),
@@ -287,6 +297,7 @@ public sealed partial class VintageKnuckleSystem {
 		double keep = Math.Max(0.5, 1 - KnuckleConfig.Game.AirDrag * speed * dt);
 		motion.X *= keep;
 		motion.Z *= keep;
+		// vanilla applies vertical air drag at a nominal 33 ticks per second
 		motion.Y *= (float)Math.Pow(___airDragValue, dt * 33f);
 		return false;
 	}

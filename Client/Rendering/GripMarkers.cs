@@ -44,6 +44,7 @@ internal sealed class GripMarkers : IRenderer {
 
 	internal static void RememberShape(EntityPlayer __instance, Shape entityShape) {
 		if ((__instance.World as IClientWorldAccessor)?.Player?.Entity != __instance) return;
+
 		if (__instance.SelfFpAnimManager?.Animator is { } first) GripMarkers.PlayerShapes.AddOrUpdate(first, entityShape);
 		if (__instance.TpAnimManager?.Animator is { } third) GripMarkers.PlayerShapes.AddOrUpdate(third, entityShape);
 	}

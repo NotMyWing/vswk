@@ -60,7 +60,8 @@ public sealed class KnuckleConfig : ModSystem {
 
 	private void ApplyEvent(string name, ref EnumHandling handling, IAttribute data) {
 		if (data is not ITreeAttribute tree || tree.GetString("setting") is not { } code ||
-			!this.settings.TryGetValue(code, out var setting) || setting.Local != (this.server == null)) return;
+			!this.settings.TryGetValue(code, out var setting) || setting.Local != (this.server is null)) return;
+
 		if (setting.Field.FieldType == typeof(bool)) {
 			if (tree["value"] is BoolAttribute toggle) setting.Field.SetValue(this.values, toggle.value);
 			return;

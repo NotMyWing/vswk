@@ -132,12 +132,15 @@ internal sealed class FlashlightBeams : IRenderer {
 
 		int start = vertex.IndexOf("vec4 applyLight(", StringComparison.Ordinal);
 		if (start < 0) return;
-		if (__instance.PassName is "chunkopaque" or "chunktopsoil" or "chunktransparent" or "chunkliquid" &&
-			__instance.FragmentShader?.Code is { } fragment && fragment.Contains("in vec4 rgba;", StringComparison.Ordinal) &&
+
+		var terrain = __instance.PassName is "chunkopaque" or "chunktopsoil" or "chunktransparent" or "chunkliquid";
+		if (terrain && __instance.FragmentShader?.Code is { } fragment   &&
+			fragment.Contains("in vec4 rgba;", StringComparison.Ordinal) &&
 			fragment.Contains("void main()", StringComparison.Ordinal)) {
 
 			__instance.VertexShader.Code = vertex.Insert(start, "out vec4 vkLampPosition;\n")
-				.Replace(FlashlightBeams.Sunlight, FlashlightBeams.Sunlight + "\n\tvkLampPosition = " + FlashlightBeams.LightPosition + ";");
+				.Replace(FlashlightBeams.Sunlight,
+					FlashlightBeams.Sunlight + "\n\tvkLampPosition = " + FlashlightBeams.LightPosition + ";");
 			__instance.FragmentShader.Code = fragment.Replace("void main()", "void vkShadeTerrain(vec4 rgba)")
 				.Replace("in float blockBrightness;", "in float blockBrightness;\nfloat vkLampShadow;")
 				.Replace("b + blockBrightness", "b + vkLampShadow") + "\n#define VK_TERRAIN\n" + beams.shader;
