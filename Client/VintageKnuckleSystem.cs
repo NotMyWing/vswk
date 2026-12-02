@@ -121,8 +121,10 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.api.ShowChatMessage("Climbing needs a matching version of Vintage Knuckle on the server.");
 			return true;
 		}
-		var player = this.api.World.Player.Entity;
-		if (!player.Alive || player.MountedOn != null || HandCompat.Blocked(player) == BlockedHands.Both) return false;
+		var owner = this.api.World.Player;
+		var player = owner.Entity;
+		if (owner.WorldData is { FreeMove: true } or { NoClip: true } or { CurrentGameMode: EnumGameMode.Spectator }) return false;
+		if (!player.Alive || player.MountedOn != null || player.Controls.IsFlying || HandCompat.Blocked(player) == BlockedHands.Both) return false;
 		this.WatchPlayer(player);
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;

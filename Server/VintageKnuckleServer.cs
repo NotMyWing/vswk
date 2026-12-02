@@ -178,7 +178,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 	}
 
 	private static bool CanClimb(IServerPlayer sender) => sender.Entity is { Alive: true, MountedOn: null } player &&
-		!player.Controls.IsFlying && !player.Controls.NoClip && !sender.WorldData.FreeMove && !sender.WorldData.NoClip &&
+		!player.Controls.Gliding && !sender.WorldData.FreeMove && !sender.WorldData.NoClip &&
 		sender.WorldData.CurrentGameMode != EnumGameMode.Spectator && HandCompat.Blocked(player) != BlockedHands.Both;
 
 	private static void ApplyImpact(Climber climber, GripChange change, bool wasHolding) {
