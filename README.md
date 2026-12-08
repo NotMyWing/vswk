@@ -24,4 +24,6 @@ I'm too lazy to make sure it builds on your machine:tm:.
 
 Vintage Knuckle is by [NotMyWing](https://github.com/NotMyWing). The mod code uses the [Apache License 2.0](LICENSE).
 
+Flashlight model and animations by [Pell](https://mods.vintagestory.at/show/user/828A1A6436A5E563EB3A). Enable **Use the White Knuckle flashlight model** in Clientside settings for the original.
+
 The HUD hand sprites come from Dark Machine Games' *White Knuckle*. See the [third-party notices](THIRD_PARTY_NOTICES.md) for the artwork credits.

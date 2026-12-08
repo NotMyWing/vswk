@@ -1,0 +1,876 @@
+[
+	{
+		"op": "addmerge",
+		"file": "game:shapes/entity/humanoid/seraph-faceless.json",
+		"path": "/animations",
+		"value": [
+			{
+				"name": "EquipFlashlight",
+				"code": "equipflashlight",
+				"quantityframes": 10,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": 0.0
+							},
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": 0.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							},
+							"UpperArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "HoldFlashlight",
+				"code": "holdflashlight",
+				"quantityframes": 120,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 40,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -81.0
+							},
+							"UpperArmR": {
+								"rotationX": 1.0,
+								"rotationY": 0.0,
+								"rotationZ": -5.0
+							}
+						}
+					},
+					{
+						"frame": 60,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": 0.0,
+								"offsetY": -0.3,
+								"offsetZ": 0.0
+							}
+						}
+					},
+					{
+						"frame": 80,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 0.5,
+								"rotationY": 0.0,
+								"rotationZ": -9.0
+							},
+							"LowerArmR": {
+								"rotationX": -1.0,
+								"rotationY": 0.0,
+								"rotationZ": -77.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "CrankFlashlightReady",
+				"code": "crankflashlightready",
+				"quantityframes": 7,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 6,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmR": {
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "crankflashlightCrank",
+				"code": "crankflashlightcrank",
+				"quantityframes": 10,
+				"onActivityStopped": "PlayTillEnd",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmR": {
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							}
+						}
+					},
+					{
+						"frame": 5,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": 0.0,
+								"offsetY": 0.2,
+								"offsetZ": 0.0,
+								"rotationX": 5.208,
+								"rotationY": 14.0,
+								"rotationZ": -10.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": 0.0,
+								"offsetZ": 0.0,
+								"rotationX": -48.0,
+								"rotationY": 4.0,
+								"rotationZ": -83.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							},
+							"UpperArmR": {
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "EquipFlashlight-fp",
+				"code": "equipflashlight-fp",
+				"quantityframes": 10,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -2.7,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": 0.0
+							},
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": 0.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							},
+							"UpperArmR": {
+								"offsetX": -2.7,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "HoldFlashlight-fp",
+				"code": "holdflashlight-fp",
+				"quantityframes": 120,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.5,
+								"offsetZ": 0.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 40,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -81.0
+							},
+							"UpperArmR": {
+								"rotationX": 1.0,
+								"rotationY": 0.0,
+								"rotationZ": -5.0
+							}
+						}
+					},
+					{
+						"frame": 60,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.2,
+								"offsetZ": -4.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.5,
+								"offsetZ": 0.0
+							}
+						}
+					},
+					{
+						"frame": 80,
+						"elements": {
+							"UpperArmR": {
+								"rotationX": 0.5,
+								"rotationY": 0.0,
+								"rotationZ": -9.0
+							},
+							"LowerArmR": {
+								"rotationX": -1.0,
+								"rotationY": 0.0,
+								"rotationZ": -77.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "CrankFlashlightReady-fp",
+				"code": "crankflashlightready-fp",
+				"quantityframes": 7,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": 0.0,
+								"rotationX": 0.0,
+								"rotationY": 0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 6,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": 0.0,
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "crankflashlightCrank-fp",
+				"code": "crankflashlightcrank-fp",
+				"quantityframes": 10,
+				"onActivityStopped": "PlayTillEnd",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": -4.0,
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": 0.0,
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							}
+						}
+					},
+					{
+						"frame": 5,
+						"elements": {
+							"UpperArmR": {
+								"offsetX": -1.2,
+								"offsetY": 1.7,
+								"offsetZ": -4.0,
+								"rotationX": 5.208,
+								"rotationY": 14.0,
+								"rotationZ": -10.0
+							},
+							"LowerArmR": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": 0.0,
+								"rotationX": -48.0,
+								"rotationY": 4.0,
+								"rotationZ": -83.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmR": {
+								"rotationX": -54.0,
+								"rotationY": 5.0,
+								"rotationZ": -80.0
+							},
+							"UpperArmR": {
+								"rotationX": 6.875,
+								"rotationY": 10.0,
+								"rotationZ": -14.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "holdflashlightleft",
+				"code": "holdflashlightleft",
+				"quantityframes": 120,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmL": {
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmL": {
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 40,
+						"elements": {
+							"LowerArmL": {
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -81.0
+							},
+							"UpperArmL": {
+								"rotationX": -1.0,
+								"rotationY": -0.0,
+								"rotationZ": -5.0
+							}
+						}
+					},
+					{
+						"frame": 60,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": 0.0,
+								"offsetY": -0.3,
+								"offsetZ": -0.0
+							}
+						}
+					},
+					{
+						"frame": 80,
+						"elements": {
+							"UpperArmL": {
+								"rotationX": -0.5,
+								"rotationY": -0.0,
+								"rotationZ": -9.0
+							},
+							"LowerArmL": {
+								"rotationX": 1.0,
+								"rotationY": -0.0,
+								"rotationZ": -77.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "crankflashlightcrankleft",
+				"code": "crankflashlightcrankleft",
+				"quantityframes": 10,
+				"onActivityStopped": "PlayTillEnd",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmL": {
+								"rotationX": -6.875,
+								"rotationY": -10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmL": {
+								"rotationX": 54.0,
+								"rotationY": -5.0,
+								"rotationZ": -80.0
+							}
+						}
+					},
+					{
+						"frame": 5,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": 0.0,
+								"offsetY": 0.2,
+								"offsetZ": -0.0,
+								"rotationX": -5.208,
+								"rotationY": -14.0,
+								"rotationZ": -10.0
+							},
+							"LowerArmL": {
+								"offsetX": 0.0,
+								"offsetY": 0.0,
+								"offsetZ": -0.0,
+								"rotationX": 48.0,
+								"rotationY": -4.0,
+								"rotationZ": -83.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmL": {
+								"rotationX": 54.0,
+								"rotationY": -5.0,
+								"rotationZ": -80.0
+							},
+							"UpperArmL": {
+								"rotationX": -6.875,
+								"rotationY": -10.0,
+								"rotationZ": -14.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "holdflashlightleft-fp",
+				"code": "holdflashlightleft-fp",
+				"quantityframes": 120,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": 4.0,
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -8.0
+							},
+							"LowerArmL": {
+								"offsetX": 0.0,
+								"offsetY": -1.5,
+								"offsetZ": -0.0,
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -79.0
+							}
+						}
+					},
+					{
+						"frame": 40,
+						"elements": {
+							"LowerArmL": {
+								"rotationX": -0.0,
+								"rotationY": -0.0,
+								"rotationZ": -81.0
+							},
+							"UpperArmL": {
+								"rotationX": -1.0,
+								"rotationY": -0.0,
+								"rotationZ": -5.0
+							}
+						}
+					},
+					{
+						"frame": 60,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": -1.2,
+								"offsetY": 1.2,
+								"offsetZ": 4.0
+							},
+							"LowerArmL": {
+								"offsetX": 0.0,
+								"offsetY": -1.5,
+								"offsetZ": -0.0
+							}
+						}
+					},
+					{
+						"frame": 80,
+						"elements": {
+							"UpperArmL": {
+								"rotationX": -0.5,
+								"rotationY": -0.0,
+								"rotationZ": -9.0
+							},
+							"LowerArmL": {
+								"rotationX": 1.0,
+								"rotationY": -0.0,
+								"rotationZ": -77.0
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "crankflashlightcrankleft-fp",
+				"code": "crankflashlightcrankleft-fp",
+				"quantityframes": 10,
+				"onActivityStopped": "PlayTillEnd",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{
+						"frame": 0,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": -1.2,
+								"offsetY": 1.5,
+								"offsetZ": 4.0,
+								"rotationX": -6.875,
+								"rotationY": -10.0,
+								"rotationZ": -14.0
+							},
+							"LowerArmL": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": -0.0,
+								"rotationX": 54.0,
+								"rotationY": -5.0,
+								"rotationZ": -80.0
+							}
+						}
+					},
+					{
+						"frame": 5,
+						"elements": {
+							"UpperArmL": {
+								"offsetX": -1.2,
+								"offsetY": 1.7,
+								"offsetZ": 4.0,
+								"rotationX": -5.208,
+								"rotationY": -14.0,
+								"rotationZ": -10.0
+							},
+							"LowerArmL": {
+								"offsetX": 0.0,
+								"offsetY": -1.2,
+								"offsetZ": -0.0,
+								"rotationX": 48.0,
+								"rotationY": -4.0,
+								"rotationZ": -83.0
+							}
+						}
+					},
+					{
+						"frame": 9,
+						"elements": {
+							"LowerArmL": {
+								"rotationX": 54.0,
+								"rotationY": -5.0,
+								"rotationZ": -80.0
+							},
+							"UpperArmL": {
+								"rotationX": -6.875,
+								"rotationY": -10.0,
+								"rotationZ": -14.0
+							}
+						}
+					}
+				]
+			}
+		]
+	},
+	{
+		"op": "addmerge",
+		"file": "game:entities/humanoid/player.json",
+		"path": "/client/animations",
+		"value": [
+			{
+				"code": "equipflashlight",
+				"animation": "equipflashlight",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "holdflashlight",
+				"animation": "holdflashlight",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightready",
+				"animation": "crankflashlightready",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightcrank",
+				"animation": "crankflashlightcrank",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 1000,
+					"LowerArmR": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "equipflashlight-fp",
+				"animation": "equipflashlight-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "holdflashlight-fp",
+				"animation": "holdflashlight-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightready-fp",
+				"animation": "crankflashlightready-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 100,
+					"LowerArmR": 100
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightcrank-fp",
+				"animation": "crankflashlightcrank-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 1000,
+					"LowerArmR": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage"
+				}
+			},
+			{
+				"code": "holdflashlightleft",
+				"animation": "holdflashlightleft",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 100,
+					"LowerArmL": 100
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightcrankleft",
+				"animation": "crankflashlightcrankleft",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 1000,
+					"LowerArmL": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage"
+				}
+			},
+			{
+				"code": "holdflashlightleft-fp",
+				"animation": "holdflashlightleft-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 100,
+					"LowerArmL": 100
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage"
+				}
+			},
+			{
+				"code": "crankflashlightcrankleft-fp",
+				"animation": "crankflashlightcrankleft-fp",
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 1000,
+					"LowerArmL": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage"
+				}
+			}
+		]
+	}
+]

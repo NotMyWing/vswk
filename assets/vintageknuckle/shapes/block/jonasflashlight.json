@@ -1,0 +1,4573 @@
+{
+	"textureWidth": 16,
+	"textureSizes": {},
+	"textureHeight": 16,
+	"textures": {
+		"gold": "game:block/metal/plate/gold",
+		"cupronickel1": "game:block/metal/sheet/cupronickel1",
+		"rustyglow": "game:block/machine/statictranslocator/rustyglow",
+		"steel1": "game:block/metal/sheet/steel1",
+		"glass": "game:block/glass/smoky",
+		"lead": "game:block/metal/ingot/lead",
+		"copper4": "game:block/metal/plate/copper",
+		"bismuth": "game:block/metal/plate/bismuth",
+		"leather": "game:block/leather/chromium",
+		"obj": "vintageknuckle:block/crankflashlight"
+	},
+	"elements": [
+		{
+			"name": "cranklight",
+			"from": [-1.6, -9.76, 16.288],
+			"to": [-1.6, -9.76, 16.288],
+			"faces": {},
+			"rotationOrigin": [-1.6, -9.76, 16.288],
+			"children": [
+				{
+					"name": "Lens",
+					"from": [4.8, 14.88, 8.4],
+					"to": [7.2, 17.28, 10.8],
+					"faces": {},
+					"rotationOrigin": [6.0, 14.88, 9.6],
+					"children": [
+						{
+							"name": "Base1",
+							"from": [1.8, 0.6, 0.3],
+							"to": [6.0, 2.4, 2.1],
+							"faces": {},
+							"rotationOrigin": [1.8, 0.6, 0.3],
+							"children": [
+								{
+									"name": "lensGroup",
+									"from": [-1.8, -0.06, -0.06],
+									"to": [0.0, 1.86, 1.86],
+									"faces": {},
+									"rotationOrigin": [-1.8, -0.06, -0.06],
+									"children": [
+										{
+											"name": "filament",
+											"from": [1.488, 0.625, 0.6],
+											"to": [2.208, 1.393, 1.368],
+											"faces": {},
+											"rotationOrigin": [1.488, 1.009, 0.984],
+											"children": [
+												{
+													"name": "filament-on",
+													"from": [0.48, -0.06, -0.12],
+													"to": [0.96, 0.9, 0.84],
+													"faces": {},
+													"rotationOrigin": [0.48, -0.06, -0.12],
+													"children": [
+														{
+															"name": "Cube28",
+															"from": [-0.24, 0.096, 0.096],
+															"to": [-0.12, 0.192, 0.288],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.096, 0.096]
+														},
+														{
+															"name": "Cube37",
+															"from": [-0.24, 0.768, 0.096],
+															"to": [-0.12, 0.864, 0.288],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.768, 0.096]
+														},
+														{
+															"name": "Cube38",
+															"from": [-0.12, 0.192, 0.096],
+															"to": [0.0, 0.768, 0.192],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.192, 0.096]
+														},
+														{
+															"name": "Cube39",
+															"from": [-0.12, 0.288, 0.288],
+															"to": [0.0, 0.672, 0.384],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.288, 0.288]
+														},
+														{
+															"name": "Cube40",
+															"from": [-0.24, 0.288, 0.288],
+															"to": [-0.096, 0.384, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.288, 0.288]
+														},
+														{
+															"name": "Cube41",
+															"from": [-0.12, 0.192, 0.768],
+															"to": [0.0, 0.768, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.192, 0.768]
+														},
+														{
+															"name": "Cube42",
+															"from": [-0.24, 0.576, 0.288],
+															"to": [-0.096, 0.672, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.576, 0.288]
+														},
+														{
+															"name": "Cube43",
+															"from": [-0.12, 0.288, 0.576],
+															"to": [0.0, 0.672, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.288, 0.576]
+														},
+														{
+															"name": "Cube45",
+															"from": [-0.144, 0.096, 0.768],
+															"to": [0.0, 0.192, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.144, 0.096, 0.768]
+														},
+														{
+															"name": "Cube52",
+															"from": [-0.24, 0.096, 0.672],
+															"to": [-0.12, 0.192, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.096, 0.672]
+														},
+														{
+															"name": "Cube53",
+															"from": [-0.24, 0.768, 0.672],
+															"to": [-0.12, 0.864, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.768, 0.672]
+														},
+														{
+															"name": "Cube54",
+															"from": [-0.24, 0.648, 0.288],
+															"to": [-0.12, 0.864, 0.384],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.648, 0.288]
+														},
+														{
+															"name": "Cube55",
+															"from": [-0.24, 0.096, 0.288],
+															"to": [-0.12, 0.312, 0.384],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.096, 0.288]
+														},
+														{
+															"name": "Cube56",
+															"from": [-0.24, 0.648, 0.576],
+															"to": [-0.12, 0.864, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.648, 0.576]
+														},
+														{
+															"name": "Cube57",
+															"from": [-0.24, 0.096, 0.576],
+															"to": [-0.12, 0.312, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.096, 0.576]
+														},
+														{
+															"name": "Cube58",
+															"from": [-0.24, 0.672, 0.768],
+															"to": [-0.12, 0.768, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.672, 0.768]
+														},
+														{
+															"name": "Cube59",
+															"from": [-0.24, 0.192, 0.768],
+															"to": [-0.12, 0.288, 0.864],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.192, 0.768]
+														},
+														{
+															"name": "Cube60",
+															"from": [-0.24, 0.192, 0.096],
+															"to": [-0.12, 0.288, 0.192],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.192, 0.096]
+														},
+														{
+															"name": "Cube61",
+															"from": [-0.24, 0.672, 0.096],
+															"to": [-0.12, 0.768, 0.192],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.24, 0.672, 0.096]
+														},
+														{
+															"name": "Cube62",
+															"from": [-0.12, 0.768, 0.288],
+															"to": [0.0, 0.864, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.768, 0.288]
+														},
+														{
+															"name": "Cube63",
+															"from": [-0.12, 0.096, 0.288],
+															"to": [0.0, 0.192, 0.672],
+															"faces": {
+																"north": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"south": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"west": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"rotation": 90.0
+																},
+																"up": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																},
+																"down": {
+																	"texture": "#rustyglow",
+																	"uv": [0.0, 0.0, 0.5, 0.5]
+																}
+															},
+															"rotationOrigin": [-0.12, 0.096, 0.288]
+														}
+													]
+												}
+											]
+										},
+										{
+											"name": "Lens2",
+											"from": [0.84, 0.3, 0.24],
+											"to": [2.04, 1.74, 1.68],
+											"faces": {},
+											"rotationOrigin": [0.84, 1.02, 0.96],
+											"children": [
+												{
+													"name": "Lens2N",
+													"from": [0.48, 0.12, 0.0],
+													"to": [1.2, 1.32, 0.24],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [12.0, 12.0, 13.0, 14.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#copper4",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [8.0, 4.0, 9.0, 4.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [15.0, 0.5, 16.0, 1.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [1.2, 0.12, 0.24],
+													"rotationY": -10.0,
+													"children": [
+														{
+															"name": "Cube21",
+															"from": [0.72, 0.0, 0.0],
+															"to": [1.68, 1.2, 0.24],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [5.5, 9.0, 7.0, 11.0],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [6.5, 9.5, 8.0, 10.0],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.72, 0.0, 0.0],
+															"rotationY": 3.0
+														}
+													]
+												},
+												{
+													"name": "Lens2U",
+													"from": [0.48, 1.2, 0.12],
+													"to": [1.2, 1.44, 1.32],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [5.0, 1.0, 6.0, 1.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 1.0, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 10.0, 1.0, 10.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [14.0, 12.5, 16.0, 13.0],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 8.5, 1.0, 10.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#copper4",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [1.2, 1.2, 0.12],
+													"rotationZ": -10.0,
+													"children": [
+														{
+															"name": "Cube18",
+															"from": [0.72, 0.0, 0.0],
+															"to": [1.68, 0.24, 1.2],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 1.0, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [2.0, 10.0, 3.50000024, 10.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 1.0, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [3.5, 6.0, 5.0, 7.99999952],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.72, 0.24, 0.0],
+															"rotationZ": 3.0
+														}
+													]
+												},
+												{
+													"name": "Lens2S",
+													"from": [0.48, 0.12, 1.2],
+													"to": [1.2, 1.32, 1.44],
+													"faces": {
+														"north": {
+															"texture": "#copper4",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [
+																12.0,
+																1.0,
+																14.0,
+																-1.5894571e-08
+															],
+															"reflectiveMode": 2,
+															"rotation": 90.0
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [15.5, 11.0, 16.0, 13.0],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [5.5, 11.0, 6.5, 11.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [1.5, 13.0, 2.5, 13.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [1.2, 0.12, 1.2],
+													"rotationY": 10.0,
+													"children": [
+														{
+															"name": "Cube19",
+															"from": [0.72, 0.0, 0.0],
+															"to": [1.68, 1.2, 0.24],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [3.0, 2.0, 4.5, 4.0],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [3.0, 7.0, 4.5, 7.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.72, 0.0, 0.24],
+															"rotationY": -3.0
+														}
+													]
+												},
+												{
+													"name": "Lens2D",
+													"from": [0.48, 0.0, 0.12],
+													"to": [1.2, 0.24, 1.32],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [15.0, 0.0, 16.0, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 1.0, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [7.5, 8.5, 8.5, 9.0],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 13.0, 15.0, 13.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#copper4",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [15.0, 0.0, 16.0, 2.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [1.2, 0.24, 0.12],
+													"rotationZ": 10.0,
+													"children": [
+														{
+															"name": "Cube32",
+															"from": [0.72, 0.0, 0.0],
+															"to": [1.68, 0.24, 1.2],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [2.0, 15.0, 0.49999997, 15.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 1.0, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 1.0, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 1.0],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [10.5, 7.0, 8.5, 8.5],
+																	"reflectiveMode": 2,
+																	"rotation": 90.0
+																}
+															},
+															"rotationOrigin": [0.72, 0.0, 0.0],
+															"rotationZ": -3.0
+														}
+													]
+												},
+												{
+													"name": "Lens2Glass1",
+													"from": [0.6, 0.24, 0.24],
+													"to": [1.2, 1.2, 1.2],
+													"faces": {
+														"west": {
+															"texture": "#glass",
+															"uv": [8.0, 12.5, 10.0, 14.5]
+														}
+													},
+													"rotationOrigin": [0.6, 0.24, 0.24],
+													"renderPass": 3,
+													"children": [
+														{
+															"name": "Lens2Glass2",
+															"from": [0.0, -0.12, -0.12],
+															"to": [0.6, 1.08, 1.08],
+															"faces": {},
+															"rotationOrigin": [0.0, -0.12, -0.12],
+															"renderPass": 3,
+															"children": [
+																{
+																	"name": "Cube33",
+																	"from": [0.0, 0.0, 0.0],
+																	"to": [0.24, 0.12, 1.2],
+																	"faces": {
+																		"north": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"east": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 1.0, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"south": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"west": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 1.0, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"up": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"down": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		}
+																	},
+																	"rotationOrigin": [0.0, 0.0, 0.0]
+																},
+																{
+																	"name": "Cube34",
+																	"from": [0.0, 1.08, 0.0],
+																	"to": [0.24, 1.2, 1.2],
+																	"faces": {
+																		"north": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"east": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 1.0, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"south": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"west": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 1.0, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"up": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"down": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		}
+																	},
+																	"rotationOrigin": [0.0, 1.08, 0.0]
+																},
+																{
+																	"name": "Cube35",
+																	"from": [0.0, 0.0, 0.0],
+																	"to": [0.24, 1.2, 0.12],
+																	"faces": {
+																		"north": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"east": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"south": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"west": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"up": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"down": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		}
+																	},
+																	"rotationOrigin": [0.0, 0.0, 0.0]
+																},
+																{
+																	"name": "Cube36",
+																	"from": [0.0, 0.0, 1.08],
+																	"to": [0.24, 1.2, 1.2],
+																	"faces": {
+																		"north": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"east": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"south": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"west": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 1.0],
+																			"reflectiveMode": 4
+																		},
+																		"up": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		},
+																		"down": {
+																			"texture": "#gold",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 4
+																		}
+																	},
+																	"rotationOrigin": [0.0, 0.0, 1.08]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"name": "Gearbox",
+									"from": [1.2, 0.48, 1.38],
+									"to": [3.48, 1.44, 1.5],
+									"faces": {},
+									"rotationOrigin": [1.2, 0.48, 1.38],
+									"children": [
+										{
+											"name": "Gear1Group",
+											"from": [1.5, 0.03, 0.018],
+											"to": [2.268, 0.798, 0.498],
+											"faces": {},
+											"rotationOrigin": [1.884, 0.414, 0.018],
+											"children": [
+												{
+													"name": "Gear1",
+													"from": [-0.077, -0.077, 0.221],
+													"to": [0.845, 0.845, 0.451],
+													"faces": {
+														"north": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.4, 0.4],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.384, 0.384, 0.221],
+													"children": [
+														{
+															"name": "Gear2",
+															"from": [0.0, 0.0, 0.0],
+															"to": [0.922, 0.922, 0.23],
+															"faces": {
+																"north": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.4, 0.4],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.461, 0.461, 0.0],
+															"rotationZ": 24.0,
+															"children": [
+																{
+																	"name": "Gear3",
+																	"from": [0.0, 0.0, 0.0],
+																	"to": [0.922, 0.922, 0.23],
+																	"faces": {
+																		"north": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.4, 0.4],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.461, 0.461, 0.0],
+																	"rotationZ": 24.0,
+																	"children": [
+																		{
+																			"name": "Gear4",
+																			"from": [0.0, 0.0, 0.0],
+																			"to": [0.922, 0.922, 0.23],
+																			"faces": {
+																				"north": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.461, 0.461, 0.0],
+																			"rotationZ": 24.0
+																		},
+																		{
+																			"name": "pin",
+																			"from": [0.346, 0.346, -0.058],
+																			"to": [0.576, 0.576, 0.422],
+																			"faces": {
+																				"north": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.4, 0.192],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.192, 0.192],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.4, 0.192],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.192, 0.4],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.192, 0.4],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.461, 0.461, -0.058]
+																		},
+																		{
+																			"name": "pin3",
+																			"from": [0.25, 0.25, 0.23],
+																			"to": [0.672, 0.672, 0.326],
+																			"faces": {
+																				"east": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 4
+																				},
+																				"south": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.8, 0.8],
+																					"reflectiveMode": 4
+																				},
+																				"west": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 4
+																				},
+																				"up": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 4
+																				},
+																				"down": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.4, 0.4],
+																					"reflectiveMode": 4
+																				}
+																			},
+																			"rotationOrigin": [0.365, 0.365, 0.23]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										},
+										{
+											"name": "Gear5Group",
+											"from": [0.318, -0.75, -0.06],
+											"to": [1.278, 0.21, 0.54],
+											"faces": {},
+											"rotationOrigin": [0.798, -0.27, -0.06],
+											"children": [
+												{
+													"name": "Gear5",
+													"from": [0.0, 0.0, 0.3],
+													"to": [0.96, 0.96, 0.54],
+													"faces": {
+														"north": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#steel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.48, 0.48, 0.3],
+													"rotationZ": -17.0,
+													"children": [
+														{
+															"name": "Gear5-2",
+															"from": [0.0, 0.0, 0.0],
+															"to": [0.96, 0.96, 0.24],
+															"faces": {
+																"north": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#steel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.48, 0.48, 0.0],
+															"rotationZ": 24.0,
+															"children": [
+																{
+																	"name": "Gear5-3",
+																	"from": [0.0, 0.0, 0.0],
+																	"to": [0.96, 0.96, 0.24],
+																	"faces": {
+																		"north": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#steel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.48, 0.48, 0.0],
+																	"rotationZ": 24.0,
+																	"children": [
+																		{
+																			"name": "Gear5-4",
+																			"from": [0.0, 0.0, 0.0],
+																			"to": [0.96, 0.96, 0.24],
+																			"faces": {
+																				"north": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.48, 0.48, 0.0],
+																			"rotationZ": 24.0
+																		},
+																		{
+																			"name": "pin1",
+																			"from": [0.36, 0.36, -0.06],
+																			"to": [0.6, 0.6, 0.42],
+																			"faces": {
+																				"north": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 1.0, 1.0],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.48, 0.48, -0.06]
+																		},
+																		{
+																			"name": "pin2",
+																			"from": [0.24, 0.24, 0.18],
+																			"to": [0.72, 0.72, 0.3],
+																			"faces": {
+																				"east": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 4
+																				},
+																				"south": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 1.0, 1.0],
+																					"reflectiveMode": 4
+																				},
+																				"west": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 4
+																				},
+																				"up": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 4
+																				},
+																				"down": {
+																					"texture": "#gold",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 4
+																				}
+																			},
+																			"rotationOrigin": [0.48, 0.48, 0.18]
+																		},
+																		{
+																			"name": "pin4",
+																			"from": [0.42, 0.42, -0.36],
+																			"to": [0.54, 0.54, 0.12],
+																			"faces": {
+																				"north": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 1.0, 1.0],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#steel1",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.54, 0.54, -0.36]
+																		}
+																	]
+																}
+															]
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "NVMOVER",
+					"from": [8.4, 0.0, 8.4],
+					"to": [10.8, 2.4, 10.8],
+					"faces": {},
+					"rotationOrigin": [9.6, 0.0, 9.6],
+					"children": [
+						{
+							"name": "AntAftBase",
+							"from": [1.56, 15.96, 0.6],
+							"to": [2.34, 21.96, 1.8],
+							"faces": {},
+							"rotationOrigin": [1.56, 15.96, 0.6],
+							"rotationZ": -180.0,
+							"children": [
+								{
+									"name": "AntAftFin2",
+									"from": [-0.06, 4.62, 0.06],
+									"to": [0.84, 5.04, 1.14],
+									"faces": {
+										"north": {
+											"texture": "#gold",
+											"uv": [14.5, 9.5, 15.0, 10.0],
+											"reflectiveMode": 4
+										},
+										"east": {
+											"texture": "#gold",
+											"uv": [13.5, 12.0, 14.0, 12.5],
+											"reflectiveMode": 4
+										},
+										"south": {
+											"texture": "#gold",
+											"uv": [2.0, 3.5, 2.5, 4.0],
+											"reflectiveMode": 4
+										},
+										"west": {
+											"texture": "#gold",
+											"uv": [13.5, 4.0, 14.0, 4.5],
+											"reflectiveMode": 4
+										},
+										"up": {
+											"texture": "#gold",
+											"uv": [1.0, 14.5, 1.5, 15.0],
+											"reflectiveMode": 4
+										},
+										"down": {
+											"texture": "#gold",
+											"uv": [5.0, 4.5, 5.5, 5.0],
+											"reflectiveMode": 4
+										}
+									},
+									"rotationOrigin": [-0.06, 4.62, 0.06]
+								},
+								{
+									"name": "AntAftRod",
+									"from": [-0.06, 0.0, 0.24],
+									"to": [0.9, 1.2, 0.96],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [12.0, 3.5, 13.5, 5.5],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [4.5, 8.5, 6.0, 10.5],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [4.0, 8.0, 5.5, 10.0],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [10.0, 1.5, 10.5, 2.5],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#cupronickel1",
+											"uv": [9.0, 2.5, 9.5, 3.0],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [-0.06, 0.0, 0.24],
+									"children": [
+										{
+											"name": "contact1",
+											"from": [0.96, 2.52, 0.06],
+											"to": [1.08, 3.24, 0.66],
+											"faces": {},
+											"rotationOrigin": [0.96, 2.52, 0.06],
+											"children": [
+												{
+													"name": "Cube22",
+													"from": [-0.18, 0.096, 0.12],
+													"to": [-0.06, 0.576, 0.48],
+													"faces": {
+														"north": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#bismuth",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [-0.18, 0.096, 0.12],
+													"children": [
+														{
+															"name": "Cube22-2",
+															"from": [0.12, 0.0, 0.0],
+															"to": [0.24, 0.48, 0.06],
+															"faces": {
+																"north": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.12, 0.0, 0.0]
+														},
+														{
+															"name": "Cube29",
+															"from": [0.12, 0.0, 0.3],
+															"to": [0.24, 0.48, 0.36],
+															"faces": {
+																"north": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.12, 0.0, 0.3]
+														},
+														{
+															"name": "Cube30",
+															"from": [0.12, 0.0, 0.12],
+															"to": [0.36, 0.48, 0.24],
+															"faces": {
+																"north": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#copper4",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.12, 0.0, 0.12]
+														}
+													]
+												},
+												{
+													"name": "contact2",
+													"from": [0.0, 0.0, 0.48],
+													"to": [0.12, 0.72, 0.6],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.12, 0.0, 0.48],
+													"children": []
+												},
+												{
+													"name": "contact3",
+													"from": [0.0, 0.6, 0.0],
+													"to": [0.12, 0.72, 0.6],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.0, 0.6, 0.0],
+													"children": []
+												},
+												{
+													"name": "contact4",
+													"from": [0.0, 0.0, 0.0],
+													"to": [0.12, 0.72, 0.12],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.12, 0.0, 0.12],
+													"children": []
+												},
+												{
+													"name": "contact5",
+													"from": [0.0, 0.0, 0.0],
+													"to": [0.12, 0.12, 0.6],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.0, 0.0, 0.0],
+													"children": []
+												},
+												{
+													"name": "contact6",
+													"from": [-0.12, -0.12, -0.06],
+													"to": [0.0, 0.84, 0.66],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [-0.12, -0.12, -0.06],
+													"children": []
+												},
+												{
+													"name": "Cube10",
+													"from": [-0.84, -0.12, -0.06],
+													"to": [-0.12, 0.96, 0.66],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [-0.84, -0.12, -0.06]
+												}
+											]
+										},
+										{
+											"name": "Cube11",
+											"from": [0.24, 1.2, 0.0],
+											"to": [0.96, 2.4, 0.72],
+											"faces": {
+												"north": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 1.0],
+													"reflectiveMode": 4
+												},
+												"east": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 1.0],
+													"reflectiveMode": 4
+												},
+												"south": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 1.0],
+													"reflectiveMode": 4
+												},
+												"west": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 1.0],
+													"reflectiveMode": 4
+												},
+												"up": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"down": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												}
+											},
+											"rotationOrigin": [0.24, 1.2, 0.0]
+										}
+									]
+								},
+								{
+									"name": "Cube20",
+									"from": [-0.66, -1.14, -0.06],
+									"to": [2.1, 0.18, 1.26],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [9.0, 10.5, 7.0, 6.5],
+											"reflectiveMode": 2,
+											"rotation": 90.0
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [3.5, 9.0, 5.5, 10.5],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [9.5, 5.5, 13.5, 3.5],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 1.0, 1.0],
+											"reflectiveMode": 2
+										},
+										"up": {
+											"texture": "#cupronickel1",
+											"uv": [4.5, 8.0, 6.0, 10.0],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#cupronickel1",
+											"uv": [8.5, 8.0, 12.5, 6.0],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [1.62, 0.18, -0.06]
+								},
+								{
+									"name": "Cube5",
+									"from": [1.68, -1.08, 0.0],
+									"to": [3.12, 0.12, 1.2],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [7.5, 5.0, 10.5, 6.5],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [13.0, 3.0, 14.0, 3.99999976],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [10.0, 15.0, 6.99999952, 13.5],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [8.0, 7.0, 9.0, 8.0],
+											"reflectiveMode": 2
+										},
+										"up": {
+											"texture": "#cupronickel1",
+											"uv": [7.5, 12.5, 10.5, 14.5],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#cupronickel1",
+											"uv": [6.5, 8.0, 9.5, 6.0],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [1.68, -1.08, 0.0],
+									"children": [
+										{
+											"name": "Cube7",
+											"from": [-0.9, 0.72, 0.06],
+											"to": [0.48, 1.68, 1.14],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [7.5, 8.5, 9.5, 10.0],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [7.0, 8.5, 9.0, 10.0],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [14.0, 11.0, 16.0, 12.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 1.0, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.9, 1.68, 0.06],
+											"rotationZ": -18.0
+										},
+										{
+											"name": "Cube9",
+											"from": [-0.9, 0.72, 0.18],
+											"to": [0.414, 1.8, 1.02],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [11.5, 11.5, 12.5, 12.0],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [12.0, 14.5, 12.5, 15.0],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 1.0, 0.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 1.0, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.9, 1.68, 0.18],
+											"rotationZ": -18.0,
+											"children": [
+												{
+													"name": "Cube6",
+													"from": [0.12, 1.08, 0.0],
+													"to": [0.36, 1.2, 0.84],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [11.5, 11.5, 12.0, 12.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [13.5, 14.5, 14.0, 15.0],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 13.5, 13.5, 14.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.12, 1.08, 0.0]
+												},
+												{
+													"name": "Cube12",
+													"from": [1.08, 1.08, 0.0],
+													"to": [1.346, 1.2, 0.84],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [11.5, 11.5, 12.0, 12.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [12.5, 13.5, 13.0, 14.0],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [13.5, 14.5, 14.0, 15.0],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [14.0, 13.5, 14.5, 14.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [1.08, 1.2, 0.0],
+													"rotationZ": -27.5
+												},
+												{
+													"name": "Cube48",
+													"from": [0.36, 1.08, 0.0],
+													"to": [1.08, 1.2, 0.12],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [11.5, 11.5, 12.0, 12.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [13.5, 14.5, 14.0, 15.0],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 13.5, 13.5, 14.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.36, 1.08, 0.0]
+												},
+												{
+													"name": "Cube49",
+													"from": [0.36, 1.08, 0.72],
+													"to": [1.08, 1.2, 0.84],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [13.5, 14.5, 14.0, 15.0],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 13.5, 13.5, 14.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.36, 1.08, 0.72]
+												}
+											]
+										},
+										{
+											"name": "Cube14",
+											"from": [1.44, 0.12, 0.12],
+											"to": [1.56, 1.08, 1.08],
+											"faces": {
+												"east": {
+													"texture": "#lead",
+													"uv": [11.5, 7.0, 14.5, 10.0],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [1.44, 0.12, 0.12]
+										}
+									]
+								},
+								{
+									"name": "Gripmover",
+									"from": [1.02, 1.32, 0.12],
+									"to": [2.46, 5.52, 1.08],
+									"faces": {},
+									"rotationOrigin": [1.38, 0.3, 0.6],
+									"rotationZ": -8.0,
+									"children": [
+										{
+											"name": "GripBack",
+											"from": [0.12, 0.0, 0.0],
+											"to": [0.6, 2.04, 0.96],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 1.5],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 1.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 1.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 1.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [0.12, 0.0, 0.0],
+											"children": [
+												{
+													"name": "Cube16",
+													"from": [-0.18, -0.36, -0.12],
+													"to": [0.72, 0.12, 1.08],
+													"faces": {
+														"north": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 4
+														},
+														"east": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 1.0, 0.5],
+															"reflectiveMode": 4
+														},
+														"south": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 4
+														},
+														"west": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 1.0, 0.5],
+															"reflectiveMode": 4
+														},
+														"up": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 4
+														},
+														"down": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 0.5, 1.0],
+															"reflectiveMode": 4
+														}
+													},
+													"rotationOrigin": [-0.18, -0.36, -0.12],
+													"children": [
+														{
+															"name": "Cube17",
+															"from": [0.06, -0.12, 0.12],
+															"to": [0.84, 0.24, 1.08],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.06, -0.12, 0.12],
+															"children": [
+																{
+																	"name": "Cube8",
+																	"from": [0.18, -0.72, 0.24],
+																	"to": [0.66, 0.48, 0.72],
+																	"faces": {
+																		"north": {
+																			"texture": "#copper4",
+																			"uv": [12.5, 7.5, 13.0, 8.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#copper4",
+																			"uv": [12.5, 7.5, 13.0, 8.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#copper4",
+																			"uv": [12.5, 7.5, 13.0, 8.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#copper4",
+																			"uv": [12.5, 7.5, 13.0, 8.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.18, 0.48, 0.24]
+																}
+															]
+														}
+													]
+												},
+												{
+													"name": "AntAftFin3",
+													"from": [-0.06, 2.04, -0.06],
+													"to": [0.54, 2.52, 1.02],
+													"faces": {
+														"north": {
+															"texture": "#gold",
+															"uv": [0.0, 6.0, 0.5, 6.5],
+															"reflectiveMode": 4
+														},
+														"east": {
+															"texture": "#gold",
+															"uv": [13.5, 8.5, 14.0, 9.0],
+															"reflectiveMode": 4
+														},
+														"south": {
+															"texture": "#gold",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 4
+														},
+														"west": {
+															"texture": "#gold",
+															"uv": [13.0, 8.0, 13.5, 8.5],
+															"reflectiveMode": 4
+														},
+														"up": {
+															"texture": "#gold",
+															"uv": [2.5, 4.0, 3.0, 4.5],
+															"reflectiveMode": 4
+														},
+														"down": {
+															"texture": "#gold",
+															"uv": [12.0, 2.0, 12.5, 2.5],
+															"reflectiveMode": 4
+														}
+													},
+													"rotationOrigin": [0.54, 2.04, -0.06]
+												}
+											]
+										},
+										{
+											"name": "grip1",
+											"from": [0.24, 0.12, -0.12],
+											"to": [0.72, 1.08, 1.08],
+											"faces": {
+												"north": {
+													"texture": "#leather",
+													"uv": [9.5, 10.0, 10.0, 11.5]
+												},
+												"east": {
+													"texture": "#leather",
+													"uv": [11.0, 11.0, 13.0, 12.5]
+												},
+												"south": {
+													"texture": "#leather",
+													"uv": [12.5, 8.5, 13.0, 10.0]
+												},
+												"west": {
+													"texture": "#leather",
+													"uv": [13.0, 13.0, 14.0, 13.5]
+												},
+												"up": {
+													"texture": "#leather",
+													"uv": [6.0, 10.0, 6.5, 11.0]
+												},
+												"down": {
+													"texture": "#leather",
+													"uv": [3.0, 4.5, 3.5, 5.5]
+												}
+											},
+											"rotationOrigin": [1.2, 1.08, -0.12]
+										},
+										{
+											"name": "grip2",
+											"from": [0.24, 1.14, -0.12],
+											"to": [0.72, 1.98, 1.08],
+											"faces": {
+												"north": {
+													"texture": "#leather",
+													"uv": [12.5, 9.0, 13.0, 10.5]
+												},
+												"east": {
+													"texture": "#leather",
+													"uv": [6.5, 3.0, 8.5, 1.5]
+												},
+												"south": {
+													"texture": "#leather",
+													"uv": [7.0, 6.0, 7.5, 7.5]
+												},
+												"west": {
+													"texture": "#leather",
+													"uv": [13.0, 13.0, 14.0, 13.5]
+												},
+												"up": {
+													"texture": "#leather",
+													"uv": [6.0, 10.0, 6.5, 11.0]
+												},
+												"down": {
+													"texture": "#leather",
+													"uv": [3.0, 4.5, 3.5, 5.5]
+												}
+											},
+											"rotationOrigin": [1.2, 1.14, -0.12]
+										},
+										{
+											"name": "Cube4",
+											"from": [0.0, 0.12, 0.12],
+											"to": [0.48, 1.08, 0.84],
+											"faces": {
+												"north": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"east": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"south": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"west": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"up": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												},
+												"down": {
+													"texture": "#gold",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 4
+												}
+											},
+											"rotationOrigin": [0.0, 0.12, 0.12],
+											"children": [
+												{
+													"name": "contact7",
+													"from": [0.0, 1.74, 0.06],
+													"to": [0.12, 2.46, 0.66],
+													"faces": {},
+													"rotationOrigin": [0.0, 1.74, 0.06],
+													"rotationZ": 180.0,
+													"children": [
+														{
+															"name": "Cube31",
+															"from": [-0.18, 0.12, 0.12],
+															"to": [-0.06, 0.6, 0.48],
+															"faces": {
+																"north": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#bismuth",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [-0.18, 0.12, 0.12],
+															"children": [
+																{
+																	"name": "Cube31-2",
+																	"from": [0.18, 0.0, 0.06],
+																	"to": [0.42, 0.48, 0.12],
+																	"faces": {
+																		"north": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.18, 0.0, 0.06]
+																},
+																{
+																	"name": "Cube31-3",
+																	"from": [0.18, 0.0, 0.24],
+																	"to": [0.42, 0.48, 0.3],
+																	"faces": {
+																		"north": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.18, 0.0, 0.24]
+																},
+																{
+																	"name": "Cube31-4",
+																	"from": [0.12, 0.0, 0.12],
+																	"to": [0.24, 0.48, 0.24],
+																	"faces": {
+																		"north": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#copper4",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.12, 0.0, 0.12]
+																}
+															]
+														},
+														{
+															"name": "contact7-2",
+															"from": [0.0, 0.0, 0.48],
+															"to": [0.12, 0.72, 0.6],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.12, 0.0, 0.48],
+															"children": []
+														},
+														{
+															"name": "contact7-3",
+															"from": [0.0, 0.6, 0.0],
+															"to": [0.12, 0.72, 0.6],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.0, 0.6, 0.0],
+															"children": []
+														},
+														{
+															"name": "contact7-4",
+															"from": [0.0, 0.0, 0.0],
+															"to": [0.12, 0.72, 0.12],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.12, 0.0, 0.12],
+															"children": []
+														},
+														{
+															"name": "contact7-5",
+															"from": [0.0, 0.0, 0.0],
+															"to": [0.12, 0.12, 0.6],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [0.0, 0.0, 0.0],
+															"children": []
+														},
+														{
+															"name": "contact7-6",
+															"from": [-0.12, -0.06, -0.06],
+															"to": [0.0, 0.78, 0.66],
+															"faces": {
+																"north": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"east": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#cupronickel1",
+																	"uv": [0.0, 0.0, 0.5, 0.5],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [-0.12, -0.06, -0.06],
+															"children": []
+														}
+													]
+												}
+											]
+										}
+									]
+								},
+								{
+									"name": "Cube15",
+									"from": [-0.12, 1.08, 0.0],
+									"to": [0.72, 1.92, 1.2],
+									"faces": {
+										"north": {
+											"texture": "#leather",
+											"uv": [8.5, 6.0, 10.0, 7.99999952]
+										},
+										"east": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 1.0, 0.5]
+										},
+										"south": {
+											"texture": "#leather",
+											"uv": [7.0, 6.0, 8.5, 7.99999952]
+										},
+										"west": {
+											"texture": "#leather",
+											"uv": [6.0, 6.0, 8.5, 7.99999952]
+										},
+										"up": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										},
+										"down": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										}
+									},
+									"rotationOrigin": [-0.12, 1.92, 0.0]
+								},
+								{
+									"name": "Cube23",
+									"from": [-0.12, 2.04, 0.0],
+									"to": [0.72, 3.24, 1.2],
+									"faces": {
+										"north": {
+											"texture": "#leather",
+											"uv": [10.0, 6.5, 11.5, 8.5]
+										},
+										"east": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 1.0, 1.0]
+										},
+										"south": {
+											"texture": "#leather",
+											"uv": [9.0, 11.0, 10.5, 13.0]
+										},
+										"west": {
+											"texture": "#leather",
+											"uv": [6.0, 1.0, 8.5, 3.0]
+										},
+										"up": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										},
+										"down": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										}
+									},
+									"rotationOrigin": [-0.12, 2.04, 0.0]
+								},
+								{
+									"name": "Cube24",
+									"from": [-0.12, 3.36, 0.0],
+									"to": [0.72, 4.56, 1.2],
+									"faces": {
+										"north": {
+											"texture": "#leather",
+											"uv": [11.0, 8.0, 12.5, 10.0]
+										},
+										"east": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 1.0, 1.0]
+										},
+										"south": {
+											"texture": "#leather",
+											"uv": [7.0, 6.0, 8.5, 7.99999952]
+										},
+										"west": {
+											"texture": "#leather",
+											"uv": [5.0, 11.0, 7.5, 13.0]
+										},
+										"up": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										},
+										"down": {
+											"texture": "#leather",
+											"uv": [0.0, 0.0, 0.5, 1.0]
+										}
+									},
+									"rotationOrigin": [-0.12, 3.36, 0.0]
+								},
+								{
+									"name": "Cube26",
+									"from": [-0.024, 0.24, 0.06],
+									"to": [0.576, 2.04, 1.14],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.5],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.5],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.5],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.5],
+											"reflectiveMode": 2
+										},
+										"up": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [-0.024, 2.04, 0.06],
+									"children": [
+										{
+											"name": "Cube27",
+											"from": [-0.24, 0.06, -0.03],
+											"to": [0.84, 1.02, 1.11],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [11.0, 12.0, 12.5, 14.0],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#bismuth",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [6.0, 0.0, 7.5, 2.0],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#bismuth",
+													"uv": [8.5, 14.0, 10.0, 16.0],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#bismuth",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#bismuth",
+													"uv": [9.5, 12.5, 11.0, 14.0],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.24, 0.72, -0.03],
+											"rotationZ": -60.0,
+											"children": [
+												{
+													"name": "Cube13",
+													"from": [0.12, -0.06, -0.06],
+													"to": [1.32, 1.26, 1.2],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [7.0, 8.0, 8.5, 10.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 1.0, 1.0],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [12.0, 7.0, 14.0, 9.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [11.5, 9.5, 13.0, 11.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 1.0, 1.0],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [8.0, 3.0, 9.0, 3.99999976],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.12, -0.06, -0.06]
+												},
+												{
+													"name": "Cube46",
+													"from": [0.12, -0.06, 0.0],
+													"to": [0.528, 0.3, 1.14],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 11.0, 13.5, 11.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [13.0, 11.0, 13.5, 11.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [11.5, 9.5, 13.0, 11.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [15.5, 11.5, 16.0, 13.0],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.12, -0.06, 0.0],
+													"rotationZ": -30.0
+												}
+											]
+										}
+									]
+								},
+								{
+									"name": "pin5",
+									"from": [1.2, 0.12, 0.78],
+									"to": [1.44, 0.36, 1.26],
+									"faces": {
+										"north": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 4
+										},
+										"east": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 4
+										},
+										"south": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 1.0, 1.0],
+											"reflectiveMode": 4
+										},
+										"west": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 4
+										},
+										"up": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 4
+										},
+										"down": {
+											"texture": "#gold",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 4
+										}
+									},
+									"rotationOrigin": [1.44, 0.12, 0.78],
+									"rotationZ": -18.0
+								},
+								{
+									"name": "Cube3",
+									"from": [0.0, 0.24, 0.12],
+									"to": [0.78, 4.8, 1.08],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 3.50000024],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 3.50000024],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 3.50000024],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 3.50000024],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [0.0, 0.24, 0.12]
+								},
+								{
+									"name": "Cube47",
+									"from": [-0.18, 0.18, -0.06],
+									"to": [0.93, 1.2, 1.26],
+									"faces": {
+										"north": {
+											"texture": "#cupronickel1",
+											"uv": [7.0, 8.0, 9.0, 10.0],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 1.0, 0.5],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#cupronickel1",
+											"uv": [8.0, 9.0, 6.0, 11.0],
+											"reflectiveMode": 2
+										},
+										"west": {
+											"texture": "#cupronickel1",
+											"uv": [13.0, 10.5, 15.5, 12.5],
+											"reflectiveMode": 2
+										},
+										"up": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.0],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#cupronickel1",
+											"uv": [0.0, 0.0, 0.5, 1.0],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [-0.18, 0.18, -0.06]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "MOVER",
+					"from": [11.4, 15.84, 9.24],
+					"to": [12.36, 16.8, 10.2],
+					"faces": {},
+					"rotationOrigin": [9.96, 16.44, 9.6],
+					"children": [
+						{
+							"name": "Pump",
+							"from": [-0.96, 0.24, 0.0],
+							"to": [0.24, 0.96, 0.72],
+							"faces": {},
+							"rotationOrigin": [-0.96, 0.24, 0.0],
+							"children": [
+								{
+									"name": "Cylinder",
+									"from": [0.48, -0.12, -0.12],
+									"to": [0.66, 0.84, 0.84],
+									"faces": {},
+									"rotationOrigin": [0.48, -0.12, -0.12],
+									"children": [
+										{
+											"name": "DomeFrame1",
+											"from": [0.24, 0.0, 0.36],
+											"to": [0.768, 0.096, 0.6],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.2, 0.08],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [0.24, 0.0, 0.336],
+											"children": [
+												{
+													"name": "Cube2",
+													"from": [0.468, 0.336, -0.024],
+													"to": [0.684, 0.624, 0.264],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.468, 0.48, 0.12],
+													"rotationX": -45.0,
+													"children": [
+														{
+															"name": "piston",
+															"from": [-0.24, 0.048, 0.048],
+															"to": [0.36, 0.24, 0.24],
+															"faces": {
+																"north": {
+																	"texture": "#bismuth",
+																	"uv": [13.0, 6.5, 14.5, 7.0],
+																	"reflectiveMode": 2
+																},
+																"south": {
+																	"texture": "#bismuth",
+																	"uv": [13.0, 6.5, 14.5, 7.0],
+																	"reflectiveMode": 2
+																},
+																"west": {
+																	"texture": "#bismuth",
+																	"uv": [8.0, 7.5, 8.5, 8.0],
+																	"reflectiveMode": 2
+																},
+																"up": {
+																	"texture": "#bismuth",
+																	"uv": [13.0, 6.5, 14.5, 7.0],
+																	"reflectiveMode": 2
+																},
+																"down": {
+																	"texture": "#bismuth",
+																	"uv": [13.0, 6.5, 14.5, 7.0],
+																	"reflectiveMode": 2
+																}
+															},
+															"rotationOrigin": [-0.24, 0.048, 0.048],
+															"children": [
+																{
+																	"name": "Cube51",
+																	"from": [0.48, -0.048, -0.048],
+																	"to": [0.624, 0.24, 0.24],
+																	"faces": {
+																		"north": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"east": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"west": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#cupronickel1",
+																			"uv": [0.0, 0.0, 0.5, 0.5],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [0.48, 0.096, 0.096],
+																	"children": [
+																		{
+																			"name": "Cube51-2",
+																			"from": [0.12, 0.048, 0.048],
+																			"to": [0.24, 0.24, 0.24],
+																			"faces": {
+																				"north": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.12, 0.048, 0.048]
+																		}
+																	]
+																},
+																{
+																	"name": "piston2",
+																	"from": [-0.6, 0.012, 0.012],
+																	"to": [0.0, 0.18, 0.18],
+																	"faces": {
+																		"north": {
+																			"texture": "#bismuth",
+																			"uv": [13.0, 6.5, 14.5, 7.0],
+																			"reflectiveMode": 2
+																		},
+																		"south": {
+																			"texture": "#bismuth",
+																			"uv": [13.0, 6.5, 14.5, 7.0],
+																			"reflectiveMode": 2
+																		},
+																		"up": {
+																			"texture": "#bismuth",
+																			"uv": [13.0, 6.5, 14.5, 7.0],
+																			"reflectiveMode": 2
+																		},
+																		"down": {
+																			"texture": "#bismuth",
+																			"uv": [13.0, 6.5, 14.5, 7.0],
+																			"reflectiveMode": 2
+																		}
+																	},
+																	"rotationOrigin": [-0.6, 0.012, 0.012],
+																	"children": [
+																		{
+																			"name": "pistonplate",
+																			"from": [0.0, -0.288, -0.288],
+																			"to": [0.048, 0.456, 0.456],
+																			"faces": {
+																				"north": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#bismuth",
+																					"uv": [8.0, 11.5, 10.0, 13.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"west": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.0, 0.084, 0.084],
+																			"rotationX": 45.0,
+																			"children": [
+																				{
+																					"name": "TemporalCore",
+																					"from": [-0.96, 0.006, 0.006],
+																					"to": [0.0, 0.738, 0.738],
+																					"faces": {
+																						"north": {
+																							"texture": "#rustyglow",
+																							"uv": [
+																								4.5,
+																								12.0,
+																								-7.152557e-08,
+																								15.500001
+																							]
+																						},
+																						"east": {
+																							"texture": "#rustyglow",
+																							"uv": [5.5, 6.5, 9.0, 10.0]
+																						},
+																						"south": {
+																							"texture": "#rustyglow",
+																							"uv": [0.0, 9.5, 4.5, 13.0]
+																						},
+																						"up": {
+																							"texture": "#rustyglow",
+																							"uv": [0.0, 10.0, 4.5, 13.5]
+																						},
+																						"down": {
+																							"texture": "#rustyglow",
+																							"uv": [16.0, 16.0, 12.5, 11.5],
+																							"rotation": 90.0
+																						}
+																					},
+																					"rotationOrigin": [-0.96, 0.006, 0.006],
+																					"renderPass": 3,
+																					"children": []
+																				}
+																			]
+																		},
+																		{
+																			"name": "piston3",
+																			"from": [0.048, -0.108, -0.108],
+																			"to": [0.096, 0.276, 0.276],
+																			"faces": {
+																				"north": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"east": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"south": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"up": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				},
+																				"down": {
+																					"texture": "#bismuth",
+																					"uv": [0.0, 0.0, 0.5, 0.5],
+																					"reflectiveMode": 2
+																				}
+																			},
+																			"rotationOrigin": [0.048, -0.108, -0.108],
+																			"children": []
+																		}
+																	]
+																}
+															]
+														}
+													]
+												},
+												{
+													"name": "DomeFrame3",
+													"from": [-0.36, 0.864, 0.0],
+													"to": [0.528, 0.96, 0.24],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [-0.36, 0.864, 0.0]
+												},
+												{
+													"name": "DomeFrame6",
+													"from": [0.528, 0.0, 0.0],
+													"to": [0.624, 0.96, 0.24],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"west": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.528, 0.0, 0.0]
+												}
+											]
+										},
+										{
+											"name": "DomeFrame2",
+											"from": [0.24, 0.36, 0.0],
+											"to": [0.768, 0.6, 0.096],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.08, 0.2],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [0.24, 0.336, 0.0]
+										},
+										{
+											"name": "Base3",
+											"from": [-0.72, 0.0, 0.0],
+											"to": [-0.48, 0.96, 0.96],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.2, 0.8],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.8, 0.8],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.2, 0.8],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.2, 0.8],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.2, 0.8],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.72, 0.0, 0.0],
+											"children": [
+												{
+													"name": "RibUD",
+													"from": [0.6, 0.0, 0.36],
+													"to": [0.96, 0.096, 0.6],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.6, 0.0, 0.36]
+												},
+												{
+													"name": "RibNS",
+													"from": [0.0, 0.336, -0.096],
+													"to": [0.96, 0.624, 0.096],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.0, 0.336, -0.096]
+												},
+												{
+													"name": "RibNS1",
+													"from": [0.0, 0.336, 0.864],
+													"to": [0.96, 0.624, 1.056],
+													"faces": {
+														"north": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"east": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"south": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"up": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														},
+														"down": {
+															"texture": "#cupronickel1",
+															"uv": [0.0, 0.0, 0.5, 0.5],
+															"reflectiveMode": 2
+														}
+													},
+													"rotationOrigin": [0.0, 0.336, 0.864]
+												}
+											]
+										},
+										{
+											"name": "DomeFrame4",
+											"from": [0.24, 0.36, 0.864],
+											"to": [0.768, 0.6, 0.96],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.08, 0.2],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [0.24, 0.336, 0.864]
+										},
+										{
+											"name": "DomeFrame5",
+											"from": [0.768, 0.36, 0.0],
+											"to": [0.864, 0.6, 0.96],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.8, 0.2],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.2],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.4],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.4, 0.8],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [0.768, 0.336, 0.0]
+										},
+										{
+											"name": "DomeFrame7",
+											"from": [-0.12, -0.024, -0.024],
+											"to": [0.06, 0.072, 0.984],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.12, -0.024, -0.024]
+										},
+										{
+											"name": "DomeFrame8",
+											"from": [-0.12, 0.888, -0.024],
+											"to": [0.06, 0.984, 0.984],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.12, 0.888, -0.024]
+										},
+										{
+											"name": "DomeFrame9",
+											"from": [-0.12, 0.072, -0.024],
+											"to": [0.06, 0.888, 0.072],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.12, 0.072, -0.024]
+										},
+										{
+											"name": "DomeFrame10",
+											"from": [-0.12, 0.072, 0.888],
+											"to": [0.06, 0.888, 0.984],
+											"faces": {
+												"north": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"east": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"south": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"west": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"up": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												},
+												"down": {
+													"texture": "#cupronickel1",
+													"uv": [0.0, 0.0, 0.5, 0.5],
+													"reflectiveMode": 2
+												}
+											},
+											"rotationOrigin": [-0.12, 0.072, 0.888]
+										}
+									]
+								},
+								{
+									"name": "Cube",
+									"from": [0.36, -0.054, -0.054],
+									"to": [1.248, 0.774, 0.774],
+									"faces": {
+										"north": {
+											"texture": "#glass",
+											"uv": [0.0, 0.0, 0.5, 0.5]
+										},
+										"east": {
+											"texture": "#glass",
+											"uv": [0.0, 0.0, 0.5, 0.5]
+										},
+										"south": {
+											"texture": "#glass",
+											"uv": [0.0, 0.0, 0.5, 0.5]
+										},
+										"up": {
+											"texture": "#glass",
+											"uv": [0.0, 0.0, 0.5, 0.5]
+										},
+										"down": {
+											"texture": "#glass",
+											"uv": [0.0, 0.0, 0.5, 0.5]
+										}
+									},
+									"rotationOrigin": [0.36, -0.054, -0.054],
+									"renderPass": 3
+								},
+								{
+									"name": "Cube1",
+									"from": [0.12, -0.21, -0.21],
+									"to": [0.36, 0.93, 0.93],
+									"faces": {
+										"north": {
+											"texture": "#bismuth",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										},
+										"east": {
+											"texture": "#bismuth",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										},
+										"south": {
+											"texture": "#bismuth",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										},
+										"up": {
+											"texture": "#bismuth",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										},
+										"down": {
+											"texture": "#bismuth",
+											"uv": [0.0, 0.0, 0.5, 0.5],
+											"reflectiveMode": 2
+										}
+									},
+									"rotationOrigin": [0.12, -0.21, -0.21]
+								}
+							]
+						}
+					]
+				},
+				{
+					"name": "Flare",
+					"from": [6.09, 14.52, 7.68],
+					"to": [6.09, 18.36, 11.52],
+					"faces": {
+						"west": {
+							"texture": "#obj",
+							"uv": [9, 9.75, 15, 15.75]
+						}
+					}
+				}
+			],
+			"rotationY": 90
+		}
+	],
+	"animations": [
+		{
+			"name": "crank",
+			"code": "crank",
+			"categoryInEditor": "",
+			"quantityframes": 20,
+			"onActivityStopped": "Rewind",
+			"onAnimationEnd": "Repeat",
+			"keyframes": [
+				{
+					"frame": 0,
+					"elements": {
+						"Gear1Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 0.0
+						},
+						"Gear5Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 0.0
+						},
+						"Gripmover": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 0.0
+						},
+						"piston": {
+							"offsetX": 0.0,
+							"offsetY": 0.0,
+							"offsetZ": 0.0
+						},
+						"piston2": {
+							"offsetX": 0.0,
+							"offsetY": 0.0,
+							"offsetZ": 0.0
+						}
+					}
+				},
+				{
+					"frame": 14,
+					"elements": {
+						"Gripmover": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": -10.0
+						},
+						"piston": {
+							"offsetX": 0.24000001335144036,
+							"offsetY": 0.0,
+							"offsetZ": 0.0
+						},
+						"piston2": {
+							"offsetX": 0.49200002737045273,
+							"offsetY": 0.0,
+							"offsetZ": 0.0
+						}
+					}
+				},
+				{
+					"frame": 15,
+					"elements": {
+						"Gear5Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 90.0
+						},
+						"Gear1Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": -90.0
+						}
+					}
+				},
+				{
+					"frame": 17,
+					"elements": {
+						"Gripmover": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": -5.0
+						}
+					}
+				},
+				{
+					"frame": 18,
+					"elements": {
+						"Gear1Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 80.0
+						},
+						"Gear5Group": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": -80.0
+						}
+					}
+				},
+				{
+					"frame": 19,
+					"elements": {
+						"Gripmover": {
+							"rotationX": 0.0,
+							"rotationY": 0.0,
+							"rotationZ": 0.0
+						}
+					}
+				}
+			]
+		}
+	]
+}
