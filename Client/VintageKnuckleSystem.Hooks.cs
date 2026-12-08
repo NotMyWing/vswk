@@ -49,8 +49,7 @@ public sealed partial class VintageKnuckleSystem {
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandsFlipped)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandProjection)));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PoseGrips)));
+		PlayerAnimations.Patch(harmony);
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.SpawnProjectile)),
 			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterThrow)));
@@ -188,25 +187,6 @@ public sealed partial class VintageKnuckleSystem {
 		} finally {
 			camera.ZNear = near;
 		}
-	}
-
-	private static IEnumerable<CodeInstruction> PoseGrips(IEnumerable<CodeInstruction> code) {
-		var matrices = AccessTools.PropertyGetter(typeof(IAnimator), nameof(IAnimator.Matrices));
-		foreach (var instruction in code) {
-			if (instruction.Calls(matrices)) {
-				yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(instruction);
-				yield return new CodeInstruction(OpCodes.Ldarg_2);
-				yield return CodeInstruction.Call(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.GripPose));
-			} else {
-				yield return instruction;
-			}
-		}
-	}
-
-	private static float[] GripPose(IAnimator animator, EntityShapeRenderer renderer, bool shadow) {
-		var matrices = animator.Matrices;
-		if (renderer is not EntityPlayerShapeRenderer model || VintageKnuckleSystem.active?.markers is not { } markers) return matrices;
-		return markers.PoseArms(GripMarkers.PlayerOf(model), animator, model, matrices, shadow);
 	}
 
 	private static void AfterThrow([HarmonyArgument(0)] Entity projectile, [HarmonyArgument(1)] EntityAgent thrower) {

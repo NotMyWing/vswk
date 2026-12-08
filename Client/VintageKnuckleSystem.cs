@@ -33,7 +33,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private bool qDown, eDown;
 	private int revision, leftRevision, rightRevision, sentDimension;
 	private GripHud? hud;
-	private GripMarkers? markers;
+	private PlayerAnimations? animations;
+	internal static PlayerAnimations? Animations => VintageKnuckleSystem.active?.animations;
 	private TagSet meleeWeapons;
 
 	private volatile bool stance;
@@ -87,10 +88,10 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void PrepareHands() {
-		if (this.markers is not null) return;
+		if (this.animations is not null) return;
 
 		this.api.CollectibleTagRegistry.TryCreateTagSet(out this.meleeWeapons, "weapon-melee");
-		this.markers = new GripMarkers(this.api, this.left, this.right);
+		this.animations = new PlayerAnimations(this.api, new ClimbingAnimation(this.api, this.left, this.right));
 	}
 
 	private EnumHandling ChangeHotbarSlot(ActiveSlotChangeEventArgs change) => this.right.Hold != null ?
@@ -640,8 +641,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.sweepLeft = this.sweepRight = false;
 		this.swingExit = null;
 
-		this.markers?.Dispose();
-		this.markers = null;
+		this.animations?.Dispose();
+		this.animations = null;
 		this.hud?.Dispose();
 		this.hud = null;
 	}

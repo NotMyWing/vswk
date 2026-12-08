@@ -43,7 +43,7 @@ internal static class FirstPersonArms {
 	}
 
 	private static void Build(ITesselatorAPI tess, TesselationMetaData meta, Shape shape, out MeshData mesh, EntityPlayerShapeRenderer renderer) {
-		var player = GripMarkers.PlayerOf(renderer);
+		var player = PlayerAnimations.PlayerOf(renderer);
 		var left = player.GetBoneName("upperArmLBoneName", "UpperArmL");
 		var right = player.GetBoneName("upperArmRBoneName", "UpperArmR");
 		tess.TesselateShape(meta, shape, out mesh);
