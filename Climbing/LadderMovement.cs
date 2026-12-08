@@ -12,12 +12,12 @@ namespace VintageKnuckle;
 internal static class LadderMovement {
 	internal static void Patch(Harmony harmony) {
 		var physics = typeof(EntityBehaviorControlledPhysics);
-		var patch = new HarmonyMethod(typeof(LadderMovement), nameof(LadderMovement.CheckLadders));
+		var patch = new HarmonyMethod(LadderMovement.CheckLadders);
 		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.ApplyTests)), transpiler: patch);
 		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.HandleSneaking)), transpiler: patch);
 		harmony.Patch(AccessTools.Method(typeof(Block), nameof(Block.OnEntityCollide)), transpiler: patch);
 		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.FindSteppableCollisionboxSmooth)),
-			transpiler: new HarmonyMethod(typeof(LadderMovement), nameof(LadderMovement.CheckSteps)));
+			transpiler: new(LadderMovement.CheckSteps));
 	}
 
 	private static IEnumerable<CodeInstruction> CheckLadders(IEnumerable<CodeInstruction> code, MethodBase original) {

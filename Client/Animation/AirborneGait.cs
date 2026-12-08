@@ -16,11 +16,11 @@ internal static class AirborneGait {
 
 	public static void Patch(Harmony harmony) {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(AnimationManager), nameof(AnimationManager.OnClientFrame)),
-			prefix: new HarmonyMethod(typeof(AirborneGait), nameof(AirborneGait.BeforeFrame)),
-			finalizer: new HarmonyMethod(typeof(AirborneGait), nameof(AirborneGait.AfterFrame)));
+			prefix: new(AirborneGait.BeforeFrame),
+			finalizer: new(AirborneGait.AfterFrame));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientAnimator), "calculateMatrices", [typeof(float)]),
-			prefix: new HarmonyMethod(typeof(AirborneGait), nameof(AirborneGait.BeforeBlend)),
-			finalizer: new HarmonyMethod(typeof(AirborneGait), nameof(AirborneGait.AfterBlend)));
+			prefix: new(AirborneGait.BeforeBlend),
+			finalizer: new(AirborneGait.AfterBlend));
 	}
 
 	private static void BeforeFrame(AnimationManager __instance, Entity ___entity, out GaitFrame __state) {

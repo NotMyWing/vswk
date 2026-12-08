@@ -26,7 +26,7 @@ internal static class CatchImpact {
 
 	public static void Patch(Harmony harmony) {
 		harmony.Patch(AccessTools.Method(typeof(Entity), nameof(Entity.ReceiveDamage)),
-			prefix: new HarmonyMethod(typeof(CatchImpact), nameof(CatchImpact.ScaleFallHit)));
+			prefix: new(CatchImpact.ScaleFallHit));
 	}
 
 	private static void ScaleFallHit(Entity __instance, [HarmonyArgument(0)] DamageSource source, [HarmonyArgument(1)] ref float damage) {

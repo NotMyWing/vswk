@@ -13,7 +13,7 @@ internal sealed class FlashlightBeams : IRenderer {
 	private const string Sunlight = "vec3 sunLightColor = max(0.001, lightColor.a) * ambientColor.rgb;";
 	private const string LightPosition = "vec4(worldPos.xyz, dot(sunLightColor, vec3(1.0 / 3.0)))";
 	private static readonly Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo> RenderItem =
-		AccessTools.Method(typeof(EntityShapeRenderer), "RenderItem").CreateDelegate<Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo>>();
+		AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderItem").CreateDelegate<Action<EntityShapeRenderer, float, bool, ItemStack, AttachmentPointAndPose, ItemRenderInfo>>();
 	private static readonly ModelTransform BeltTransform = new() {
 		Origin = new FastVec3f(0.5f, 0.4176f, 0.60f), Translation = new FastVec3f(-0.78f, -0.70f, -0.84f),
 		Rotation = new FastVec3f(0, -90, 0), Scale = 1
@@ -45,15 +45,14 @@ internal sealed class FlashlightBeams : IRenderer {
 		this.shader = api.Assets.Get("vintageknuckle:shaderincludes/flashlight.vsh").ToText();
 		FlashlightBeams.active = this;
 		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(ShaderProgram), nameof(ShaderProgram.Compile)),
-			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.AddLight)));
+			prefix: new(FlashlightBeams.AddLight));
 		this.harmony.Patch(AccessTools.Method(typeof(ShaderProgramBase), nameof(ShaderProgramBase.Use)),
-			postfix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.SetLights)));
+			postfix: new(FlashlightBeams.SetLights));
 		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
-			postfix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DrawBelt)));
-		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderItem"),
-			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DelayHeld)));
+			postfix: new(FlashlightBeams.DrawBelt));
+		this.harmony.Patch(FlashlightBeams.RenderItem.Method, prefix: new(FlashlightBeams.DelayHeld));
 		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityItemRenderer), nameof(EntityItemRenderer.DoRender3DOpaque)),
-			prefix: new HarmonyMethod(typeof(FlashlightBeams), nameof(FlashlightBeams.DelayDropped)));
+			prefix: new(FlashlightBeams.DelayDropped));
 		api.Event.OnEntitySpawn += this.Track;
 		api.Event.OnEntityLoaded += this.Track;
 		api.Event.OnEntityDespawn += this.Forget;
@@ -270,7 +269,7 @@ internal sealed class FlashlightBeams : IRenderer {
 		this.api.Event.OnEntityDespawn -= this.Forget;
 		this.api.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
 		this.Ground.Dispose();
-		this.harmony.UnpatchAll(this.harmony.Id);
+		this.harmony.UnpatchOwned();
 		if (FlashlightBeams.active == this) FlashlightBeams.active = null;
 	}
 }

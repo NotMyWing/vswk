@@ -40,9 +40,9 @@ internal sealed class PlayerAnimations : IRenderer {
 
 	internal static void Patch(Harmony harmony) {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
-			transpiler: new HarmonyMethod(typeof(PlayerAnimations), nameof(PlayerAnimations.PoseJoints)));
+			transpiler: new(PlayerAnimations.PoseJoints));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderItem"),
-			transpiler: new HarmonyMethod(typeof(PlayerAnimations), nameof(PlayerAnimations.PoseItem)));
+			transpiler: new(PlayerAnimations.PoseItem));
 		AirborneGait.Patch(harmony);
 	}
 

@@ -25,8 +25,8 @@ internal static class FirstPersonArms {
 			return;
 		}
 
-		harmony.Patch(build, transpiler: new HarmonyMethod(typeof(FirstPersonArms), nameof(FirstPersonArms.CaptureShape)));
-		harmony.Patch(upload, transpiler: new HarmonyMethod(typeof(FirstPersonArms), nameof(FirstPersonArms.FilterArms)));
+		harmony.Patch(build, transpiler: new(FirstPersonArms.CaptureShape));
+		harmony.Patch(upload, transpiler: new(FirstPersonArms.FilterArms));
 	}
 
 	private static IEnumerable<CodeInstruction> CaptureShape(IEnumerable<CodeInstruction> code) {

@@ -671,7 +671,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.api.Event.LevelFinalize -= this.CheckForUpdate;
 		this.api.Input.InWorldAction -= this.CheckHandAction;
 		this.api.Event.LeaveWorld -= this.Leave;
-		this.harmony?.UnpatchAll(VintageKnuckleSystem.ModId);
+		this.harmony?.UnpatchOwned();
 		this.Leave();
 	}
 }

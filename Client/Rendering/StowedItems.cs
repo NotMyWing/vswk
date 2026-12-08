@@ -7,12 +7,12 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal static class StowedItems {
-	public static void Patch(Harmony harmony) {
-		var hands = new HarmonyMethod(typeof(StowedHands), nameof(StowedHands.ReplaceSlots));
+	public static void PatchClient(Harmony harmony) {
+		var hands = new HarmonyMethod(StowedHands.ReplaceSlots);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.Initialize)),
-			postfix: new HarmonyMethod(typeof(StowedItems), nameof(StowedItems.WatchHand)));
+			postfix: new(StowedItems.WatchHand));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), "onReceivedServerAnimation"),
-			prefix: new HarmonyMethod(typeof(StowedItems), nameof(StowedItems.AllowServerAnimation)));
+			prefix: new(StowedItems.AllowServerAnimation));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderHeldItem"), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), "RenderHeldItem"), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.loadModelMatrixForPlayer)),
@@ -21,17 +21,19 @@ internal static class StowedItems {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldReadyAnimation)), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), nameof(ItemTongs.OnBeforeRender)), transpiler: hands);
 
-		foreach (var method in new[] { "OnRenderOpaque", "OnRenderOit", "OnRenderOrtho" }) {
+		foreach (var method in new[] { "OnRenderOpaque", "OnRenderOit", "OnRenderOrtho", "OnGameTick", "HandleHandInteraction" }) {
 			harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), method), transpiler: hands);
 		}
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(GuiDialogToolMode), "OnKeyCombinationToggle"), transpiler: hands);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(GuiDialogToolMode), "OnSlotClick"), transpiler: hands);
+		StowedItems.PatchAnimations(harmony, hands);
 	}
 
-	public static void PatchAnimations(Harmony harmony) {
-		var hands = new HarmonyMethod(typeof(StowedHands), nameof(StowedHands.ReplaceSlots));
+	public static void PatchAnimations(Harmony harmony, HarmonyMethod hands) {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.HandleSeraphHandAnimations)),
 			transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.OnActiveSlotChanged)),
-			prefix: new HarmonyMethod(typeof(StowedItems), nameof(StowedItems.ReadySlot)));
+			prefix: new(StowedItems.ReadySlot));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.StopHeldReadyAnim)), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), "isHoldingHotItem"), transpiler: hands);
 	}

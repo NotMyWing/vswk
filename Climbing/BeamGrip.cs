@@ -20,8 +20,8 @@ internal static class BeamGrip {
 
 	public static void PatchIndex(Harmony harmony, EnumAppSide side) {
 		bool client = side == EnumAppSide.Client;
-		var refresh = new HarmonyMethod(typeof(BeamGrip), client ? nameof(BeamGrip.LoadClient) : nameof(BeamGrip.LoadServer));
-		var unload = new HarmonyMethod(typeof(BeamGrip), client ? nameof(BeamGrip.UnloadClient) : nameof(BeamGrip.UnloadServer));
+		var refresh = new HarmonyMethod(client ? BeamGrip.LoadClient : BeamGrip.LoadServer);
+		var unload = new HarmonyMethod(client ? BeamGrip.UnloadClient : BeamGrip.UnloadServer);
 		var type = typeof(BEBehaviorSupportBeam);
 		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.Initialize)), postfix: refresh);
 		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.AddBeam)), postfix: refresh);

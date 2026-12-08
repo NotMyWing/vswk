@@ -16,28 +16,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 	public override void StartServerSide(ICoreServerAPI api) {
 		this.api = api;
 		this.harmony = new Harmony("vintageknuckle.catchimpact");
-		CatchImpact.Patch(this.harmony);
-		LadderMovement.Patch(this.harmony);
-		StowedItems.PatchAnimations(this.harmony);
-		var slots = new HarmonyMethod(typeof(StowedHands), nameof(StowedHands.ReplaceSlots));
-		var inventory = AccessTools.TypeByName("Vintagestory.Server.ServerSystemInventory");
-		this.harmony.Patch(AccessTools.Method(inventory, "OnUsingTick"), transpiler: slots);
-		this.harmony.Patch(AccessTools.Method(inventory, "HandleToolMode"), transpiler: slots);
-		this.harmony.Patch(AccessTools.Method(typeof(ModSystemWearableStats), "applyShieldProtection"), transpiler: slots);
-		this.harmony.Patch(AccessTools.Method(typeof(InventoryBase), "hasHeatResistantHandGear"), transpiler: slots);
-		this.harmony.Patch(AccessTools.Method(typeof(ModSystemSubTongsDurability), nameof(ModSystemSubTongsDurability.OnItemPickedUp)),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CanUseTongs)));
-		GripSlots.Patch(this.harmony, new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckHandSlot)),
-			new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CanFlipSlots)));
-		BeamGrip.PatchIndex(this.harmony, EnumAppSide.Server);
-		this.harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.CanCollect)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckSpearPickup)));
-		this.harmony.Patch(AccessTools.Method(typeof(EntityItem), nameof(EntityItem.CanCollect)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckDroppedSpearPickup)));
-		this.harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.OnReceivedClientPos)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.AfterPlayerPosition)));
-		this.harmony.Patch(AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckFallDamage)));
+		VintageKnuckleServer.PatchServer(this.harmony);
 
 		this.channel = api.Network.RegisterChannel(GripChange.Channel)
 			.RegisterMessageType<GripChange>()
@@ -53,6 +32,32 @@ public sealed class VintageKnuckleServer : ModSystem {
 		api.Event.BeforeActiveSlotChanged += this.ChangeHotbarSlot;
 		api.Event.GameWorldSave += this.SavePlayers;
 		this.tick = api.Event.RegisterGameTickListener(this.Tick, 50);
+	}
+
+	private static void PatchServer(Harmony harmony) {
+		CatchImpact.Patch(harmony);
+		LadderMovement.Patch(harmony);
+
+		var slots = new HarmonyMethod(StowedHands.ReplaceSlots);
+		StowedItems.PatchAnimations(harmony, slots);
+		var inventory = AccessTools.TypeByName("Vintagestory.Server.ServerSystemInventory");
+		harmony.Patch(AccessTools.Method(inventory, "OnUsingTick"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(inventory, "HandleToolMode"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(ModSystemWearableStats), "applyShieldProtection"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(InventoryBase), "hasHeatResistantHandGear"), transpiler: slots);
+		harmony.Patch(AccessTools.Method(typeof(ModSystemSubTongsDurability), nameof(ModSystemSubTongsDurability.OnItemPickedUp)),
+			prefix: new(VintageKnuckleServer.CanUseTongs));
+		GripSlots.Patch(harmony, new(VintageKnuckleServer.CheckHandSlot), new(VintageKnuckleServer.CanFlipSlots));
+
+		BeamGrip.PatchIndex(harmony, EnumAppSide.Server);
+		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.CanCollect)),
+			postfix: new(VintageKnuckleServer.CheckSpearPickup));
+		harmony.Patch(AccessTools.Method(typeof(EntityItem), nameof(EntityItem.CanCollect)),
+			postfix: new(VintageKnuckleServer.CheckDroppedSpearPickup));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.OnReceivedClientPos)),
+			postfix: new(VintageKnuckleServer.AfterPlayerPosition));
+		harmony.Patch(AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage)),
+			postfix: new(VintageKnuckleServer.CheckFallDamage));
 	}
 
 	private static void CheckSpearPickup(EntityProjectileBase __instance, Entity byEntity, ref bool __result) {
@@ -528,6 +533,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 		this.api.Event.BeforeActiveSlotChanged -= this.ChangeHotbarSlot;
 		this.api.Event.GameWorldSave -= this.SavePlayers;
 		foreach (var climber in this.climbers.Values.ToArray()) this.Disconnect(climber.Owner);
-		this.harmony?.UnpatchAll(this.harmony.Id);
+		this.harmony?.UnpatchOwned();
 	}
 }

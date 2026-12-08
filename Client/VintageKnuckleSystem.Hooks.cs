@@ -26,70 +26,64 @@ public sealed partial class VintageKnuckleSystem {
 
 	private void PatchClient(Harmony harmony) {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemHotkeys), "KeyToggleFly"),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AllowFlyShortcut)));
+			prefix: new(VintageKnuckleSystem.AllowFlyShortcut));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnGameTick)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.SprintInput)));
+			transpiler: new(VintageKnuckleSystem.SprintInput));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnKeyDown)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckSit)));
+			postfix: new(VintageKnuckleSystem.CheckSit));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.OnFocusChanged)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.StowFocusChanged)));
+			postfix: new(VintageKnuckleSystem.StowFocusChanged));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CrankButton)));
+			postfix: new(VintageKnuckleSystem.CrankButton));
 		FirstPersonArms.Patch(harmony, this.api);
-		StowedItems.Patch(harmony);
-		StowedItems.PatchAnimations(harmony);
-		var slots = new HarmonyMethod(typeof(StowedHands), nameof(StowedHands.ReplaceSlots));
-		harmony.Patch(AccessTools.Method(typeof(SystemMouseInWorldInteractions), "OnGameTick"), transpiler: slots);
-		harmony.Patch(AccessTools.Method(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction"), transpiler: slots);
-		harmony.Patch(AccessTools.Method(typeof(GuiDialogToolMode), "OnKeyCombinationToggle"), transpiler: slots);
-		harmony.Patch(AccessTools.Method(typeof(GuiDialogToolMode), "OnSlotClick"), transpiler: slots);
-		LadderMovement.Patch(harmony);
-		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
-			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)),
-			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandsFlipped)));
+		StowedItems.PatchClient(harmony);
+		GripSlots.Patch(harmony, new(VintageKnuckleSystem.CheckHandSlot),
+			new(VintageKnuckleSystem.CanFlipSlots), new(VintageKnuckleSystem.HandsFlipped));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandProjection)));
+			transpiler: new(VintageKnuckleSystem.HandProjection));
 		PlayerAnimations.Patch(harmony);
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.SpawnProjectile)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterThrow)));
+			postfix: new(VintageKnuckleSystem.AfterThrow));
 
-		var physics = AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.SimPhysics));
-		harmony.Patch(physics, transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PlayerPhysics)));
-		var step = AccessTools.Method(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.TryStepSmooth));
-		harmony.Patch(step, transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckStepHeight)));
-		var camera = AccessTools.Method(typeof(ClientMain), "UpdateCameraYawPitch");
-		harmony.Patch(camera, prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.BeforeCameraTurn)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterCameraTurn)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CameraYaw)));
-		var tests = AccessTools.Method(typeof(EntityBehaviorControlledPhysics), nameof(EntityBehaviorControlledPhysics.ApplyTests));
-		harmony.Patch(tests, transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.Landing)));
+		harmony.Patch(AccessTools.Method(typeof(ClientMain), "UpdateCameraYawPitch"),
+			prefix: new(VintageKnuckleSystem.BeforeCameraTurn),
+			postfix: new(VintageKnuckleSystem.AfterCameraTurn),
+			transpiler: new(VintageKnuckleSystem.CameraYaw));
+		harmony.Patch(AccessTools.Method(typeof(EntityTalkUtil), nameof(EntityTalkUtil.Talk)),
+			prefix: new(VintageKnuckleSystem.OnNewVoiceLine));
+		harmony.Patch(AccessTools.Method(typeof(EntityTalkUtil), "PlaySound",
+			[typeof(float), typeof(float), typeof(float), typeof(float), typeof(float)]),
+			prefix: new(VintageKnuckleSystem.PitchJumpVoice));
+		VintageKnuckleSystem.PatchMovement(harmony);
+	}
 
-		var ground = AccessTools.Method(typeof(PModuleOnGround), nameof(PModuleOnGround.Applicable));
-		harmony.Patch(ground, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckGripJump)));
+	private static void PatchMovement(Harmony harmony) {
+		LadderMovement.Patch(harmony);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.SimPhysics)),
+			transpiler: new(VintageKnuckleSystem.PlayerPhysics));
+		harmony.Patch(AccessTools.Method(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.TryStepSmooth)),
+			transpiler: new(VintageKnuckleSystem.CheckStepHeight));
+		harmony.Patch(AccessTools.Method(typeof(EntityBehaviorControlledPhysics), nameof(EntityBehaviorControlledPhysics.ApplyTests)),
+			transpiler: new(VintageKnuckleSystem.Landing));
+		harmony.Patch(AccessTools.Method(typeof(PModuleOnGround), nameof(PModuleOnGround.Applicable)),
+			postfix: new(VintageKnuckleSystem.CheckGripJump));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ModSystemGliding), "Input_InWorldAction"),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AllowGliderInput)));
-		var jump = AccessTools.Method(typeof(PModuleOnGround), nameof(PModuleOnGround.DoApply));
-		var jumpInput = new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.GroundJump));
-		harmony.Patch(jump, prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.BeforeJump)),
-			postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AfterGripJump)),
+			prefix: new(VintageKnuckleSystem.AllowGliderInput));
+		var jumpInput = new HarmonyMethod(VintageKnuckleSystem.GroundJump);
+		harmony.Patch(AccessTools.Method(typeof(PModuleOnGround), nameof(PModuleOnGround.DoApply)),
+			prefix: new(VintageKnuckleSystem.BeforeJump),
+			postfix: new(VintageKnuckleSystem.AfterGripJump),
 			transpiler: jumpInput);
 		// holding jump raises the step sensor above the lip before the feet clear it
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), "HandleSteppingOnBlocks"),
 			transpiler: jumpInput);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModulePlayerInAir), nameof(PModulePlayerInAir.ApplyFreeFall)),
-			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.AirControl)));
+			transpiler: new(VintageKnuckleSystem.AirControl));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModuleMotionDrag), nameof(PModuleMotionDrag.DoApply)),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.ApplyAirDrag)));
-
-		harmony.Patch(AccessTools.Method(typeof(EntityTalkUtil), nameof(EntityTalkUtil.Talk)),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.OnNewVoiceLine)));
-		harmony.Patch(AccessTools.Method(typeof(EntityTalkUtil), "PlaySound",
-			[typeof(float), typeof(float), typeof(float), typeof(float), typeof(float)]),
-			prefix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PitchJumpVoice)));
-
-		var damage = AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage));
-		harmony.Patch(damage, postfix: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckFallDamage)));
+			prefix: new(VintageKnuckleSystem.ApplyAirDrag));
+		harmony.Patch(AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage)),
+			postfix: new(VintageKnuckleSystem.CheckFallDamage));
 	}
 
 	private static bool AllowFlyShortcut([HarmonyArgument(0)] KeyCombination keys) =>
