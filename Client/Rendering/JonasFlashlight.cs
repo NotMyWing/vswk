@@ -48,8 +48,13 @@ internal sealed class JonasFlashlight : Animation, IDisposable {
 				part.To![0] += pose.translateX * 16;
 			}
 		}
+
+		api.Tesselator.TesselateShape(block, posed, out var flare, selectiveElements: ["cranklight/Flare"]);
+		posed.RemoveElements(["Flare"]);
 		api.Tesselator.TesselateShape(block, posed, out var data);
-		return this.meshes[frame] = JonasFlashlight.GlassLast(api, block, api.Render.UploadMultiTextureMesh(data));
+		var body = JonasFlashlight.GlassLast(api, block, api.Render.UploadMultiTextureMesh(data));
+		return this.meshes[frame] = flare.VerticesCount == 0 ? body : new MultiTextureMeshRef(
+			[.. body.meshrefs, api.Render.UploadMesh(flare)], [.. body.textureids, flare.TextureIds[0]]);
 	}
 
 	private static MultiTextureMeshRef GlassLast(ICoreClientAPI api, Block block, MultiTextureMeshRef mesh) {
