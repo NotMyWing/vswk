@@ -174,8 +174,8 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 
 		var watched = player.WatchedAttributes;
 		stance = player.Alive && (watched.GetLong(StowedHands.LeftKey) != 0 || watched.GetLong(StowedHands.RightKey) != 0);
-		var leftGrip = watched.GetBytes(GripPoint.LeftKey);
-		var rightGrip = watched.GetBytes(GripPoint.RightKey);
+		var leftGrip = ObservedGrip.Read(player, true);
+		var rightGrip = ObservedGrip.Read(player, false);
 		this.others.TryGetValue(player, out var hands);
 		if (!stance && leftGrip is not { Length: > 0 } && rightGrip is not { Length: > 0 } && hands?.Animating != true) return null;
 

@@ -40,7 +40,9 @@ public sealed class VintageKnuckleServer : ModSystem {
 			postfix: new HarmonyMethod(typeof(VintageKnuckleServer), nameof(VintageKnuckleServer.CheckFallDamage)));
 
 		this.channel = api.Network.RegisterChannel(GripChange.Channel)
-			.RegisterMessageType<GripChange>().RegisterMessageType<GripState>();
+			.RegisterMessageType<GripChange>()
+			.RegisterMessageType<GripState>()
+			.RegisterMessageType<ObservedGrip>();
 		this.channel.SetMessageHandler<GripChange>(this.Change);
 		api.Event.PlayerNowPlaying += this.Join;
 		api.Event.PlayerDisconnect += this.Disconnect;
@@ -483,7 +485,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		this.Disconnect(player);
 		default(StowedHands).Publish(player.Entity);
 		foreach (var key in new[] { GripPoint.LeftKey, GripPoint.RightKey }) {
-			if (player.Entity.WatchedAttributes.GetBytes(key) is { Length: > 0 }) player.Entity.WatchedAttributes.SetBytes(key, []);
+			if (player.Entity.WatchedAttributes.GetBytes(key) is { Length: > 0 }) ObservedGrip.Publish(player.Entity, key, []);
 		}
 		if (player.GetModdata(Climber.SaveKey) != null) this.Track(player);
 	}

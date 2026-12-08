@@ -57,8 +57,11 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.carryListener = CarryOn.Listener(api, this.CarryChanged);
 
 		this.climbChannel = api.Network.RegisterChannel(GripChange.Channel)
-			.RegisterMessageType<GripChange>().RegisterMessageType<GripState>()
-			.SetMessageHandler<GripState>(this.UpdateGrips);
+			.RegisterMessageType<GripChange>()
+			.RegisterMessageType<GripState>()
+			.RegisterMessageType<ObservedGrip>()
+			.SetMessageHandler<GripState>(this.UpdateGrips)
+			.SetMessageHandler<ObservedGrip>(this.ObserveGrip);
 		VintageKnuckleSystem.active = this;
 
 		this.harmony = new Harmony(VintageKnuckleSystem.ModId);
@@ -85,6 +88,12 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		this.update = new UpdateCheck(this.api);
 		_ = this.update.Check(this.Mod.Info.Version);
+	}
+
+	private void ObserveGrip(ObservedGrip grip) {
+		if (this.api.World.GetEntityById(grip.EntityId) is not EntityPlayer player || player == this.api.World.Player.Entity) return;
+
+		grip.Apply(player);
 	}
 
 	private void PrepareHands() {
