@@ -150,6 +150,7 @@ public sealed class FlashlightSystem : ModSystem {
 			Slot = hand.Inventory.GetSlotId(hand), Finish = now + KnuckleConfig.Game.StrokeMs, Until = now + charge
 		};
 		stroke.Apply(stack);
+		FlashlightSystem.AnimateCrank(player, hand == player.LeftHandItemSlot);
 		this.PlaySound(player, true);
 		player.World.RegisterCallback(this.Shake, KnuckleConfig.Game.StrokeMs);
 		if (this.clientChannel?.Connected == true) this.clientChannel.SendPacket(stroke);
@@ -183,14 +184,22 @@ public sealed class FlashlightSystem : ModSystem {
 		stroke.Apply(stack);
 
 		// the cranker may have switched slots while the stroke was in flight
-		if (held) sender.InventoryManager.BroadcastHotbarSlot();
-		else hand.MarkDirty();
+		if (held) {
+			FlashlightSystem.AnimateCrank(player, left);
+			sender.InventoryManager.BroadcastHotbarSlot();
+		} else hand.MarkDirty();
 
 		var sound = new CrankSound { EntityId = player.EntityId };
 		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, KnuckleConfig.Game.SoundRange, KnuckleConfig.Game.SoundRange)) {
 			if (listener is IServerPlayer nearby && nearby != sender && nearby.Entity.Pos.Dimension == player.Pos.Dimension)
 				this.serverChannel!.SendPacket(sound, nearby);
 		}
+	}
+
+	private static void AnimateCrank(EntityPlayer player, bool left) {
+		string animation = left ? "crankflashlightcrankleft" : "crankflashlightcrank";
+		player.AnimManager.ResetAnimation(animation);
+		player.StartAnimation(animation);
 	}
 
 	private void HearCrank(CrankSound stroke) {

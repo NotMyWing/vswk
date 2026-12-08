@@ -2,6 +2,7 @@
 	"version": 1,
 	"settings": [
 		{"type": "separator", "title": "Clientside", "collapsible": true},
+		{"code": "WhiteKnuckleFlashlight", "type": "boolean", "ingui": "Use the White Knuckle flashlight model", "default": false, "clientSide": true},
 		{"code": "AlwaysSprint", "type": "boolean", "ingui": "Always sprint in VK stance (hold sprint to walk)", "default": false, "clientSide": true},
 		{"code": "AutoJump", "type": "boolean", "ingui": "Auto-jump in VK stance (hold jump)", "default": true, "clientSide": true},
 		{"code": "AutoUnpocket", "type": "boolean", "ingui": "Unpocket when switching hotbar slots or swapping hands", "default": false, "clientSide": true},

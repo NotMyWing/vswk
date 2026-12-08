@@ -55,6 +55,7 @@ internal sealed class KnuckleSettings {
 	public float PocketBrightness = 0.96f;
 	public float FollowSpeed = 8;
 
+	public bool WhiteKnuckleFlashlight = false;
 	public bool AlwaysSprint = false;
 	public bool AutoJump = true;
 	public bool AutoUnpocket = false;

@@ -84,7 +84,7 @@ internal sealed class FlashlightBeams : IRenderer {
 
 	private static bool DelayHeld(EntityShapeRenderer __instance, bool isShadowPass, ItemStack stack, AttachmentPointAndPose apap, ItemRenderInfo renderInfo) {
 		if (isShadowPass || stack?.Block is not CrankFlashlight || FlashlightBeams.active is not { drawingItems: false } beams ||
-			CrankFlashlight.Expiry(stack) <= beams.system.Now) return true;
+			KnuckleConfig.Local.WhiteKnuckleFlashlight && CrankFlashlight.Expiry(stack) <= beams.system.Now) return true;
 
 		beams.held.Add((__instance, stack, apap, renderInfo));
 		return false;
@@ -92,7 +92,7 @@ internal sealed class FlashlightBeams : IRenderer {
 
 	private static bool DelayDropped(EntityItemRenderer __instance, bool isShadowPass, EntityItem ___entityitem) {
 		if (isShadowPass || ___entityitem.Itemstack?.Block is not CrankFlashlight || FlashlightBeams.active is not { drawingItems: false } beams ||
-			CrankFlashlight.Expiry(___entityitem.Itemstack) <= beams.system.Now) return true;
+			KnuckleConfig.Local.WhiteKnuckleFlashlight && CrankFlashlight.Expiry(___entityitem.Itemstack) <= beams.system.Now) return true;
 
 		beams.dropped.Add(__instance);
 		return false;

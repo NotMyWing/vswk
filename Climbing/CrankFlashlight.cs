@@ -1,4 +1,5 @@
 using System.Text;
+using Vintagestory.Client.NoObf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -18,12 +19,17 @@ public sealed class CrankFlashlight : Block {
 	private readonly ModelTransform[] ground = new ModelTransform[4];
 	private readonly Cuboidf[][] boxes = new Cuboidf[4][];
 	private FlashlightSystem system = null!;
+	private ModelTransform jonasIcon = null!;
+	private JonasFlashlight? jonas;
 	private MeshData? unlitMesh;
-	private MultiTextureMeshRef? litMesh;
+	private MultiTextureMeshRef? litMesh, darkMesh;
 	private CrankFlashlight pressed = null!, released = null!;
 
 	public override void OnLoaded(ICoreAPI api) {
 		base.OnLoaded(api);
+		this.jonasIcon = this.GuiTransform.Clone();
+		this.jonasIcon.Origin = new FastVec3f(0.48f, 0.3f, 0.47f);
+		this.jonasIcon.Scale = 3;
 		foreach (var face in BlockFacing.HORIZONTALS) {
 			var pose = this.ground[face.Index] = this.GroundTransform.Clone();
 			pose.Rotation.Y = (2 - face.Index) * 90;
@@ -68,20 +74,29 @@ public sealed class CrankFlashlight : Block {
 	public override void OnBeforeRender(ICoreClientAPI api, ItemStack stack, EnumItemRenderTarget target, ref ItemRenderInfo renderinfo) {
 		base.OnBeforeRender(api, stack, target, ref renderinfo);
 		long now = this.system.Now;
-		var pose = this.system.ClockReady && stack.Attributes.GetLong(CrankFlashlight.Stroke) > now ? this.pressed : this.released;
+		if (target == EnumItemRenderTarget.Gui && !KnuckleConfig.Local.WhiteKnuckleFlashlight) renderinfo.Transform = this.jonasIcon;
 		if (target == EnumItemRenderTarget.Ground) renderinfo.Transform = this.ground[CrankFlashlight.GroundFacing(stack).Index];
-		if (this.system.ClockReady && CrankFlashlight.Expiry(stack) > now) {
-			renderinfo.ModelRef = pose.LitModel(api);
-			renderinfo.AlphaTest = 0.04f;
-		} else if (pose != this) renderinfo.ModelRef = api.TesselatorManager.GetDefaultBlockMeshRef(pose);
+		bool lit = this.system.ClockReady && CrankFlashlight.Expiry(stack) > now;
+		renderinfo.ModelRef = this.Model(api, lit, stack.Attributes.GetLong(CrankFlashlight.Stroke) - now);
+		if (lit) renderinfo.AlphaTest = 0.04f;
 	}
 
-	internal MultiTextureMeshRef LitModel(ICoreClientAPI api) {
-		var source = api.TesselatorManager.GetDefaultBlockMesh(this);
-		if (this.unlitMesh == source && this.litMesh != null) return this.litMesh;
+	internal MultiTextureMeshRef Model(ICoreClientAPI api, bool lit, long remaining = 0) {
+		if (KnuckleConfig.Local.WhiteKnuckleFlashlight) return (remaining > 0 ? this.pressed : this.released).WhiteKnuckleModel(api, lit);
+		return JonasFlashlight.Model(api, this.released, lit, remaining, ref this.released.jonas);
+	}
 
-		var mesh = source.Clone();
+	private MultiTextureMeshRef WhiteKnuckleModel(ICoreClientAPI api, bool lit) {
+		var source = api.TesselatorManager.GetDefaultBlockMesh(this);
+		if (this.unlitMesh == source && this.darkMesh != null) return lit ? this.litMesh! : this.darkMesh;
+
 		var tile = api.BlockTextureAtlas.Positions[this.Textures["obj"].Baked.TextureSubId];
+
+		var asset = api.Assets.Get(this.Code.CopyWithPathPrefixAndAppendixOnce("shapes/block/", ".obj"));
+		new ObjTesselator().Load(asset, out var mesh, tile, new TesselationMetaData(), -1);
+		mesh.Translate(0, -0.2629f, 0);
+		this.darkMesh?.Dispose();
+		this.darkMesh = api.Render.UploadMultiTextureMesh(mesh);
 
 		float lensRow = (tile.y1 + tile.y2) * 0.5f, offset = (tile.x2 - tile.x1) * 0.5f;
 		for (int i = 0; i < mesh.VerticesCount; i++) {
@@ -89,14 +104,17 @@ public sealed class CrankFlashlight : Block {
 			mesh.Uv[2 * i] += offset;
 			mesh.Flags[i] |= VertexFlags.GlowLevelBitMask;
 		}
-		var lit = api.Render.UploadMultiTextureMesh(mesh);
+
 		this.litMesh?.Dispose();
 		this.unlitMesh = source;
-		return this.litMesh = lit;
+		this.litMesh = api.Render.UploadMultiTextureMesh(mesh);
+		return lit ? this.litMesh : this.darkMesh;
 	}
 
 	public override void OnUnloaded(ICoreAPI api) {
 		this.litMesh?.Dispose();
+		this.darkMesh?.Dispose();
+		this.jonas?.Dispose();
 		base.OnUnloaded(api);
 	}
 

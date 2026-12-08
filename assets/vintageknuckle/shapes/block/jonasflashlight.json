@@ -3764,8 +3764,8 @@
 																},
 																{
 																	"name": "piston2",
-																	"from": [-0.6, 0.012, 0.012],
-																	"to": [0.0, 0.18, 0.18],
+																	"from": [-0.28, 0.012, 0.012],
+																	"to": [0.32, 0.18, 0.18],
 																	"faces": {
 																		"north": {
 																			"texture": "#bismuth",
@@ -3788,7 +3788,7 @@
 																			"reflectiveMode": 2
 																		}
 																	},
-																	"rotationOrigin": [-0.6, 0.012, 0.012],
+																	"rotationOrigin": [-0.28, 0.012, 0.012],
 																	"children": [
 																		{
 																			"name": "pistonplate",
@@ -4511,7 +4511,7 @@
 							"offsetZ": 0.0
 						},
 						"piston2": {
-							"offsetX": 0.49200002737045273,
+							"offsetX": 0.172,
 							"offsetY": 0.0,
 							"offsetZ": 0.0
 						}

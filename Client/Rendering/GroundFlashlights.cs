@@ -37,7 +37,7 @@ internal sealed class GroundFlashlights : IRenderer {
 					!render.DefaultFrustumCuller.SphereInFrustum(pos.X + 0.5f, pos.InternalY + 0.1f, pos.Z + 0.5f, 0.4)) continue;
 
 				bool lit = !shadow && this.system.ClockReady && lamp.Until > now;
-				var mesh = lit ? block.LitModel(this.api) : this.api.TesselatorManager.GetDefaultBlockMeshRef(block);
+				var mesh = block.Model(this.api, lit);
 				if (mesh == null) continue;
 				this.model.Identity().Translate(pos.X + 0.5 - camera.X, pos.InternalY - camera.Y, pos.Z + 0.5 - camera.Z)
 					.Mul(block.Resting[lamp.Facing.Index]);
