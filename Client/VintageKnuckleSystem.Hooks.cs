@@ -47,6 +47,8 @@ public sealed partial class VintageKnuckleSystem {
 		GripSlots.Patch(harmony, new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CheckHandSlot)),
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.CanFlipSlots)),
 			new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandsFlipped)));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
+			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.HandProjection)));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
 			transpiler: new HarmonyMethod(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.PoseGrips)));
 		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
@@ -166,6 +168,26 @@ public sealed partial class VintageKnuckleSystem {
 
 		mod.SetPockets(player, false, false);
 		mod.SetStowed(player, default);
+	}
+
+	private static IEnumerable<CodeInstruction> HandProjection(IEnumerable<CodeInstruction> code) =>
+		code.MethodReplacer(AccessTools.Method(typeof(IRenderAPI), nameof(IRenderAPI.Set3DProjection)),
+			AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.SetHandProjection)));
+
+	internal static void SetHandProjection(IRenderAPI render, float far, float fov) {
+		if (VintageKnuckleSystem.active is not { stance: true } mod || mod.api.World is not ClientMain game) {
+			render.Set3DProjection(far, fov);
+			return;
+		}
+
+		var camera = game.MainCamera;
+		float near = camera.ZNear;
+		try {
+			camera.ZNear = near / 10;
+			render.Set3DProjection(far, fov);
+		} finally {
+			camera.ZNear = near;
+		}
 	}
 
 	private static IEnumerable<CodeInstruction> PoseGrips(IEnumerable<CodeInstruction> code) {

@@ -110,7 +110,7 @@ internal sealed class FlashlightBeams : IRenderer {
 			foreach (var item in this.dropped) item.DoRender3DOpaque(dt, false);
 			foreach (var item in this.held) {
 				bool firstPerson = item.Renderer is EntityPlayerShapeRenderer { pMatrixHandFov: not null };
-				if (firstPerson) render.Set3DProjection(render.ShaderUniforms.ZFar, ((EntityPlayerShapeRenderer)item.Renderer).HandRenderFov);
+				if (firstPerson) VintageKnuckleSystem.SetHandProjection(render, render.ShaderUniforms.ZFar, ((EntityPlayerShapeRenderer)item.Renderer).HandRenderFov);
 				try {
 					FlashlightBeams.RenderItem(item.Renderer, dt, false, item.Stack, item.Pose, item.Info);
 				} finally {
