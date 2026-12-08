@@ -12,28 +12,16 @@ using Plane = System.Numerics.Plane;
 namespace VintageKnuckle;
 
 internal sealed class GripMarkers : IRenderer {
-	private const EnumRenderStage Stage = EnumRenderStage.AfterOIT;
-	private static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, MultiTextureMeshRef> FirstPersonMesh =
-		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, MultiTextureMeshRef>("firstPersonMeshRef");
-	private static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, MultiTextureMeshRef> ThirdPersonMesh =
-		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, MultiTextureMeshRef>("thirdPersonMeshRef");
 	private static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, RenderMode> PlayerRenderMode =
 		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, RenderMode>("renderMode");
 
-	private static readonly AccessTools.FieldRef<EntityShapeRenderer, ITexPositionSource> RendererTextures =
-		AccessTools.FieldRefAccess<EntityShapeRenderer, ITexPositionSource>("defaultTexSource");
-	private static readonly ConditionalWeakTable<IAnimator, Shape> PlayerShapes = new();
-
 	private readonly ICoreClientAPI api;
-	private IShaderProgram shader = null!;
 	private readonly Grip left, right;
 	private readonly Hands local = new();
 	private readonly ConditionalWeakTable<EntityPlayer, Hands> others = new();
 	internal static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, EntityPlayer> PlayerOf =
 		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, EntityPlayer>("entityPlayer");
-	private readonly Vec4d world = new(), view = new(), clip = new();
-	private readonly float[] viewRotation = Mat4f.Create(), relativeClip = Mat4f.Create();
-	private readonly BlockPos lightPos = new(0);
+	private readonly Vec4d world = new(), view = new();
 	private float[] posed = [];
 	private double frameTime;
 
@@ -42,44 +30,16 @@ internal sealed class GripMarkers : IRenderer {
 
 	internal static float ReturnProgress(double elapsed) => GameMath.SmoothStep((float)Math.Clamp(elapsed / 0.22, 0, 1));
 
-	internal static void RememberShape(EntityPlayer __instance, Shape entityShape) {
-		if ((__instance.World as IClientWorldAccessor)?.Player?.Entity != __instance) return;
-
-		if (__instance.SelfFpAnimManager?.Animator is { } first) GripMarkers.PlayerShapes.AddOrUpdate(first, entityShape);
-		if (__instance.TpAnimManager?.Animator is { } third) GripMarkers.PlayerShapes.AddOrUpdate(third, entityShape);
-	}
-
-	private sealed class HandTextures(ITexPositionSource source, Size2i atlasSize, TextureAtlasPosition missing) : ITexPositionSource {
-		public Size2i AtlasSize => atlasSize;
-		public TextureAtlasPosition this[string code] {
-			get {
-				try {
-					return source[code] ?? missing;
-				} catch (KeyNotFoundException) {
-					return missing;
-				}
-			}
-		}
-	}
-
-	private sealed class Hands : IDisposable {
+	private sealed class Hands {
 		public readonly Hand Left = new(true), Right = new(false);
 		public bool Visible => this.Left.Contact != null || this.Right.Contact != null;
 
 		public (float Left, float Right) Spread(float size) => GripMarkers.HandsOverlap(this.Left.Contact, this.Right.Contact, size)
 			? (1 - this.Right.Return, 1 - this.Left.Return) : (0, 0);
-
-		public void Dispose() {
-			this.Left.Mesh?.Dispose();
-			this.Right.Mesh?.Dispose();
-		}
 	}
 
 	private sealed class Hand(bool left) {
 		private readonly ConditionalWeakTable<IAnimator, HangingArm> rigs = new();
-		private ShapeElement? source;
-		private MultiTextureMeshRef? playerMesh;
-
 		private Ledge? anchor;
 		private Palm? lastPalm;
 		private double lastHeld, lastFrame = double.NaN;
@@ -91,10 +51,6 @@ internal sealed class GripMarkers : IRenderer {
 		public Ledge? Contact { get; private set; }
 		public float PalmRoll => left ? -1 : 1;
 		public float Return { get; private set; }
-		public float Strain;
-		public readonly float[] RestClip = new float[16];
-		public MultiTextureMeshRef? Mesh;
-
 		public void Track(IWorldAccessor world, Ledge? grip, int dimension, double frame) {
 			bool same = object.ReferenceEquals(grip, this.anchor);
 			if (same && frame == this.lastFrame && dimension == this.trackedDimension) return;
@@ -128,8 +84,6 @@ internal sealed class GripMarkers : IRenderer {
 			}
 			this.Track(player.World, anchor, dimension, frame);
 		}
-
-		public bool Draws(ShapeElement? element) => this.Mesh != null && this.source == element;
 
 		public HangingArm Rig(EntityPlayer player, IAnimator animator) {
 			if (this.rigs.TryGetValue(animator, out var rig)) return rig;
@@ -170,43 +124,9 @@ internal sealed class GripMarkers : IRenderer {
 			var across = Vector3.Cross(Vector3.UnitY, heading);
 
 			float fromFingertips = arm.Length * (block ? 0.22f : 0.48f);
-			var palm = new Palm(x, y, z, across, Vector3.Cross(outward, across), outward, fromFingertips);
+			var palm = new Palm(x, y, z, Vector3.Cross(outward, across), outward, fromFingertips);
 			this.lastPalm = palm;
 			return palm;
-		}
-
-		public void Update(ICoreClientAPI api, EntityPlayer player, IAnimator animator, MultiTextureMeshRef currentMesh, ShapeElement? element) {
-			if (this.source == element && this.playerMesh == currentMesh) return;
-
-			this.Mesh?.Dispose();
-			this.Mesh = null;
-			this.playerMesh = null;
-
-			if (!GripMarkers.PlayerShapes.TryGetValue(animator, out var model))
-				model = player.Properties.Client.LoadedShapeForEntity ?? player.Properties.Client.LoadedShape;
-			if (model == null || element is not { From: { Length: 3 } from, To: { Length: 3 } to }) return;
-			if (player.Properties.Client.Renderer is not EntityShapeRenderer renderer) return;
-
-			var textures = GripMarkers.RendererTextures(renderer);
-			if (textures?.AtlasSize is not { } atlasSize || api.EntityTextureAtlas.UnknownTexturePosition is not { } missing) return;
-			this.source = element;
-			this.playerMesh = currentMesh;
-
-			var root = element.Clone();
-			root.ParentElement = null;
-			root.RotationOrigin = root.From = new double[3];
-			root.RotationX = root.RotationY = root.RotationZ = 0;
-			root.To = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-			root.Children = root.Children?
-				.Where(child => child.Name?.StartsWith("ItemAnchor", StringComparison.OrdinalIgnoreCase) != true)
-				.ToArray();
-
-			var shape = new Shape {
-				Elements = [root], Textures = model.Textures, TextureSizes = model.TextureSizes,
-				TextureWidth = model.TextureWidth, TextureHeight = model.TextureHeight
-			};
-			api.Tesselator.TesselateShape("vintageknuckle-hand", shape, out var mesh, new HandTextures(textures, atlasSize, missing));
-			if (mesh.VerticesCount > 0) this.Mesh = api.Render.UploadMultiTextureMesh(mesh);
 		}
 	}
 
@@ -214,61 +134,15 @@ internal sealed class GripMarkers : IRenderer {
 		this.api = api;
 		this.left = left;
 		this.right = right;
-		this.LoadShader();
-		api.Event.ReloadShader += this.LoadShader;
 		api.Event.RegisterRenderer(this, EnumRenderStage.Before, "vintageknuckle-hands");
-		api.Event.RegisterRenderer(this, GripMarkers.Stage, "vintageknuckle-hands");
 	}
 
-	private bool LoadShader() {
-		this.shader = this.api.Shader.NewShaderProgram();
-		this.shader.AssetDomain = "vintageknuckle";
-		this.api.Shader.RegisterFileShaderProgram("vkgrip", this.shader);
-		return this.shader.Compile();
-	}
-
-	public void OnRenderFrame(float dt, EnumRenderStage stage) {
-		if (stage == EnumRenderStage.Before) {
-			this.frameTime += dt;
-			return;
-		}
-		if (this.shader.LoadError || this.api.World.Player?.Entity is not { } player) return;
-
-		this.ReadLocal(player);
-		if (!this.local.Visible) return;
-		if (player.Properties.Client.Renderer is not EntityPlayerShapeRenderer renderer ||
-			GripMarkers.PlayerRenderMode(renderer) != RenderMode.FirstPerson || player.AnimManager?.Animator is not { } animator) return;
-		var mesh = GripMarkers.FirstPersonMesh(renderer) ?? GripMarkers.ThirdPersonMesh(renderer);
-		if (mesh == null) return;
-
-		var render = this.api.Render;
-		var camera = render.PerspectiveViewMat;
-		for (int i = 0; i < 16; i++) this.viewRotation[i] = (float)camera[i];
-		this.viewRotation[12] = this.viewRotation[13] = this.viewRotation[14] = 0;
-		Mat4f.Mul(this.relativeClip, render.CurrentProjectionMatrix, this.viewRotation);
-
-		var previous = render.CurrentActiveShader;
-		previous?.Stop();
-		this.shader.Use();
-		try {
-			this.shader.UniformMatrix("relativeClip", this.relativeClip);
-			this.shader.Uniform("ambient", render.AmbientColor);
-
-			var spread = this.local.Spread(player.Properties.Client.Size);
-			this.Draw(player, animator, mesh, this.local.Left, spread.Left);
-			this.Draw(player, animator, mesh, this.local.Right, spread.Right);
-		} finally {
-			this.shader.Stop();
-			previous?.Use();
-		}
-	}
+	public void OnRenderFrame(float dt, EnumRenderStage stage) => this.frameTime += dt;
 
 	private void ReadLocal(EntityPlayer player) {
 		int dimension = player.Pos.Dimension;
 		this.local.Left.Track(this.api.World, this.left.Hold, dimension, this.frameTime);
 		this.local.Right.Track(this.api.World, this.right.Hold, dimension, this.frameTime);
-		this.local.Left.Strain = this.left.Strain;
-		this.local.Right.Strain = this.right.Strain;
 	}
 
 	private static bool HandsOverlap(Ledge? left, Ledge? right, float size) {
@@ -279,7 +153,7 @@ internal sealed class GripMarkers : IRenderer {
 		return separation < 0.16 * size;
 	}
 
-	private readonly record struct Palm(double X, double Y, double Z, Vector3 Across, Vector3 Up, Vector3 Outward, float FromFingertips);
+	private readonly record struct Palm(double X, double Y, double Z, Vector3 Up, Vector3 Outward, float FromFingertips);
 
 	private Hands? HandsFor(EntityPlayer player, EntityPlayer viewer) {
 		if (player == viewer) {
@@ -345,15 +219,8 @@ internal sealed class GripMarkers : IRenderer {
 				continue;
 			}
 
-			if (arm.HandPose is { } native) {
-				var projection = GripMarkers.AsMatrix(render.CurrentProjectionMatrix);
-				var restClip = GripMarkers.AsMatrix(native.AnimModelMatrix) * modelMatrix * projection;
-				MemoryMarshal.Cast<float, Matrix4x4>(hand.RestClip.AsSpan())[0] = restClip;
-			}
-
-			bool planted = hand.Draws(arm.Hand) && !this.shader.LoadError;
 			var wrist = this.FirstPersonWrist(player, arm, palm, toModel);
-			arm.PoseFirstPerson(original, this.posed, wrist, this.frameTime, planted, eyeLevel);
+			arm.PoseFirstPerson(original, this.posed, wrist, this.frameTime, eyeLevel);
 		}
 		return this.posed;
 	}
@@ -372,44 +239,8 @@ internal sealed class GripMarkers : IRenderer {
 		return Vector3.Transform(wrist, toModel);
 	}
 
-	private void Draw(EntityPlayer player, IAnimator animator, MultiTextureMeshRef mesh, Hand hand, float shared) {
-		if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) return;
-
-		var arm = hand.Rig(player, animator);
-		hand.Update(this.api, player, animator, mesh, arm.Hand);
-		if (hand.Mesh == null) return;
-
-		float size = player.Properties.Client.Size;
-		var palm = hand.Place(player, arm, lip, shared, this.frameTime);
-		this.world.Set(palm.X, palm.Y + (player.Pos.InternalY - player.Pos.Y), palm.Z, 1);
-		var render = this.api.Render;
-		Mat4d.MulWithVec4(render.PerspectiveViewMat, this.world, this.view);
-		Mat4d.MulWithVec4(render.PerspectiveProjectionMat, this.view, this.clip);
-
-		this.shader.Uniform("anchor", (float)this.clip.X, (float)this.clip.Y, (float)this.clip.Z, (float)this.clip.W);
-		if (hand.Return > 0) this.shader.UniformMatrix("restClip", hand.RestClip);
-		this.shader.Uniform("handReturn", hand.Return);
-		this.shader.Uniform("handSize", arm.Width, arm.Length, arm.Depth);
-		this.shader.Uniform("fromFingertips", palm.FromFingertips);
-		this.shader.Uniform("palmRoll", hand.PalmRoll);
-		this.shader.Uniform("outward", palm.Outward.X, palm.Outward.Y, palm.Outward.Z);
-		this.shader.Uniform("across", palm.Across.X, palm.Across.Y, palm.Across.Z);
-		this.shader.Uniform("up", palm.Up.X, palm.Up.Y, palm.Up.Z);
-		this.shader.Uniform("modelSize", size);
-		this.shader.Uniform("strain", hand.Strain);
-		this.lightPos.dimension = lip.Dimension;
-		this.lightPos.Set((int)Math.Floor(this.world.X), (int)Math.Floor(lip.Top), (int)Math.Floor(this.world.Z));
-		this.shader.Uniform("light", this.api.World.BlockAccessor.GetLightRGBs(this.lightPos));
-
-		render.RenderMultiTextureMesh(hand.Mesh, "entityTex");
-	}
-
 	public void Dispose() {
-		this.api.Event.ReloadShader -= this.LoadShader;
 		this.api.Event.UnregisterRenderer(this, EnumRenderStage.Before);
-		this.api.Event.UnregisterRenderer(this, GripMarkers.Stage);
-		this.local.Dispose();
 		this.others.Clear();
-		this.shader.Dispose();
 	}
 }

@@ -71,15 +71,11 @@ internal sealed class HangingArm {
 		HangingArm.Move(hand, null, this.EaseBack(toHand * placement), original, posed);
 	}
 
-	public void PoseFirstPerson(float[] original, float[] posed, Vector3 target, double frame, bool plantedPalm, Plane? eyeLevel) {
+	public void PoseFirstPerson(float[] original, float[] posed, Vector3 target, double frame, Plane? eyeLevel) {
 		if (this.lower is not { } lower) return;
 		var size = HangingArm.Pixels(lower.ForElement.To) - HangingArm.Pixels(lower.ForElement.From);
 		var wrist = this.palm != null ? HangingArm.Pivot(this.palm) : HangingArm.Point(lower, new Vector3(size.X / 2, 0, size.Z / 2));
-		if (this.Bend(original, posed, wrist, target, frame, false, eyeLevel) == null) return;
-
-		if (plantedPalm && this.palm is { } palm && palm.ForElement.JointId != lower.ForElement.JointId) {
-			HangingArm.Move(palm, null, Matrix4x4.CreateScale(0), original, posed);
-		}
+		this.Bend(original, posed, wrist, target, frame, false, eyeLevel);
 	}
 
 	private Vector3? Bend(float[] original, float[] posed, Vector3 wrist, Vector3 target, double frame, bool shadow, Plane? eyeLevel,
