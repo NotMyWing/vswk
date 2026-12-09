@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Vintagestory.API.Client;
@@ -39,10 +40,13 @@ internal sealed class PlayerAnimations : IRenderer {
 	}
 
 	internal static void Patch(Harmony harmony) {
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
+		var renderer = typeof(EntityShapeRenderer);
+		MethodInfo itemMatrix = renderer.GetMethod("LoadHeldItemModelMatrix", AccessTools.allDeclared)
+			?? AccessTools.DeclaredMethod(renderer, "RenderItem");
+
+		harmony.Patch(AccessTools.DeclaredMethod(renderer, nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
 			transpiler: new(PlayerAnimations.PoseJoints));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderItem"),
-			transpiler: new(PlayerAnimations.PoseItem));
+		harmony.Patch(itemMatrix, transpiler: new(PlayerAnimations.PoseItem));
 		AirborneGait.Patch(harmony);
 	}
 
@@ -60,7 +64,7 @@ internal sealed class PlayerAnimations : IRenderer {
 	}
 
 	private static float[] Apply(IAnimator animator, EntityShapeRenderer renderer, bool shadow) {
-		var joints = animator.Matrices;
+		float[] joints = animator.Matrices;
 		if (renderer is not EntityPlayerShapeRenderer model || VintageKnuckleSystem.Animations is not { } animations) return joints;
 
 		var player = PlayerAnimations.PlayerOf(model);
@@ -73,29 +77,33 @@ internal sealed class PlayerAnimations : IRenderer {
 		var multiply = AccessTools.DeclaredMethod(typeof(Matrixf), nameof(Matrixf.Mul), [typeof(float[])]);
 		var match = new CodeMatcher(code).MatchStartForward(CodeMatch.LoadsField(attachment), CodeMatch.Calls(multiply));
 		if (match.IsValid) {
-			match.SetAndAdvance(OpCodes.Ldarg_0, null).SetAndAdvance(OpCodes.Ldarg_2, null)
-				.Insert(CodeInstruction.Call(typeof(PlayerAnimations), nameof(PlayerAnimations.ApplyAttachment)));
+			match.SetAndAdvance(OpCodes.Ldarg_0, null)
+				.Set(OpCodes.Call, AccessTools.DeclaredMethod(typeof(PlayerAnimations), nameof(PlayerAnimations.ApplyAttachment)));
 		}
 		return match.InstructionEnumeration();
 	}
 
-	private static Matrixf ApplyAttachment(Matrixf model, AttachmentPointAndPose attachment, EntityShapeRenderer renderer, bool shadow) {
+	private static Matrixf ApplyAttachment(Matrixf model, AttachmentPointAndPose attachment, EntityShapeRenderer renderer) {
 		if (renderer is not EntityPlayerShapeRenderer playerModel || VintageKnuckleSystem.Animations is not { } animations)
 			return model.Mul(attachment.AnimModelMatrix);
 
 		var player = PlayerAnimations.PlayerOf(playerModel);
-		var pose = PoseMath.Matrix(attachment.AnimModelMatrix);
+		bool shadow = animations.api.Render.CurrentRenderStage is EnumRenderStage.ShadowNear or EnumRenderStage.ShadowFar;
+
+		Matrix4x4 pose = PoseMath.Matrix(attachment.AnimModelMatrix);
 		foreach (var layer in animations.layers) {
-			var correction = layer.Attachment(player, playerModel, attachment, shadow);
+			Matrix4x4 correction = layer.Attachment(player, playerModel, attachment, shadow);
 			if (!correction.IsIdentity) pose *= correction;
 		}
-		ref var matrix = ref PoseMath.Matrix(model.Values);
+
+		ref Matrix4x4 matrix = ref PoseMath.Matrix(model.Values);
 		matrix = pose * matrix;
 		return model;
 	}
 
 	internal static float GaitWeight(EntityPlayer player) {
 		if (VintageKnuckleSystem.Animations is not { } animations || animations.api.World.Player?.Entity is not { } viewer) return 1;
+
 		float weight = 1;
 		foreach (var layer in animations.layers) weight *= layer.GaitWeight(player, viewer);
 		return weight;

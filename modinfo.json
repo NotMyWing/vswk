@@ -3,10 +3,10 @@
 	"modid": "vintageknuckle",
 	"name": "Vintage Knuckle",
 	"authors": ["NotMyWing"],
-	"description": "Catch a ledge, hang by either hand, and pull yourself up. Inspired by White Knuckle.",
+	"description": "Catch a ledge, hang by either hand, and pull yourself up. Inspired by White Knuckle.\n\nWorks with Vintage Story 1.22.7 and 1.23.0-pre.1 through 1.23.0-pre.3.",
 	"version": "0.3.0",
 	"side": "Universal",
 	"requiredOnServer": true,
 	"requiredOnClient": true,
-	"dependencies": { "game": "1.22.7" }
+	"dependencies": { "game": "*" }
 }

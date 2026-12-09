@@ -5,10 +5,37 @@ using Vintagestory.API.Common;
 namespace VintageKnuckle;
 
 internal sealed class HangingArm {
-	private readonly ElementPose? upper, lower, palm, otherShoulder;
-	private readonly Vector3 outward;
+	private readonly record struct ArmPose(Vector3 Shoulder, Vector3 Elbow, Vector3 Tip) {
+		public readonly float UpperLength = Vector3.Distance(Shoulder, Elbow);
+		public readonly float LowerLength = Vector3.Distance(Elbow, Tip);
+
+		public Vector3 UpperDirection => (this.Elbow - this.Shoulder) / this.UpperLength;
+		public Vector3 ForearmDirection => (this.Tip - this.Elbow) / this.LowerLength;
+
+		public static ArmPose Measure(ElementPose upper, ElementPose lower, Vector3 tip) =>
+			new(PoseMath.Pivot(upper), PoseMath.Pivot(lower), tip);
+
+		public bool CanBend(float targetDistanceSquared = 0) =>
+			this.UpperLength > 0.001f && this.LowerLength > 0.001f &&
+			float.IsFinite(this.UpperLength + this.LowerLength + targetDistanceSquared);
+
+		public Vector3 ReachDirection(Vector3 reach, float distance) =>
+			distance > 0.0001f ? reach / distance : this.ForearmDirection;
+
+		public Quaternion ShoulderTurn(Vector3 aim) =>
+			PoseMath.Turn(this.UpperDirection, Vector3.Normalize(aim));
+
+		public Quaternion ElbowTurn(Vector3 aim, Quaternion shoulderTurn) {
+			var localAim = Vector3.Transform(Vector3.Normalize(aim), Quaternion.Conjugate(shoulderTurn));
+			return PoseMath.Turn(this.ForearmDirection, localAim);
+		}
+	}
+
+	private readonly ElementPose? upper, lower, palm, otherShoulder, shoulderParent;
+	private readonly RunningAnimation? idle, walk;
+	private readonly Vector3 outward, socket, shoulderSpan;
 	private readonly bool canReady, separatePalm;
-	private readonly HashSet<int> upperJoints = [], lowerJoints = [], palmJoints = [];
+	private readonly int[] upperJoints, lowerJoints, palmJoints;
 	private GripOrientation bend, shadowBend;
 
 	private ElementPose? HandPose => this.palm ?? this.lower;
@@ -18,211 +45,264 @@ internal sealed class HangingArm {
 	public HangingArm(EntityPlayer player, IAnimator animator, bool left) {
 		var side = left ? "L" : "R";
 		this.lower = HangingArm.Bone(player, animator, side, "lowerArm", "LowerArm");
-		var upper = HangingArm.Bone(player, animator, side, "upperArm", "UpperArm");
-		var palm = HangingArm.Bone(player, animator, side, "hand", "Hand");
-		if (palm?.ForElement is { StepParentName: not null } glove && glove.JointId == glove.ParentElement?.JointId) palm = null;
-		if (upper?.ForElement is { JointId: > 0 } shoulder && this.lower?.ForElement is { JointId: > 0 } elbow &&
-			shoulder.JointId != shoulder.ParentElement?.JointId && elbow.JointId != shoulder.JointId && PoseMath.Below(this.lower, upper)) {
+		ElementPose? upper = HangingArm.Bone(player, animator, side, "upperArm", "UpperArm");
+		ElementPose? palm = HangingArm.Bone(player, animator, side, "hand", "Hand");
+		this.otherShoulder = HangingArm.Bone(player, animator, left ? "R" : "L", "upperArm", "UpperArm");
+
+		if (upper?.ForElement is { JointId: > 0 } shoulder      &&
+			this.lower?.ForElement is { JointId: > 0 } elbow    &&
+			shoulder.JointId != shoulder.ParentElement?.JointId &&
+			elbow.JointId != shoulder.JointId                   &&
+			PoseMath.Below(this.lower, upper)) {
 			this.upper = upper;
 		}
-		if (this.lower == null || PoseMath.Below(palm, this.lower)) this.palm = palm;
-		HangingArm.Collect(this.upper, this.upperJoints, this.lower);
-		HangingArm.Collect(this.lower, this.lowerJoints);
-		HangingArm.Collect(this.palm, this.palmJoints);
-		this.canReady = this.upper != null && !this.lowerJoints.Contains(this.upper.ForElement.JointId);
-		var other = left ? "R" : "L";
-		this.otherShoulder = HangingArm.Bone(player, animator, other, "upperArm", "UpperArm");
+
+		// a glove on the same joint is just drip
+		if (palm?.ForElement is { StepParentName: not null } glove && glove.JointId == glove.ParentElement?.JointId) palm = null;
+		if (this.lower is null || PoseMath.Below(palm, this.lower)) this.palm = palm;
+
+		this.separatePalm = this.palm?.ForElement is { JointId: > 0 } hand && hand.JointId != this.lower?.ForElement.JointId;
+
+		var joints = new HashSet<int>();
+		this.upperJoints = HangingArm.JointsBelow(this.upper, joints, this.lower);
+		this.lowerJoints = HangingArm.JointsBelow(this.lower, joints);
+		this.palmJoints = this.separatePalm ? HangingArm.JointsBelow(this.palm, joints) : [];
+		this.canReady = this.upper is { } arm && !this.lowerJoints.AsSpan().Contains(arm.ForElement.JointId);
+
 		this.outward = left ? Vector3.UnitZ : -Vector3.UnitZ;
-		if (this.HandPose?.ForElement is not { } hand) return;
-		this.separatePalm = this.palm != null && hand.JointId > 0 && hand.JointId != this.lower?.ForElement.JointId;
-		var size = PoseMath.Pixels(hand.To) - PoseMath.Pixels(hand.From);
+		if (GameCompat.RecenterReadyArms                                                           &&
+			this.upper?.ForElement is { ParentElement: { } parent, RotationOrigin: not null } bone &&
+			this.otherShoulder?.ForElement is { RotationOrigin: not null } opposite                &&
+			opposite.ParentElement == parent) {
+			(this.idle, this.walk) = GameCompat.ReadyAnimations(animator,
+				(left ? bone : opposite).Name, (left ? opposite : bone).Name);
+			this.shoulderParent = animator.GetPosebyName(parent.Name);
+			this.socket = HangingArm.ReadyShoulder(bone, this.outward.Z);
+			this.shoulderSpan = this.socket - HangingArm.ReadyShoulder(opposite, -this.outward.Z);
+		}
+
+		if (this.HandPose?.ForElement is not { } handShape) return;
+
+		var size = HangingArm.Size(handShape);
 		this.Width = size.X;
 		this.Depth = size.Z;
-		this.Length = this.palm != null ? size.Y : Math.Min(size.Y, Math.Max(size.X, size.Z) * 1.25f);
+		this.Length = this.palm is not null ? size.Y : Math.Min(size.Y, Math.Max(size.X, size.Z) * 1.25f);
 	}
 
-	private static ElementPose? Bone(EntityPlayer player, IAnimator animator, string side, string part, string name) =>
-		animator.GetPosebyName(player.GetBoneName(part + side + "BoneName", name + side));
+	public void ResetBend() => this.bend = this.shadowBend = default;
 
-	public void PoseReady(float[] original, float[] posed, float weight, bool firstPerson, float breath, float hang, Vector3 lag, float stride) {
-		if (!(weight > 0) || !this.canReady || this.upper is not { } upper || this.lower is not { } lower) return;
+	public void PoseReady(float[] original, float[] posed, float weight, bool firstPerson,
+		float breath, float hang, Vector3 lag, float stride) {
+		if (weight is not > 0 || !this.canReady || this.upper is not { } upper || this.lower is not { } lower) return;
 
-		var shoulder = PoseMath.Pivot(upper);
-		var elbow = PoseMath.Pivot(lower);
-		var wrist = HangingArm.Wrist(lower, this.separatePalm ? this.palm : null);
-		var upperDirection = elbow - shoulder;
-		var lowerDirection = wrist - elbow;
-		float upperLength = upperDirection.Length();
-		float lowerLength = lowerDirection.Length();
-		if (!(upperLength > 0.001f && lowerLength > 0.001f) || !float.IsFinite(upperLength + lowerLength)) return;
+		Vector3 wrist = HangingArm.Wrist(lower, this.separatePalm ? this.palm : null);
+		ArmPose arm = ArmPose.Measure(upper, lower, wrist);
+		if (!arm.CanBend()) return;
 
-		var outward = this.Outward(shoulder, true);
+		float recenter = firstPerson && this.shoulderParent is not null
+			? Math.Min(1, (this.idle?.EasingFactor ?? 0) + (this.walk?.EasingFactor ?? 0)) : 0;
+		Vector3 outward = this.Outward(arm.Shoulder, true, recenter);
 		var up = Vector3.UnitY;
-		var forward = Vector3.Cross(outward, up) * this.outward.Z;
-		var aimUpper = firstPerson ? forward * 0.52f + outward * 0.27f - up * 0.78f
+		float side = this.outward.Z;
+		var forward = Vector3.Cross(outward, up) * side;
+
+		Vector3 aimUpper = firstPerson ? forward * 0.52f + outward * 0.27f - up * 0.78f
 			: forward * 0.38f + outward * 0.30f - up * 0.88f;
-		var aimLower = firstPerson ? forward * 0.88f - outward * 0.06f + up * 0.41f
+		Vector3 aimLower = firstPerson ? forward * 0.88f - outward * 0.06f + up * 0.41f
 			: forward * 0.89f - outward * 0.12f + up * 0.30f;
 
-		float side = this.outward.Z;
 		float spread = -side * lag.X;
 		var trail = forward * Math.Max(-0.6f, lag.Z) + up * lag.Y + outward * spread;
 		float drive = -side * stride * (0.75f - lag.Y);
+
 		aimUpper += up * (breath * 0.05f) + forward * (side * 0.08f + drive) + trail * 0.12f;
 		aimLower += up * (breath * 0.08f - side * 0.05f + drive * 0.65f);
 		aimUpper += hang * (outward * (0.25f + Math.Max(-0.45f, spread)) + forward * (lag.Z - 0.18f));
 		aimLower += hang * (trail + up * (0.55f - spread * 0.70f) - outward * 0.25f);
 
-		var shoulderTurn = Quaternion.Slerp(Quaternion.Identity,
-			PoseMath.Turn(upperDirection / upperLength, Vector3.Normalize(aimUpper)), weight * 0.82f);
-		var localForearm = Vector3.Transform(Vector3.Normalize(aimLower), Quaternion.Conjugate(shoulderTurn));
-		var elbowTurn = Quaternion.Slerp(Quaternion.Identity, PoseMath.Turn(lowerDirection / lowerLength, localForearm), weight * 0.88f);
-		var upperMove = PoseMath.Around(shoulder, shoulderTurn);
-		var lowerMove = PoseMath.Around(elbow, elbowTurn) * upperMove;
-		HangingArm.Move(this.upperJoints, upperMove, original, posed);
-		HangingArm.Move(this.lowerJoints, lowerMove, original, posed);
+		Quaternion shoulderTurn = Quaternion.Slerp(Quaternion.Identity, arm.ShoulderTurn(aimUpper), weight * 0.82f);
+		Quaternion elbowTurn = Quaternion.Slerp(Quaternion.Identity, arm.ElbowTurn(aimLower, shoulderTurn), weight * 0.88f);
+		Matrix4x4 upperMove = PoseMath.Around(arm.Shoulder, shoulderTurn);
+		if (recenter > 0) {
+			var shoulderOffset = PoseMath.Point(this.shoulderParent!, this.socket) - arm.Shoulder;
+			upperMove.Translation += shoulderOffset * (weight * recenter);
+		}
+
+		Matrix4x4 lowerMove = PoseMath.Around(arm.Elbow, elbowTurn) * upperMove;
+		this.MoveArm(original, posed, upperMove, lowerMove);
 	}
 
 	public void PoseOnModel(float[] original, float[] posed, Vector3 pad, Matrix4x4 placement, double frame, bool shadow,
 		Matrix4x4 chest) {
-		if (this.HandPose is not { } hand) return;
-		if (!chest.IsIdentity) {
+		if (this.HandPose is not { } hand || this.upper is not { } upper || this.lower is not { } lower) return;
+
+		bool chestMoved = !chest.IsIdentity;
+		if (chestMoved) {
 			if (!Matrix4x4.Invert(chest, out var toChest)) return;
 			placement *= toChest;
 		}
 
-		var padPoint = PoseMath.Point(hand, pad);
-		var target = Vector3.Transform(pad, placement);
-		var forearm = this.Bend(original, posed, padPoint, target, frame, shadow, null, chest);
-		if (!this.separatePalm || forearm is not { } turn || !Matrix4x4.Invert(PoseMath.Matrix(hand.AnimModelMatrix), out var toHand) ||
-			!Matrix4x4.Decompose(toHand * placement, out _, out var wanted, out _)) return;
+		Vector3 padPoint = PoseMath.Point(hand, pad);
+		ArmPose arm = ArmPose.Measure(upper, lower, padPoint);
+		Vector3 reach = Vector3.Transform(pad, placement) - arm.Shoulder;
+		if (!arm.CanBend(reach.LengthSquared())) return;
 
-		var twist = Quaternion.Conjugate(Quaternion.CreateFromRotationMatrix(turn)) * wanted;
-		var wrist = PoseMath.Pivot(hand);
-		var axis = padPoint - wrist;
-		float length = axis.LengthSquared();
-		if (length > 0.00000001f) {
-			twist = new Quaternion(axis * (Vector3.Dot(axis, new Vector3(twist.X, twist.Y, twist.Z)) / length), twist.W);
-			if (twist.LengthSquared() < 0.00000001f) return;
-			twist = Quaternion.Normalize(twist);
+		Vector3 outward = this.Outward(arm.Shoulder, horizontal: true);
+		var forward = Vector3.Cross(outward, Vector3.UnitY) * this.outward.Z;
+		reach += forward * Math.Max(0, -arm.UpperLength * 0.5f - Vector3.Dot(reach, forward));
+		float distance = reach.Length();
+		Vector3 direction = arm.ReachDirection(reach, distance);
+
+		float folded = MathF.Sqrt(arm.UpperLength * arm.UpperLength + arm.LowerLength * arm.LowerLength
+			- 1.5f * arm.UpperLength * arm.LowerLength);
+		distance = Math.Clamp(distance, folded, arm.UpperLength + arm.LowerLength);
+		Vector3 target = arm.Shoulder + direction * distance;
+
+		Vector3 posedElbow = this.FindElbow(arm, arm.Shoulder, direction, distance, outward, frame, shadow, out _);
+		Quaternion shoulderTurn = arm.ShoulderTurn(posedElbow - arm.Shoulder);
+		Quaternion elbowTurn = arm.ElbowTurn(target - posedElbow, shoulderTurn);
+		Matrix4x4 upperMove = PoseMath.Around(arm.Shoulder, Quaternion.Slerp(shoulderTurn, Quaternion.Identity, this.Return));
+		Matrix4x4 forearm = PoseMath.Around(arm.Elbow, Quaternion.Slerp(elbowTurn, Quaternion.Identity, this.Return)) * upperMove;
+
+		Matrix4x4 lowerMove = forearm;
+		if (chestMoved) {
+			upperMove *= chest;
+			lowerMove *= chest;
 		}
-		float angle = 2 * MathF.Acos(Math.Min(1, Math.Abs(twist.W)));
-		twist = Quaternion.Slerp(Quaternion.Identity, twist, (1 - this.Return) / Math.Max(1, angle));
-		HangingArm.Move(this.palmJoints, PoseMath.Around(wrist, twist) * turn * chest, original, posed);
+		this.MoveArm(original, posed, upperMove, lowerMove);
+
+		if (this.separatePalm && this.PalmTwist(hand, padPoint, placement, forearm) is { } palmMove) {
+			HangingArm.MoveJoints(this.palmJoints, palmMove * lowerMove, original, posed);
+		}
 	}
 
 	public void PoseFirstPerson(float[] original, float[] posed, Vector3 target, double frame, Plane? eyeLevel) {
-		if (this.lower is not { } lower) return;
-		var wrist = HangingArm.Wrist(lower, this.palm);
-		this.Bend(original, posed, wrist, target, frame, false, eyeLevel);
-	}
+		if (this.upper is not { } upper || this.lower is not { } lower) return;
 
-	private Matrix4x4? Bend(float[] original, float[] posed, Vector3 wrist, Vector3 target, double frame, bool shadow, Plane? eyeLevel,
-		Matrix4x4? chest = null) {
-		if (this.upper is not { } upper || this.lower is not { } lower) return null;
-		var shoulder = PoseMath.Pivot(upper);
-		var elbow = PoseMath.Pivot(lower);
-		var upperLength = Vector3.Distance(shoulder, elbow);
-		var lowerLength = Vector3.Distance(elbow, wrist);
-		if (!(upperLength > 0.001f && lowerLength > 0.001f) ||
-			!float.IsFinite(upperLength + lowerLength + Vector3.DistanceSquared(shoulder, target))) return null;
+		Vector3 wrist = HangingArm.Wrist(lower, this.palm);
+		ArmPose arm = ArmPose.Measure(upper, lower, wrist);
+		if (!arm.CanBend(Vector3.DistanceSquared(arm.Shoulder, target))) return;
 
-		var outward = this.Outward(shoulder, chest.HasValue);
-		var pole = outward - Vector3.UnitY;
-		if (pole.LengthSquared() < 0.0001f) pole = this.outward;
-
-		var root = shoulder;
+		Vector3 root = arm.Shoulder;
 		if (eyeLevel is { } eyes) {
-			float belowEyes = upperLength * 0.85f;
-			float drop = Math.Max(0, Plane.DotCoordinate(eyes, shoulder) + belowEyes);
+			float drop = Math.Max(0, Plane.DotCoordinate(eyes, root) + arm.UpperLength * 0.85f);
 			root -= eyes.Normal * drop;
 		}
 
 		var reach = target - root;
-		if (chest.HasValue) {
-			var forward = Vector3.Cross(outward, Vector3.UnitY) * this.outward.Z;
-			reach += forward * Math.Max(0, -upperLength * 0.5f - Vector3.Dot(reach, forward));
-		}
 		float distance = reach.Length();
-		var direction = distance > 0.0001f ? reach / distance : Vector3.Normalize(wrist - elbow);
-		if (chest.HasValue) {
-			float folded = MathF.Sqrt(upperLength * upperLength + lowerLength * lowerLength - 1.5f * upperLength * lowerLength);
-			distance = Math.Clamp(distance, folded, upperLength + lowerLength);
-			target = root + direction * distance;
+		Vector3 direction = arm.ReachDirection(reach, distance);
+		Vector3 outward = this.Outward(arm.Shoulder, horizontal: false);
+		Vector3 posedElbow = this.FindElbow(arm, root, direction, distance, outward, frame, shadow: false, out var side);
+
+		var hinge = Vector3.Cross(direction, side);
+		Matrix4x4 upperMove = HangingArm.Aim(upper, arm.Shoulder, arm.UpperDirection, arm.UpperLength,
+			root, posedElbow, hinge);
+		Matrix4x4 lowerMove = HangingArm.Aim(lower, arm.Elbow, arm.ForearmDirection, arm.LowerLength,
+			posedElbow, target, hinge);
+		if (this.Return > 0) {
+			upperMove = Matrix4x4.Lerp(upperMove, Matrix4x4.Identity, this.Return);
+			lowerMove = Matrix4x4.Lerp(lowerMove, Matrix4x4.Identity, this.Return);
 		}
+		this.MoveArm(original, posed, upperMove, lowerMove);
+	}
+
+	private Matrix4x4? PalmTwist(ElementPose hand, Vector3 padPoint, Matrix4x4 placement, Matrix4x4 forearm) {
+		if (!Matrix4x4.Invert(PoseMath.Matrix(hand.AnimModelMatrix), out var toHand) ||
+			!Matrix4x4.Decompose(toHand * placement, out _, out var wanted, out _)) return null;
+
+		Quaternion twist = Quaternion.Conjugate(Quaternion.CreateFromRotationMatrix(forearm)) * wanted;
+		var wrist = PoseMath.Pivot(hand);
+		var axis = padPoint - wrist;
+		float lengthSquared = axis.LengthSquared();
+		if (lengthSquared > 0.00000001f) {
+			float along = Vector3.Dot(axis, new Vector3(twist.X, twist.Y, twist.Z)) / lengthSquared;
+			twist = new Quaternion(axis * along, twist.W);
+			if (twist.LengthSquared() < 0.00000001f) return null;
+			twist = Quaternion.Normalize(twist);
+		}
+
+		float angleRad = 2 * MathF.Acos(Math.Min(1, Math.Abs(twist.W)));
+		twist = Quaternion.Slerp(Quaternion.Identity, twist, (1 - this.Return) / Math.Max(1, angleRad));
+		return PoseMath.Around(wrist, twist);
+	}
+
+	private Vector3 FindElbow(in ArmPose arm, Vector3 root, Vector3 direction, float distance, Vector3 outward,
+		double frame, bool shadow, out Vector3 side) {
+		var pole = outward - Vector3.UnitY;
+		if (pole.LengthSquared() < 0.0001f) pole = this.outward;
 
 		ref var swivel = ref (shadow ? ref this.shadowBend : ref this.bend);
-		var side = swivel.Follow(frame, direction, Vector3.Normalize(pole), elbow - shoulder);
-		var bend = PoseMath.BendPoint(root, direction, distance, upperLength, lowerLength, side);
-
-		Matrix4x4 upperTurn, lowerTurn;
-		if (chest.HasValue) {
-			var shoulderTurn = PoseMath.Turn(Vector3.Normalize(elbow - shoulder), Vector3.Normalize(bend - root));
-			var forearmDirection = Vector3.Transform(Vector3.Normalize(target - bend), Quaternion.Conjugate(shoulderTurn));
-			var elbowTurn = PoseMath.Turn(Vector3.Normalize(wrist - elbow), forearmDirection);
-			upperTurn = PoseMath.Around(shoulder, Quaternion.Slerp(shoulderTurn, Quaternion.Identity, this.Return));
-			lowerTurn = PoseMath.Around(elbow, Quaternion.Slerp(elbowTurn, Quaternion.Identity, this.Return)) * upperTurn;
-		} else {
-			var hinge = Vector3.Cross(direction, side);
-			upperTurn = HangingArm.Aim(upper, shoulder, elbow, root, bend, hinge);
-			lowerTurn = HangingArm.Aim(lower, elbow, wrist, bend, target, hinge);
-			if (this.Return > 0) {
-				upperTurn = Matrix4x4.Lerp(upperTurn, Matrix4x4.Identity, this.Return);
-				lowerTurn = Matrix4x4.Lerp(lowerTurn, Matrix4x4.Identity, this.Return);
-			}
-		}
-		var forearm = lowerTurn;
-		if (chest is { IsIdentity: false } body) {
-			upperTurn *= body;
-			lowerTurn *= body;
-		}
-		HangingArm.Move(this.upperJoints, upperTurn, original, posed);
-		HangingArm.Move(this.lowerJoints, lowerTurn, original, posed);
-
-		return forearm;
+		side = swivel.Follow(frame, direction, Vector3.Normalize(pole), arm.Elbow - arm.Shoulder);
+		return PoseMath.BendPoint(root, direction, distance, arm.UpperLength, arm.LowerLength, side);
 	}
 
-	private Vector3 Outward(Vector3 shoulder, bool horizontal) {
+	private Vector3 Outward(Vector3 shoulder, bool horizontal, float recenter = 0) {
 		if (this.otherShoulder is not { } other) return this.outward;
+
 		var span = shoulder - PoseMath.Pivot(other);
+		if (recenter > 0) {
+			var restSpan = Vector3.TransformNormal(this.shoulderSpan, PoseMath.Matrix(this.shoulderParent!.AnimModelMatrix));
+			span = Vector3.Lerp(span, restSpan, recenter);
+		}
 		if (horizontal) span.Y = 0;
-		float width = span.LengthSquared();
-		return width > 0.0001f && float.IsFinite(width) ? span / MathF.Sqrt(width) : this.outward;
+
+		float widthSquared = span.LengthSquared();
+		return widthSquared > 0.0001f && float.IsFinite(widthSquared) ? span / MathF.Sqrt(widthSquared) : this.outward;
 	}
 
-	private static Matrix4x4 Aim(ElementPose bone, Vector3 from, Vector3 to, Vector3 start, Vector3 end, Vector3 hinge) {
-		var before = to - from;
+	private static Matrix4x4 Aim(ElementPose bone, Vector3 pivot, Vector3 forward, float boneLength,
+		Vector3 start, Vector3 end, Vector3 hinge) {
 		var after = end - start;
-		var length = after.Length();
+		float length = after.Length();
 		if (length < 0.0001f) return Matrix4x4.CreateScale(0) * Matrix4x4.CreateTranslation(start);
 
-		var forward = Vector3.Normalize(before);
-		var model = PoseMath.Matrix(bone.AnimModelMatrix);
+		ref readonly Matrix4x4 model = ref PoseMath.Matrix(bone.AnimModelMatrix);
 		var axis = Vector3.TransformNormal(Vector3.UnitZ, model);
 		if (Vector3.Cross(forward, axis).LengthSquared() < 0.0001f) axis = Vector3.TransformNormal(Vector3.UnitX, model);
 
-		Matrix4x4.Invert(Matrix4x4.CreateWorld(from, forward, axis), out var fromBone);
-		var stretch = Matrix4x4.CreateScale(1, 1, length / before.Length());
+		// orthonormal bone axes invert by transposition
+		var fromBone = Matrix4x4.Transpose(Matrix4x4.CreateWorld(Vector3.Zero, forward, axis));
+		fromBone.Translation = Vector3.TransformNormal(-pivot, fromBone);
+		var stretch = Matrix4x4.CreateScale(1, 1, length / boneLength);
 		return fromBone * stretch * Matrix4x4.CreateWorld(start, after / length, hinge);
 	}
 
-	private static Vector3 Wrist(ElementPose lower, ElementPose? palm) {
-		if (palm != null) return PoseMath.Pivot(palm);
+	private static ElementPose? Bone(EntityPlayer player, IAnimator animator, string side, string part, string name) =>
+		animator.GetPosebyName(player.GetBoneName(part + side + "BoneName", name + side));
 
-		var size = PoseMath.Pixels(lower.ForElement.To) - PoseMath.Pixels(lower.ForElement.From);
+	private static Vector3 ReadyShoulder(ShapeElement bone, float side) => Vector3.Transform(
+		PoseMath.LocalPivot(bone) + Vector3.UnitZ * (side * 7 / 16), PoseMath.Matrix(bone.GetLocalTransformMatrix(0)));
+
+	private static Vector3 Size(ShapeElement bone) => PoseMath.Pixels(bone.To) - PoseMath.Pixels(bone.From);
+
+	private static Vector3 Wrist(ElementPose lower, ElementPose? palm) {
+		if (palm is not null) return PoseMath.Pivot(palm);
+
+		var size = HangingArm.Size(lower.ForElement);
 		return PoseMath.Point(lower, new Vector3(size.X * 0.5f, 0, size.Z * 0.5f));
 	}
 
-	public void ResetBend() => this.bend = this.shadowBend = default;
-
-	private static void Collect(ElementPose? pose, HashSet<int> joints, ElementPose? stop = null) {
-		if (pose == null || pose == stop) return;
-		if (pose.ForElement.JointId > 0) joints.Add(pose.ForElement.JointId);
-		if (pose.ChildElementPoses == null) return;
-		foreach (var child in pose.ChildElementPoses) HangingArm.Collect(child, joints, stop);
+	private static int[] JointsBelow(ElementPose? pose, HashSet<int> joints, ElementPose? stop = null) {
+		joints.Clear();
+		HangingArm.CollectJoints(pose, joints, stop);
+		return [.. joints];
 	}
 
-	private static void Move(HashSet<int> joints, Matrix4x4 correction, float[] original, float[] posed) {
+	private static void CollectJoints(ElementPose? pose, HashSet<int> joints, ElementPose? stop) {
+		if (pose is null || pose == stop) return;
+
+		if (pose.ForElement.JointId > 0) joints.Add(pose.ForElement.JointId);
+		if (pose.ChildElementPoses is null) return;
+		foreach (var child in pose.ChildElementPoses) HangingArm.CollectJoints(child, joints, stop);
+	}
+
+	private void MoveArm(float[] original, float[] posed, Matrix4x4 upperMove, Matrix4x4 lowerMove) {
+		HangingArm.MoveJoints(this.upperJoints, upperMove, original, posed);
+		HangingArm.MoveJoints(this.lowerJoints, lowerMove, original, posed);
+	}
+
+	private static void MoveJoints(int[] joints, Matrix4x4 correction, float[] original, float[] posed) {
 		var source = MemoryMarshal.Cast<float, Matrix4x4>(original);
 		var target = MemoryMarshal.Cast<float, Matrix4x4>(posed.AsSpan());
 		foreach (int id in joints) {
