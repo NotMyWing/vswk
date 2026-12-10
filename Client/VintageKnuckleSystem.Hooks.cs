@@ -5,6 +5,7 @@ using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
 using Vintagestory.Client;
@@ -43,7 +44,7 @@ public sealed partial class VintageKnuckleSystem {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
 			postfix: new(VintageKnuckleSystem.CrankButton));
 
-		FirstPersonArms.Patch(harmony, this.api);
+		ClientCompat.Patch(harmony, this.api);
 		StowedItems.PatchClient(harmony);
 		GripSlots.Patch(harmony, new(VintageKnuckleSystem.CheckHandSlot),
 			new(VintageKnuckleSystem.CanFlipSlots), new(VintageKnuckleSystem.HandsFlipped));
@@ -282,7 +283,7 @@ public sealed partial class VintageKnuckleSystem {
 	private static bool ReadJump(EntityControls controls, bool allowAutoJump) {
 		if (!controls.Jump) return false;
 		if (VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || controls != player.Controls) return true;
-		if (mod.jumpPressed) return true;
+		if (mod.jumpPressed) return !mod.jumpedFromGrip || GlobalConstants.BaseJumpForce is > 0 and < float.PositiveInfinity;
 		if (mod.Holding) return false;
 
 		return !mod.stance || (allowAutoJump && player.OnGround && KnuckleConfig.Local.AutoJump);
@@ -318,7 +319,8 @@ public sealed partial class VintageKnuckleSystem {
 	private struct JumpState(long lastJump) {
 		public readonly long Original = lastJump;
 		public long BeforeImpulse = lastJump;
-		public (double X, double Y, double Z)? AirMotion;
+		public (double X, double Z)? AirMotion;
+		public double MotionY;
 	}
 
 	private static void BeforeJump(Entity entity, EntityPos pos, ref long ___lastJump, out JumpState __state) {
@@ -327,10 +329,11 @@ public sealed partial class VintageKnuckleSystem {
 
 		// the ground module still applies floor friction during coyote time
 		if (!player.OnGround && (mod.jumpedFromGrip || VintageKnuckleSystem.InFreeAir(player.Controls)))
-			__state.AirMotion = (pos.Motion.X, pos.Motion.Y, pos.Motion.Z);
+			__state.AirMotion = (pos.Motion.X, pos.Motion.Z);
 		if (!mod.jumpedFromGrip) return;
 
 		const int jumpCooldownMs = 500;
+		__state.MotionY = pos.Motion.Y;
 		___lastJump = Math.Min(___lastJump, entity.World.ElapsedMilliseconds - jumpCooldownMs - 1);
 		__state.BeforeImpulse = ___lastJump;
 	}
@@ -338,21 +341,24 @@ public sealed partial class VintageKnuckleSystem {
 	private static void AfterGripJump(Entity entity, EntityPos pos, ref long ___lastJump, JumpState __state) {
 		if (entity is not EntityPlayer player || VintageKnuckleSystem.active is not { } mod || player != mod.api.World.Player?.Entity) return;
 
-		bool launched = ___lastJump != __state.BeforeImpulse;
-		if (launched) mod.lastGroundMs = null;
 		if (__state.AirMotion is { } motion) {
 			pos.Motion.X = motion.X;
 			pos.Motion.Z = motion.Z;
 		}
-		if (!mod.jumpedFromGrip) return;
 
-		if (!launched) {
+		// the ground module records the jump even when its impulse is zero
+		bool jumped = ___lastJump != __state.BeforeImpulse;
+		if (mod.jumpedFromGrip && (!jumped || pos.Motion.Y is not (> 0 and < double.PositiveInfinity))) {
+			if (jumped) pos.Motion.Y = __state.MotionY;
 			___lastJump = __state.Original;
 			mod.jumpedFromGrip = false;
 			return;
 		}
 
-		double rise = __state.AirMotion?.Y ?? 0;
+		if (jumped) mod.lastGroundMs = null;
+		if (!mod.jumpedFromGrip) return;
+
+		double rise = __state.AirMotion.HasValue ? __state.MotionY : 0;
 		double launch = pos.Motion.Y * 1.3;
 		pos.Motion.Y = mod.stance ? Math.Max(rise, launch) : rise + launch;
 		mod.left.Launch();

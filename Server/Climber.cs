@@ -6,7 +6,6 @@ using Vintagestory.API.Util;
 namespace VintageKnuckle;
 
 internal sealed class Climber {
-	private const int NativeJumpWaitMs = 200;
 	public const string SaveKey = "vintageknuckle-stamina";
 
 	public readonly IServerPlayer Owner;
@@ -23,8 +22,6 @@ internal sealed class Climber {
 	public GripState? LastSent;
 	private float hungerRate;
 	private readonly BlockPos footing = new(0);
-	private readonly Action<Climber> beforeJump;
-	private readonly Queue<long> jumpKeys = new(), gripJumps = new();
 
 	public int InputGraceMs {
 		get {
@@ -57,8 +54,7 @@ internal sealed class Climber {
 		hands.Publish(this.Entity);
 	}
 
-	public Climber(IServerPlayer owner, Action<Climber> beforeJump) {
-		this.beforeJump = beforeJump;
+	public Climber(IServerPlayer owner) {
 		this.Owner = owner;
 		this.hotbar = owner.InventoryManager?.GetHotbarInventory();
 		this.Left = new Hand(GripPoint.LeftKey, this.Stamina.Left);
@@ -78,7 +74,7 @@ internal sealed class Climber {
 		public readonly Vec3d Point = new();
 		public readonly BlockPos Block = new(0);
 		public int Revision;
-		public long CollapseAt, KickAt, GrabAfter, LastSailReach;
+		public long CollapseAt, GrabAfter, LastSailReach;
 		public int Validations;
 		private long validationWindow;
 
@@ -105,7 +101,6 @@ internal sealed class Climber {
 			foreach (var released in this.Released) {
 				if (!released.Due(now, latestPosition, canValidate, released: true)) continue;
 
-				// older retries get a turn even while fresh catches are coming in
 				if (next == null || released.NextValidation < next.NextValidation ||
 					(released.NextValidation == next.NextValidation && released.Catch.Revision < next.Catch.Revision)) next = released;
 			}
@@ -114,12 +109,11 @@ internal sealed class Climber {
 
 		public void Drop(EntityPlayer player) {
 			this.Active = null;
-			this.KickAt = 0;
 			this.Set(player, null);
 		}
 
 		public int CheckStamina(EntityPlayer player, GripStamina ledger, bool left) {
-			if (this.Hold == null || this.Active is not { } grip || this.KickAt != 0) return 0;
+			if (this.Hold == null || this.Active is not { } grip) return 0;
 			if (ledger.Pending ? !ledger.Exhausted(grip, left) : balance.Holding(grip)) return 0;
 			this.Drop(player);
 			return this.Revision;
@@ -164,66 +158,6 @@ internal sealed class Climber {
 		released = hand.Revision;
 	}
 
-	public void KickOff(Hand hand) {
-		if (hand.Active is not { } grip) return;
-		long now = this.Entity.World.ElapsedMilliseconds;
-		if (now < grip.Starts) return;
-
-		if (hand.KickAt == 0) this.ChargeJump(hand, grip, now);
-		hand.Drop(this.Entity);
-	}
-
-	private void ChargeJump(Hand hand, GripAttempt grip, long now) {
-		this.Stamina.Jump(grip, hand == this.Left);
-		hand.GrabAfter = now + KnuckleConfig.Game.JumpDelayMs;
-	}
-
-	public void OnAction(EnumEntityAction action, bool down, ref EnumHandling handling) {
-		if (action != EnumEntityAction.Jump || !down || this.Entity.Swimming) return;
-
-		long now = this.Entity.World.ElapsedMilliseconds;
-		if (Climber.MatchJump(this.gripJumps, now)) return;
-		if (!this.Holding && this.Left.Waiting == null && this.Right.Waiting == null) return;
-
-		this.beforeJump(this);
-		this.RememberJump(this.jumpKeys, now);
-		this.ScheduleJump(this.Left, now);
-		this.ScheduleJump(this.Right, now);
-	}
-
-	private void ScheduleJump(Hand hand, long now) {
-		if (hand.KickAt != 0 || hand.Active is not { } grip || now < grip.Starts) return;
-		this.ChargeJump(hand, grip, now);
-		hand.KickAt = now + Climber.NativeJumpWaitMs;
-	}
-
-	public void GripJumpReported(GripChange change) {
-		bool left = change.ChangeLeft && change.Left == null;
-		bool right = change.ChangeRight && change.Right == null;
-		if (!left && !right) return;
-
-		long now = this.Entity.World.ElapsedMilliseconds;
-		// vanilla sends the jump key separately
-		if (Climber.MatchJump(this.jumpKeys, now)) return;
-
-		bool kickedLeft = left && (this.Left.Hold != null || this.Left.Waiting != null);
-		bool kickedRight = right && (this.Right.Hold != null || this.Right.Waiting != null);
-		if (kickedLeft || kickedRight) this.RememberJump(this.gripJumps, now);
-	}
-
-	private static bool MatchJump(Queue<long> events, long now) {
-		while (events.TryDequeue(out long expires)) {
-			if (expires >= now) return true;
-		}
-		return false;
-	}
-
-	private void RememberJump(Queue<long> events, long now) {
-		const int maxUnmatched = 16;
-		while (events.TryPeek(out long expires) && (expires < now || events.Count >= maxUnmatched)) events.Dequeue();
-		events.Enqueue(now + this.InputGraceMs);
-	}
-
 	public bool HasFooting() {
 		var player = this.Entity;
 		if (!player.OnGround || player.CollisionBox is not { } body) return false;
@@ -263,14 +197,10 @@ internal sealed class Climber {
 		this.Positions.Clear();
 		this.Stance = false;
 		this.SetStowed(default);
-		this.jumpKeys.Clear();
-		this.gripJumps.Clear();
 		this.FallMotion = 0;
 		this.Left.CancelPending();
 		this.Right.CancelPending();
 		this.Stamina.Settle();
-		if (this.Left.KickAt != 0) this.KickOff(this.Left);
-		if (this.Right.KickAt != 0) this.KickOff(this.Right);
 		this.Left.Drop(this.Entity);
 		this.Right.Drop(this.Entity);
 		this.UpdateHunger(false);

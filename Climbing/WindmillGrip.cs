@@ -7,7 +7,7 @@ using Vintagestory.GameContent.Mechanics;
 namespace VintageKnuckle;
 
 internal sealed class WindmillGrip {
-	public const int SearchRadius = 16; // room for the wide millwright sails
+	public const int SearchRadius = 16;
 	private static readonly ConditionalWeakTable<ICoreAPI, Dictionary<AssetLocation, SailShape?>> Shapes = new();
 	private static readonly ConditionalWeakTable<BEBehaviorMPBase, WindmillGrip> Rotors = new();
 
@@ -19,16 +19,11 @@ internal sealed class WindmillGrip {
 	private string? fabric;
 	private AssetLocation? asset;
 	private SailShape? sails;
-	private readonly float rotationModifier = 1;
+	private readonly float rotationModifier;
 
 	private WindmillGrip(BEBehaviorMPBase rotor) {
 		this.rotor = rotor;
-		if (rotor is BEBehaviorWindmillRotor vanilla) {
-			this.sailLength = () => vanilla.SailLength;
-			return;
-		}
-
-		(this.sailLength, this.sailType, this.rotationModifier) = Millwright.Sails(rotor);
+		(this.sailLength, this.sailType, this.rotationModifier) = WindmillCompat.Sails(rotor);
 	}
 
 	internal static WindmillGrip? At(BlockEntity? entity) {
@@ -50,7 +45,7 @@ internal sealed class WindmillGrip {
 		bool client = this.rotor.Api.Side == EnumAppSide.Client;
 		if (!client && length == this.length && fabric == this.fabric) return this.sails;
 
-		var path = client ? this.rotor.Shape?.Base : this.ServerShapePath(length, fabric);
+		var path = client ? this.rotor.Shape?.Base : WindmillCompat.ServerShapePath(this.rotor, length, fabric);
 		this.length = length;
 		this.fabric = fabric;
 		if (path == this.asset) return this.sails;
@@ -66,16 +61,6 @@ internal sealed class WindmillGrip {
 			cache[path] = this.sails;
 		}
 		return this.sails;
-	}
-
-	private AssetLocation? ServerShapePath(int length, string? fabric) {
-		var block = this.rotor.Block;
-		if (this.rotor is BEBehaviorWindmillRotor) {
-			var pattern = block.Attributes?["sailedShapes"]["wildcardPath"].AsString();
-			return pattern == null ? null : AssetLocation.Create(pattern.Replace("{length}", length.ToString()), block.Code.Domain);
-		}
-
-		return Millwright.SailShape(block, length, fabric);
 	}
 
 	private Quaternion Rotation(out Vector3 angularVelocity) {
@@ -323,7 +308,6 @@ internal sealed class WindmillGrip {
 		var point = sail.Position;
 		if (!arc.NextReachable(player, sail, allowance, from, point)) return false;
 
-		// a phase-adjusted catch must see the live sail too
 		var live = sail.Position;
 		var low = new Vec3d(Math.Min(eye.X, live.X), Math.Min(eye.Y, live.Y), Math.Min(eye.Z, live.Z));
 		var high = new Vec3d(Math.Max(eye.X, live.X), Math.Max(eye.Y, live.Y), Math.Max(eye.Z, live.Z));

@@ -1,4 +1,5 @@
 using Vintagestory.API.Common;
+using Vintagestory.API.Datastructures;
 
 namespace VintageKnuckle;
 
@@ -6,6 +7,8 @@ namespace VintageKnuckle;
 internal enum BlockedHands { None = 0, Left = 1, Right = 2, Both = BlockedHands.Left | BlockedHands.Right }
 
 internal static class HandCompat {
+	public static TreeModifiedListener? CarryListener(ICoreAPI api, Action changed) => CarryOn.Listener(api, changed);
+
 	public static BlockedHands Blocked(EntityPlayer player) =>
 		CarryOn.HandsFull(player) ? BlockedHands.Both : BlockedHands.None;
 

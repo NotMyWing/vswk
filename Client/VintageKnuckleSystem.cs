@@ -54,7 +54,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	public override void StartClientSide(ICoreClientAPI api) {
 		VintageKnuckleSystem.active?.Dispose();
 		this.api = api;
-		this.carryListener = CarryOn.Listener(api, this.CarryChanged);
+		this.carryListener = HandCompat.CarryListener(api, this.CarryChanged);
 
 		this.climbChannel = api.Network.RegisterChannel(GripChange.Channel)
 			.RegisterMessageType<GripChange>()
@@ -467,8 +467,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.hotbar = hotbar;
 			hotbar.SlotModified += this.HotbarSlotModified;
 		}
-		if (this.physicsPlayer == player) return;
+		if (this.physicsPlayer == player && player is not null) return;
 
+		ClientCompat.PlayerChanged(player);
 		if (this.physicsPlayer != null) {
 			this.SetStowed(this.physicsPlayer, default);
 			this.physicsPlayer.AfterPhysicsTick -= this.AfterPlayerStep;

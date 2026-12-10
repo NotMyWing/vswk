@@ -4,9 +4,11 @@ using Vintagestory.GameContent.Mechanics;
 
 namespace VintageKnuckle;
 
-internal static class Millwright {
+internal static class WindmillCompat {
 	public static (Func<int>? Length, Func<string>? Type, float Rotation) Sails(BEBehaviorMPBase rotor) {
+		if (rotor is BEBehaviorWindmillRotor vanilla) return (() => vanilla.SailLength, null, 1);
 		if (rotor.Block.Code.Domain != "millwright") return (null, null, 1);
+
 		var type = rotor.GetType();
 		var length = type.GetProperty("SailLength")?.GetMethod?.CreateDelegate<Func<int>>(rotor);
 		var fabric = type.GetProperty("SailType")?.GetMethod?.CreateDelegate<Func<string>>(rotor);
@@ -15,7 +17,13 @@ internal static class Millwright {
 		return (length, fabric, modifier?.GetValue(rotor) is float rotation ? rotation : 1);
 	}
 
-	public static AssetLocation SailShape(Block block, int length, string? fabric) {
+	public static AssetLocation? ServerShapePath(BEBehaviorMPBase rotor, int length, string? fabric) {
+		var block = rotor.Block;
+		if (rotor is BEBehaviorWindmillRotor) {
+			var pattern = block.Attributes?["sailedShapes"]["wildcardPath"].AsString();
+			return pattern == null ? null : AssetLocation.Create(pattern.Replace("{length}", length.ToString()), block.Code.Domain);
+		}
+
 		// millwright only builds the sail path on the client
 		var hub = block.Shape.Base;
 		string folder = hub.Path[..hub.Path.LastIndexOf('/')];
