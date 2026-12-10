@@ -37,7 +37,10 @@
 		{ "name": "RightClickPickup", "properties": { "sound": "vintageknuckle:sounds/flashlight/pickup" } }
 	],
 	"creativeinventory": { "general": ["*-released"], "decorative": ["*-released"] },
-	"attributes": { "rotateWhenFalling": false },
+	"attributes": {
+		"rotateWhenFalling": false,
+		"handbook": { "exclude": false }
+	},
 	"groundTransform": {
 		"origin": { "x": 0.446264, "y": 0.24, "z": 0.5 },
 		"translation": { "x": 0, "y": 0, "z": 0 },

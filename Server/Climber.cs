@@ -10,6 +10,7 @@ internal sealed class Climber {
 	public const string SaveKey = "vintageknuckle-stamina";
 
 	public readonly IServerPlayer Owner;
+	private readonly IInventory? hotbar;
 	public readonly GripPositions Positions = new();
 	public readonly GripStamina Stamina = new();
 	public EntityPlayer Entity;
@@ -37,6 +38,10 @@ internal sealed class Climber {
 
 	public bool Holding => this.Left.Hold != null || this.Right.Hold != null;
 	public bool Climbing => this.Stance || this.Holding || this.Left.Pending || this.Right.Pending;
+	public bool StanceBlocked => KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar) || HandCompat.Blocked(this.Entity) == BlockedHands.Both;
+	public bool CanClimb => this.Entity is { Alive: true, MountedOn: null } && !this.Entity.Controls.Gliding &&
+		!this.Owner.WorldData.FreeMove && !this.Owner.WorldData.NoClip && this.Owner.WorldData.CurrentGameMode != EnumGameMode.Spectator &&
+		!this.StanceBlocked;
 	public bool Rested => this.Left.Stamina.Rested && this.Right.Stamina.Rested;
 
 	public bool FinishedPending => !this.Stamina.Pending && ((this.LastSent?.LeftPending == true && !this.Left.Pending) ||
@@ -55,6 +60,7 @@ internal sealed class Climber {
 	public Climber(IServerPlayer owner, Action<Climber> beforeJump) {
 		this.beforeJump = beforeJump;
 		this.Owner = owner;
+		this.hotbar = owner.InventoryManager?.GetHotbarInventory();
 		this.Left = new Hand(GripPoint.LeftKey, this.Stamina.Left);
 		this.Right = new Hand(GripPoint.RightKey, this.Stamina.Right);
 		this.Entity = owner.Entity;

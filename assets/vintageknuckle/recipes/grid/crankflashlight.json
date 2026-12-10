@@ -1,4 +1,5 @@
 {
+	"enabled": true,
 	"ingredientPattern": "QE,BG,CR",
 	"ingredients": {
 		"Q": { "type": "item", "code": "game:clearquartz" },

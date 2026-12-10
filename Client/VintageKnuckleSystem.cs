@@ -136,6 +136,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if (owner.WorldData is { FreeMove: true } or { NoClip: true } or { CurrentGameMode: EnumGameMode.Spectator }) return false;
 		if (!player.Alive || player.MountedOn != null || player.Controls.IsFlying || HandCompat.Blocked(player) == BlockedHands.Both) return false;
 		this.WatchPlayer(player);
+		if (KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar)) return false;
+
 		this.jumpDown = player.Controls.Jump;
 		this.stance = true;
 		VintageKnuckleSystem.StandUp(player);
@@ -504,7 +506,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if (this.attackingWith != null && (!hasInput || !object.ReferenceEquals(this.attackingWith, player.RightHandItemSlot.Itemstack))) {
 			this.EndAttack();
 		}
-		if (!canMove && (this.stance || this.Holding)) this.Stop();
+		if ((this.stance || this.Holding) && (!canMove || KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar))) this.Stop();
 
 		var dimension = player.Pos.Dimension;
 		this.left.CheckSupport(player, true);

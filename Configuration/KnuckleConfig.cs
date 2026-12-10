@@ -42,10 +42,11 @@ public sealed class KnuckleConfig : ModSystem {
 			client.Network.RegisterChannel(KnuckleConfig.Channel).RegisterMessageType<Changes>().SetMessageHandler<Changes>(this.Receive);
 		}
 
-		if (!api.ModLoader.IsModEnabled("configlib")) return;
+		string provider = api.ModLoader.IsModEnabled("configlib") ? "configlib" : "configkit";
+		if (!api.ModLoader.IsModEnabled(provider)) return;
 		this.configEvents = api.Event;
-		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-loaded");
-		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: "configlib:vintageknuckle:setting-changed");
+		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: $"{provider}:vintageknuckle:setting-loaded");
+		this.configEvents.RegisterEventBusListener(this.ApplyEvent, filterByEventName: $"{provider}:vintageknuckle:setting-changed");
 	}
 
 	public override void AssetsLoaded(ICoreAPI api) {
@@ -62,15 +63,17 @@ public sealed class KnuckleConfig : ModSystem {
 		if (data is not ITreeAttribute tree || tree.GetString("setting") is not { } code ||
 			!this.settings.TryGetValue(code, out var setting) || setting.Local != (this.server is null)) return;
 
+		float value;
 		if (setting.Field.FieldType == typeof(bool)) {
-			if (tree["value"] is BoolAttribute toggle) setting.Field.SetValue(this.values, toggle.value);
-			return;
+			if (tree["value"] is not BoolAttribute toggle) return;
+			value = toggle.value ? 1 : 0;
+		} else {
+			if (tree["value"] is not (FloatAttribute or IntAttribute)) return;
+			value = (float)tree.GetDecimal("value");
+			if (!float.IsFinite(value)) return;
+			value = Math.Clamp(value, setting.Min, setting.Max);
 		}
-		if (tree["value"] is not (FloatAttribute or IntAttribute)) return;
 
-		float value = (float)tree.GetDecimal("value");
-		if (!float.IsFinite(value)) return;
-		value = Math.Clamp(value, setting.Min, setting.Max);
 		if (Convert.ToSingle(setting.Field.GetValue(this.values)) == value) return;
 		this.Set(setting, value);
 		if (this.server == null) return;
@@ -81,7 +84,8 @@ public sealed class KnuckleConfig : ModSystem {
 	}
 
 	private void Set(Setting setting, float value) {
-		if (setting.Field.FieldType == typeof(int)) setting.Field.SetValue(this.values, (int)value);
+		if (setting.Field.FieldType == typeof(bool)) setting.Field.SetValue(this.values, value != 0);
+		else if (setting.Field.FieldType == typeof(int)) setting.Field.SetValue(this.values, (int)value);
 		else setting.Field.SetValue(this.values, value);
 	}
 

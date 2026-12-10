@@ -1,5 +1,11 @@
 {
 	"version": 1,
+	"patches": {
+		"boolean": {
+			"vintageknuckle:recipes/grid/crankflashlight.json": { "enabled": "Flashlight" },
+			"vintageknuckle:blocktypes/crankflashlight.json": { "attributes/handbook/exclude": "1 - Flashlight" }
+		}
+	},
 	"settings": [
 		{"type": "separator", "title": "Clientside", "collapsible": true},
 		{"code": "WhiteKnuckleFlashlight", "type": "boolean", "ingui": "Use the White Knuckle flashlight model", "default": false, "clientSide": true},
@@ -10,6 +16,9 @@
 		{"code": "IdleOpacity", "type": "float", "ingui": "Idle hand opacity", "default": 0.48, "range": {"min": 0, "max": 1}, "clientSide": true},
 		{"code": "CycleSeconds", "type": "float", "ingui": "Hand sway period (s)", "default": 1.6, "range": {"min": 0.1, "max": 10}, "clientSide": true},
 		{"code": "WarningStamina", "type": "float", "ingui": "Rope strain sound below stamina (%)", "default": 25, "range": {"min": 1, "max": 100}, "clientSide": true},
+		{"type": "separator", "title": "Features", "collapsible": true},
+		{"code": "Flashlight", "type": "boolean", "ingui": "Flashlight", "default": true, "comment": "Allow crafting the Jonas flashlight and show it in the handbook. Reload the world or restart the server to apply."},
+		{"code": "DisableVKInDevastation", "type": "boolean", "ingui": "Disable VK in the Devastation", "default": true, "comment": "Turn this off to allow climbing stance in the Devastation."},
 		{"type": "separator", "title": "Grip", "collapsible": true},
 		{"code": "GrabMemoryMs", "type": "integer", "ingui": "Handhold memory (ms)", "default": 200, "range": {"min": 0, "max": 500}},
 		{"code": "Reach", "type": "float", "ingui": "Grab range (blocks)", "default": 1.947, "range": {"min": 0.25, "max": 5}},

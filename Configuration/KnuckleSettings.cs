@@ -1,6 +1,13 @@
+using Vintagestory.API.Common;
+using Vintagestory.GameContent;
+
 namespace VintageKnuckle;
 
 internal sealed class KnuckleSettings {
+	private const int TimeswitchHotbarIndex = 10;
+	public bool Flashlight = true;
+	public bool DisableVKInDevastation = true;
+
 	public int GrabMemoryMs = 200;
 	public float Reach = 1.947f;
 	public float AimMargin = 0.48f;
@@ -68,6 +75,10 @@ internal sealed class KnuckleSettings {
 	private volatile HandStamina.Rates[] staminaRates = [];
 
 	public KnuckleSettings() => this.RefreshStaminaRates();
+
+	public bool TimeswitchBlocksClimbing(IInventory? hotbar) => this.DisableVKInDevastation &&
+		hotbar is { Count: > KnuckleSettings.TimeswitchHotbarIndex } &&
+		hotbar[KnuckleSettings.TimeswitchHotbarIndex]?.Itemstack?.Item is ItemSkillTimeswitch;
 
 	public HandStamina.Rates StaminaRates(bool grounded, bool moving) =>
 		this.staminaRates[grounded ? 0 : moving ? 2 : 1];
