@@ -39,20 +39,45 @@ internal static class AirborneGait {
 
 		var original = __instance.CurAnims;
 		int count = ___activeAnimCount;
-		int first = Array.FindIndex(original, 0, count, AirborneGait.IsGait);
-		if (first < 0) return;
+		ReadOnlySpan<RunningAnimation> active = original.AsSpan(0, count);
+		int first = AirborneGait.FirstGait(active);
+		if (first == count) return;
 
-		var blend = AirborneGait.Blends.GetValue(original, static active => new RunningAnimation[active.Length]);
-		Array.Copy(original, blend, first);
-		int playing = first;
-		for (int i = first; i < count; i++) {
-			var anim = original[i];
-			if (!AirborneGait.IsGait(anim)) blend[playing++] = anim;
-			else if (weight > 0) blend[playing++] = AirborneGait.Fade(anim, weight);
-		}
+		var blend = AirborneGait.Blends.GetValue(original, static tracks => new RunningAnimation[tracks.Length]);
+		int playing = AirborneGait.BlendGait(active, blend, first, weight);
+
+		// keep the native tracks for playback and sounds outside matrix calculation
 		__state = new GaitBlend(original, count);
 		__instance.CurAnims = blend;
 		___activeAnimCount = playing;
+	}
+
+	private static void AfterBlend(ClientAnimator __instance, ref int ___activeAnimCount, GaitBlend __state) {
+		if (__state.Original is not { } original) return;
+
+		__instance.CurAnims = original;
+		___activeAnimCount = __state.Count;
+	}
+
+	private static int FirstGait(ReadOnlySpan<RunningAnimation> active) {
+		for (int i = 0; i < active.Length; i++) {
+			if (AirborneGait.IsGait(active[i])) return i;
+		}
+		return active.Length;
+	}
+
+	private static int BlendGait(ReadOnlySpan<RunningAnimation> active, RunningAnimation[] blend, int first, float weight) {
+		if (first > 0) active[..first].CopyTo(blend);
+		int playing = first;
+		bool fade = weight > 0;
+		if (fade) blend[playing++] = AirborneGait.Fade(active[first], weight);
+
+		for (int i = first + 1; i < active.Length; i++) {
+			var anim = active[i];
+			if (!AirborneGait.IsGait(anim)) blend[playing++] = anim;
+			else if (fade) blend[playing++] = AirborneGait.Fade(anim, weight);
+		}
+		return playing;
 	}
 
 	private static RunningAnimation Fade(RunningAnimation anim, float weight) {
@@ -65,13 +90,6 @@ internal static class AirborneGait {
 		fade.meta.AnimationSpeed = anim.meta.AnimationSpeed;
 		fade.meta.WeightCapFactor = Math.Max(1, anim.meta.WeightCapFactor);
 		return fade;
-	}
-
-	private static void AfterBlend(ClientAnimator __instance, ref int ___activeAnimCount, GaitBlend __state) {
-		if (__state.Original is not { } original) return;
-
-		__instance.CurAnims = original;
-		___activeAnimCount = __state.Count;
 	}
 
 	private static bool IsGait(RunningAnimation anim) => AirborneGait.IsGait(anim.Animation.Code) || AirborneGait.IsGait(anim.meta?.Code);

@@ -23,7 +23,14 @@ internal static class PoseMath {
 	public static Vector3 Point(ElementPose pose, Vector3 local) =>
 		Vector3.Transform(local, PoseMath.Matrix(pose.AnimModelMatrix));
 
-	public static ref Matrix4x4 Matrix(float[] values) => ref MemoryMarshal.Cast<float, Matrix4x4>(values.AsSpan())[0];
+	public static Span<Matrix4x4> Matrices(float[] values) => MemoryMarshal.Cast<float, Matrix4x4>(values.AsSpan());
+
+	public static ref Matrix4x4 Matrix(float[] values) => ref PoseMath.Matrices(values)[0];
+
+	public static Matrix4x4 RestTransform(ShapeElement element, float[] scratch) {
+		PoseMath.Matrix(scratch) = Matrix4x4.Identity;
+		return PoseMath.Matrix(element.GetLocalTransformMatrix(0, scratch));
+	}
 
 	public static Matrix4x4 Around(Vector3 pivot, Quaternion rotation) =>
 		PoseMath.Around(pivot, Matrix4x4.CreateFromQuaternion(rotation));
@@ -51,6 +58,8 @@ internal static class PoseMath {
 		if (length > 0.000001f) return Quaternion.CreateFromAxisAngle(axis / length, MathF.Atan2(length, dot));
 		return Quaternion.CreateFromAxisAngle(hinge ?? PoseMath.PerpendicularAxis(before), MathF.PI);
 	}
+
+	public static Vector3 ProjectOnPlane(Vector3 vector, Vector3 normal) => vector - normal * Vector3.Dot(vector, normal);
 
 	public static Vector3 PerpendicularAxis(Vector3 axis) =>
 		Vector3.Normalize(Vector3.Cross(axis, Math.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX));

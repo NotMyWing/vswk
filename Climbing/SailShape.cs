@@ -6,27 +6,46 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal sealed class SailShape {
-	private static readonly ElementPose Rest = new();
-	private readonly List<Face> faces = new();
-	public IReadOnlyList<Face> Faces => this.faces;
+	private readonly List<Face> faces;
+	public ReadOnlySpan<Face> Faces => CollectionsMarshal.AsSpan(this.faces);
 	public float Radius { get; }
 
 	public SailShape(Shape shape, Vector3? origin = null) {
 		var center = Matrix4x4.CreateTranslation(-(origin ?? new Vector3(0.5f)));
+		int capacity = 0;
 		foreach (var root in shape.Elements) {
 			root.TrimTextureNamesAndResolveFaces();
-			this.Add(root, center);
+			capacity += SailShape.CountEnabledFaces(root);
 		}
+		this.faces = new List<Face>(capacity);
+		var scratch = new float[16];
+		foreach (var root in shape.Elements) this.Add(root, center, scratch);
+		this.faces.TrimExcess();
+
 		float radiusSquared = 0;
-		foreach (var face in this.faces) radiusSquared = Math.Max(radiusSquared, face.FarthestCornerSquared);
+		foreach (ref readonly var face in this.Faces) radiusSquared = Math.Max(radiusSquared, face.FarthestCornerSquared);
 		this.Radius = MathF.Sqrt(radiusSquared);
 	}
 
-	private void Add(ShapeElement element, Matrix4x4 parent) {
+	private static int CountEnabledFaces(ShapeElement element) {
+		if (element.From is not { Length: 3 } || element.To is not { Length: 3 }) return 0;
+
+		int count = 0;
+		if (element.FacesResolved is { } faces) {
+			foreach (var face in faces) {
+				if (face is { Enabled: true }) count++;
+			}
+		}
+		if (element.Children is { } children) {
+			foreach (var child in children) count += SailShape.CountEnabledFaces(child);
+		}
+		return count;
+	}
+
+	private void Add(ShapeElement element, Matrix4x4 parent, float[] scratch) {
 		if (element.From is not { Length: 3 } from || element.To is not { Length: 3 } to) return;
 
-		var local = element.GetLocalTransformMatrix(0, Mat4f.Create(), SailShape.Rest);
-		var transform = MemoryMarshal.Cast<float, Matrix4x4>(local)[0] * parent;
+		var transform = PoseMath.RestTransform(element, scratch) * parent;
 		var size = new Vector3((float)(to[0] - from[0]), (float)(to[1] - from[1]),
 			(float)(to[2] - from[2])) / 16;
 
@@ -45,12 +64,12 @@ internal sealed class SailShape {
 		}
 
 		if (element.Children == null) return;
-		foreach (var child in element.Children) this.Add(child, transform);
+		foreach (var child in element.Children) this.Add(child, transform, scratch);
 	}
 
 	public bool Contains(Vector3 point) {
 		const float tolerance = 0.002f;
-		foreach (var face in this.faces) {
+		foreach (ref readonly var face in this.Faces) {
 			if (Vector3.DistanceSquared(point, face.Closest(point)) <= tolerance * tolerance) return true;
 		}
 		return false;
@@ -63,7 +82,7 @@ internal sealed class SailShape {
 		if (this.faces.Count == 0) return null;
 		var min = new Vector3(float.PositiveInfinity);
 		var max = new Vector3(float.NegativeInfinity);
-		foreach (var face in this.faces) face.ExpandBounds(ref min, ref max);
+		foreach (ref readonly var face in this.Faces) face.ExpandBounds(ref min, ref max);
 		return (min, max);
 	}
 

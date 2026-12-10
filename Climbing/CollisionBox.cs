@@ -62,12 +62,18 @@ internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, C
 	public bool BlocksSight(Vec3d start, Vec3d end) => !this.SelectionOnly &&
 		this.Intersect(start, end, out double near, out double far) && Math.Max(0, near) < Math.Min(1, far);
 
-	public bool Intersect(Vec3d start, Vec3d end, out double near, out double far) {
+	public bool Intersect(Vec3d start, Vec3d end, out double near, out double far) =>
+		this.Intersect(start.X, start.Y, start.Z, end.X, end.Y, end.Z, out near, out far);
+
+	public bool Intersect(in FastVec3d start, in FastVec3d end, out double near, out double far) =>
+		this.Intersect(start.X, start.Y, start.Z, end.X, end.Y, end.Z, out near, out far);
+
+	private bool Intersect(double x, double y, double z, double endX, double endY, double endZ, out double near, out double far) {
 		near = double.NegativeInfinity;
 		far = double.PositiveInfinity;
-		return CollisionBox.Clip(start.X, end.X - start.X, this.X1, this.X2, ref near, ref far)
-			&& CollisionBox.Clip(start.Y, end.Y - start.Y, this.Y1, this.Y2, ref near, ref far)
-			&& CollisionBox.Clip(start.Z, end.Z - start.Z, this.Z1, this.Z2, ref near, ref far);
+		return CollisionBox.Clip(x, endX - x, this.X1, this.X2, ref near, ref far)
+			&& CollisionBox.Clip(y, endY - y, this.Y1, this.Y2, ref near, ref far)
+			&& CollisionBox.Clip(z, endZ - z, this.Z1, this.Z2, ref near, ref far);
 	}
 
 	public bool BlocksBody(Vec3d start, Vec3d end, Cuboidf body) {

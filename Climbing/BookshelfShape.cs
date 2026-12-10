@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
@@ -11,7 +10,6 @@ namespace VintageKnuckle;
 internal sealed class BookshelfShape {
 	private static readonly ConditionalWeakTable<BlockEntity, BookshelfShape> Shelves = new();
 	private static readonly ConditionalWeakTable<ICoreAPI, ConcurrentDictionary<AssetLocation, Board[]>> Frames = new();
-	private static readonly ElementPose Rest = new();
 
 	private Placement placement;
 	private Cuboidf[]? parts;
@@ -91,7 +89,7 @@ internal sealed class BookshelfShape {
 
 	private static bool AddFrame(ICoreAPI api, AssetLocation path, Matrix4x4 transform, List<Cuboidf> parts) {
 		var frame = BookshelfShape.Frames.GetOrCreateValue(api).GetOrAdd(path, BookshelfShape.ReadFrame, api);
-		foreach (var board in frame) {
+		foreach (ref readonly var board in frame.AsSpan()) {
 			BookshelfShape.AddBoxes(parts, board.Size, board.Transform * transform, board.IsPanel);
 		}
 		return frame.Length > 0;
@@ -100,24 +98,24 @@ internal sealed class BookshelfShape {
 	private static Board[] ReadFrame(AssetLocation path, ICoreAPI api) {
 		if (SailShape.Read(api, path)?.Elements is not { } roots) return [];
 		var boards = new List<Board>();
-		foreach (var root in roots) BookshelfShape.Add(root, Matrix4x4.Identity, boards);
+		var scratch = new float[16];
+		foreach (var root in roots) BookshelfShape.Add(root, Matrix4x4.Identity, boards, scratch);
 		return boards.ToArray();
 	}
 
-	private static void Add(ShapeElement element, Matrix4x4 parent, List<Board> boards) {
+	private static void Add(ShapeElement element, Matrix4x4 parent, List<Board> boards, float[] scratch) {
 		if (element.Name is not { } name || element.From is not { Length: 3 } from || element.To is not { Length: 3 } to) return;
 		bool board = name is "top" or "bottom" || name.StartsWith("shelf", StringComparison.Ordinal) && name != "shelf vertical";
 		bool panel = name is "n" or "N" or "e" or "E" or "w" or "W" or "shelf vertical" || name.StartsWith("glass", StringComparison.OrdinalIgnoreCase);
 		if (!board && !panel && !name.StartsWith("origin", StringComparison.Ordinal)) return;
 
-		var local = element.GetLocalTransformMatrix(0, Mat4f.Create(), BookshelfShape.Rest);
-		var transform = MemoryMarshal.Cast<float, Matrix4x4>(local)[0] * parent;
+		var transform = PoseMath.RestTransform(element, scratch) * parent;
 		if (board || panel) {
 			var size = new Vector3((float)(to[0] - from[0]), (float)(to[1] - from[1]), (float)(to[2] - from[2])) / 16;
 			boards.Add(new Board(size, transform, panel));
 		}
 		if (element.Children == null) return;
-		foreach (var child in element.Children) BookshelfShape.Add(child, transform, boards);
+		foreach (var child in element.Children) BookshelfShape.Add(child, transform, boards, scratch);
 	}
 
 	private static void AddBoxes(List<Cuboidf> parts, Vector3 size, Matrix4x4 transform, bool panel) {
@@ -131,21 +129,24 @@ internal sealed class BookshelfShape {
 		var step = size * axis / slices;
 		var sliceSize = size - step * (slices - 1);
 		for (int i = 0; i < slices; i++) {
-			var slice = Matrix4x4.CreateTranslation(step * i) * transform;
+			var slice = transform;
+			slice.Translation = Vector3.Transform(step * i, transform);
 			parts.Add(BookshelfShape.Bounds(sliceSize, slice, panel ? new Panel() : new Cuboidf()));
 		}
 	}
 
 	private static Cuboidf Bounds(Vector3 size, Matrix4x4 transform, Cuboidf box) {
-		var low = new Vector3(float.PositiveInfinity);
-		var high = new Vector3(float.NegativeInfinity);
-		for (int z = 0; z <= 1; z++)
-		for (int y = 0; y <= 1; y++)
-		for (int x = 0; x <= 1; x++) {
-			var point = Vector3.Transform(new Vector3(x * size.X, y * size.Y, z * size.Z), transform);
-			low = Vector3.Min(low, point);
-			high = Vector3.Max(high, point);
-		}
+		// each axis extends the range using the same operations as the corner transform
+		var x = transform.X * size.X;
+		var y = new Vector4(size.Y);
+		var z = new Vector4(size.Z);
+		var low = Vector4.Min(Vector4.Zero, x);
+		var high = Vector4.Max(Vector4.Zero, x);
+		low = Vector4.Min(low, Vector4.MultiplyAddEstimate(transform.Y, y, low));
+		high = Vector4.Max(high, Vector4.MultiplyAddEstimate(transform.Y, y, high));
+		low = Vector4.Min(low, Vector4.MultiplyAddEstimate(transform.Z, z, low)) + transform.W;
+		high = Vector4.Max(high, Vector4.MultiplyAddEstimate(transform.Z, z, high)) + transform.W;
+
 		// keep touching boards flush after a quarter turn
 		box.Set(MathF.Round(low.X, 6), MathF.Round(low.Y, 6), MathF.Round(low.Z, 6),
 			MathF.Round(high.X, 6), MathF.Round(high.Y, 6), MathF.Round(high.Z, 6));

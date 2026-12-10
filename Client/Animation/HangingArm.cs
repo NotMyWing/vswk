@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Vintagestory.API.Common;
 
 namespace VintageKnuckle;
@@ -161,8 +160,12 @@ internal sealed class HangingArm {
 		Vector3 posedElbow = this.FindElbow(arm, arm.Shoulder, direction, distance, outward, frame, shadow, out _);
 		Quaternion shoulderTurn = arm.ShoulderTurn(posedElbow - arm.Shoulder);
 		Quaternion elbowTurn = arm.ElbowTurn(target - posedElbow, shoulderTurn);
-		Matrix4x4 upperMove = PoseMath.Around(arm.Shoulder, Quaternion.Slerp(shoulderTurn, Quaternion.Identity, this.Return));
-		Matrix4x4 forearm = PoseMath.Around(arm.Elbow, Quaternion.Slerp(elbowTurn, Quaternion.Identity, this.Return)) * upperMove;
+		if (this.Return > 0) {
+			shoulderTurn = Quaternion.Slerp(shoulderTurn, Quaternion.Identity, this.Return);
+			elbowTurn = Quaternion.Slerp(elbowTurn, Quaternion.Identity, this.Return);
+		}
+		Matrix4x4 upperMove = PoseMath.Around(arm.Shoulder, shoulderTurn);
+		Matrix4x4 forearm = PoseMath.Around(arm.Elbow, elbowTurn) * upperMove;
 
 		Matrix4x4 lowerMove = forearm;
 		if (chestMoved) {
@@ -258,14 +261,16 @@ internal sealed class HangingArm {
 		if (length < 0.0001f) return Matrix4x4.CreateScale(0) * Matrix4x4.CreateTranslation(start);
 
 		ref readonly Matrix4x4 model = ref PoseMath.Matrix(bone.AnimModelMatrix);
-		var axis = Vector3.TransformNormal(Vector3.UnitZ, model);
-		if (Vector3.Cross(forward, axis).LengthSquared() < 0.0001f) axis = Vector3.TransformNormal(Vector3.UnitX, model);
+		var axis = model.GetRow(2).AsVector3();
+		if (Vector3.Cross(forward, axis).LengthSquared() < 0.0001f) axis = model.GetRow(0).AsVector3();
 
 		// orthonormal bone axes invert by transposition
 		var fromBone = Matrix4x4.Transpose(Matrix4x4.CreateWorld(Vector3.Zero, forward, axis));
 		fromBone.Translation = Vector3.TransformNormal(-pivot, fromBone);
-		var stretch = Matrix4x4.CreateScale(1, 1, length / boneLength);
-		return fromBone * stretch * Matrix4x4.CreateWorld(start, after / length, hinge);
+		var toBone = Matrix4x4.CreateWorld(start, after, hinge);
+		// stretch along the posed bone's forward axis
+		toBone = toBone.WithRow(2, toBone.GetRow(2) * (length / boneLength));
+		return fromBone * toBone;
 	}
 
 	private static ElementPose? Bone(EntityPlayer player, IAnimator animator, string side, string part, string name) =>
@@ -303,8 +308,8 @@ internal sealed class HangingArm {
 	}
 
 	private static void MoveJoints(int[] joints, Matrix4x4 correction, float[] original, float[] posed) {
-		var source = MemoryMarshal.Cast<float, Matrix4x4>(original);
-		var target = MemoryMarshal.Cast<float, Matrix4x4>(posed.AsSpan());
+		ReadOnlySpan<Matrix4x4> source = PoseMath.Matrices(original);
+		var target = PoseMath.Matrices(posed);
 		foreach (int id in joints) {
 			if (id < target.Length) target[id] = source[id] * correction;
 		}

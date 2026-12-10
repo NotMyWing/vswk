@@ -8,7 +8,8 @@ namespace VintageKnuckle;
 
 internal sealed partial class GripSearch : IDisposable {
 	[ThreadStatic] private static GripSearch? active, spare;
-	public readonly GripSweep.Candidates Candidates = new();
+	private GripSweep.Candidates? candidates;
+	public GripSweep.Candidates Candidates => this.candidates ??= new();
 	public readonly Vec3d Eye = new(), End = new(), SightPoint = new();
 	private readonly Dictionary<(int X, int Y, int Z), Shape> shapes = new();
 	private readonly BlockPos pos = new(0);
@@ -16,7 +17,7 @@ internal sealed partial class GripSearch : IDisposable {
 	private readonly List<BeamGrip.Beam> beams = [];
 	private readonly List<BEBehaviorSupportBeam> beamHolders = [];
 	private double beamRadius;
-	private Vec3d? sightEye;
+	private FastVec3d? sightEye;
 	private readonly Dictionary<BlockEdge, GripAim.SightSamples?> edgeSight = new();
 	private readonly Dictionary<(GripSegment, Entity?, BlockPos?, int), GripAim.SightSamples?> shaftSight = new();
 	private GripSearch? previous;
@@ -106,7 +107,7 @@ internal sealed partial class GripSearch : IDisposable {
 		return this.beams;
 	}
 
-	public void CacheSight(Vec3d? eye) {
+	public void CacheSight(FastVec3d? eye) {
 		this.edgeSight.Clear();
 		this.shaftSight.Clear();
 		this.sightEye = eye;
@@ -127,7 +128,7 @@ internal sealed partial class GripSearch : IDisposable {
 	}
 
 	public List<double>? VisibleEdge<T>(Vec3d eye, BlockEdge edge, T sight) where T : struct, GripAim.ISightLine {
-		if (this.sightEye == null || this.sightEye.SquareDistanceTo(eye) != 0) return null;
+		if (this.sightEye is not { } origin || (float)origin.DistanceSq(eye.X, eye.Y, eye.Z) != 0) return null;
 		if (!this.edgeSight.TryGetValue(edge, out var visible) && this.customEntities.Count == this.nativeBoxes.Count) {
 			this.edgeSight.Add(edge, null);
 			return null;
@@ -137,7 +138,7 @@ internal sealed partial class GripSearch : IDisposable {
 
 	public List<double>? VisibleShaft(GripSegment segment, GripSegment.ShaftSight sight) {
 		var eye = sight.Ray.Eye;
-		if (this.sightEye == null || this.sightEye.SquareDistanceTo(eye) != 0) return null;
+		if (this.sightEye is not { } origin || (float)origin.DistanceSq(eye.X, eye.Y, eye.Z) != 0) return null;
 		var key = (segment, sight.Spear, sight.Anchor, sight.BlockId);
 		if (!this.shaftSight.TryGetValue(key, out var visible) && this.customEntities.Count == this.nativeBoxes.Count) {
 			this.shaftSight.Add(key, null);
@@ -158,7 +159,7 @@ internal sealed partial class GripSearch : IDisposable {
 		this.blocks = null!;
 		this.supplier = null;
 		this.shapes.Clear();
-		this.Candidates.Clear();
+		this.candidates?.Clear();
 		this.customEntities.Clear();
 		if (this.intersection != null) this.intersection.bsTester = null;
 		this.nativeBoxes.Clear();

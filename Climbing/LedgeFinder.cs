@@ -15,12 +15,9 @@ internal static class LedgeFinder {
 	}
 
 	public static Ledge? FindAt(EntityPlayer player, Vec3f view, Vec3d feet, float sailStep = 0) =>
-		LedgeFinder.FindAt(player, view, feet, sailStep, specialOnly: false);
+		LedgeFinder.FindAt(player, new Vector3(view.X, view.Y, view.Z), feet, sailStep, specialOnly: false);
 
-	internal static Ledge? FindSpecialAt(EntityPlayer player, Vec3f view, Vec3d feet) =>
-		LedgeFinder.FindAt(player, view, feet, 0, specialOnly: true);
-
-	private static Ledge? FindAt(EntityPlayer player, Vec3f view, Vec3d feet, float sailStep, bool specialOnly) {
+	internal static Ledge? FindAt(EntityPlayer player, Vector3 view, Vec3d feet, float sailStep, bool specialOnly) {
 		using var owned = GripSearch.For(player) is not { InRay: false } ? GripSearch.Open(player, false) : null;
 		var search = GripSearch.For(player)!;
 		search.InRay = true;
@@ -31,10 +28,10 @@ internal static class LedgeFinder {
 		}
 	}
 
-	private static Ledge? SearchAt(EntityPlayer player, Vec3f view, Vec3d feet, float sailStep, GripSearch search, bool specialOnly) {
+	private static Ledge? SearchAt(EntityPlayer player, Vector3 view, Vec3d feet, float sailStep, GripSearch search, bool specialOnly) {
 		var pos = player.Pos;
 		var eye = search.Eye.Set(feet).Add(player.LocalEyePos);
-		var look = Vector3.Normalize(new Vector3(view.X, view.Y, view.Z));
+		var look = Vector3.Normalize(view);
 		var eyeHeight = (float)player.LocalEyePos.Y;
 		var range = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
 		var ray = new GripRay(eye, look, eyeHeight, range);
@@ -189,12 +186,17 @@ internal static class LedgeFinder {
 		return search.CustomBlocks(start, end, ignore, out blocker);
 	}
 
-	internal static bool InReach(EntityPlayer player, Vec3d point, double allowance = 0, Vec3d? from = null) {
+	internal static bool InReach(EntityPlayer player, Vec3d point, double allowance = 0, Vec3d? from = null) =>
+		LedgeFinder.InReach(player, point.X, point.Y, point.Z, allowance, from);
+
+	internal static bool InReach(EntityPlayer player, double x, double y, double z, double allowance, Vec3d? from = null) {
 		var pos = player.Pos;
-		double dy = point.Y - (from?.Y ?? pos.Y);
+		x -= from?.X ?? pos.X;
+		y -= from?.Y ?? pos.Y;
+		z -= from?.Z ?? pos.Z;
+
 		double height = Math.Max(player.LocalEyePos.Y, player.Properties.EyeHeight);
-		double y = dy - Math.Clamp(dy, 0, height);
-		double x = point.X - (from?.X ?? pos.X), z = point.Z - (from?.Z ?? pos.Z);
+		y -= Math.Clamp(y, 0, height);
 		double reach = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player) + allowance;
 		return x * x + y * y + z * z <= reach * reach;
 	}

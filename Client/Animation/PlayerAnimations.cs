@@ -45,25 +45,25 @@ internal sealed class PlayerAnimations : IRenderer {
 			?? AccessTools.DeclaredMethod(renderer, "RenderItem");
 
 		harmony.Patch(AccessTools.DeclaredMethod(renderer, nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
-			transpiler: new(PlayerAnimations.PoseJoints));
+			transpiler: new(PlayerAnimations.ReplaceJointMatrixRead));
 		harmony.Patch(itemMatrix, transpiler: new(PlayerAnimations.PoseItem));
 		AirborneGait.Patch(harmony);
 	}
 
-	private static IEnumerable<CodeInstruction> PoseJoints(IEnumerable<CodeInstruction> code) {
+	private static IEnumerable<CodeInstruction> ReplaceJointMatrixRead(IEnumerable<CodeInstruction> code) {
 		var matrices = AccessTools.PropertyGetter(typeof(IAnimator), nameof(IAnimator.Matrices));
 		foreach (var instruction in code) {
 			if (instruction.Calls(matrices)) {
 				yield return CodeInstruction.LoadArgument(0).MoveLabelsFrom(instruction);
 				yield return CodeInstruction.LoadArgument(2);
-				yield return CodeInstruction.Call(typeof(PlayerAnimations), nameof(PlayerAnimations.Apply));
+				yield return CodeInstruction.Call(typeof(PlayerAnimations), nameof(PlayerAnimations.ApplyJointPoses));
 			} else {
 				yield return instruction;
 			}
 		}
 	}
 
-	private static float[] Apply(IAnimator animator, EntityShapeRenderer renderer, bool shadow) {
+	private static float[] ApplyJointPoses(IAnimator animator, EntityShapeRenderer renderer, bool shadow) {
 		float[] joints = animator.Matrices;
 		if (renderer is not EntityPlayerShapeRenderer model || VintageKnuckleSystem.Animations is not { } animations) return joints;
 
@@ -90,14 +90,14 @@ internal sealed class PlayerAnimations : IRenderer {
 		var player = PlayerAnimations.PlayerOf(playerModel);
 		bool shadow = animations.api.Render.CurrentRenderStage is EnumRenderStage.ShadowNear or EnumRenderStage.ShadowFar;
 
-		Matrix4x4 pose = PoseMath.Matrix(attachment.AnimModelMatrix);
+		Matrix4x4 attachmentPose = PoseMath.Matrix(attachment.AnimModelMatrix);
 		foreach (var layer in animations.layers) {
 			Matrix4x4 correction = layer.Attachment(player, playerModel, attachment, shadow);
-			if (!correction.IsIdentity) pose *= correction;
+			if (!correction.IsIdentity) attachmentPose *= correction;
 		}
 
-		ref Matrix4x4 matrix = ref PoseMath.Matrix(model.Values);
-		matrix = pose * matrix;
+		ref Matrix4x4 modelMatrix = ref PoseMath.Matrix(model.Values);
+		modelMatrix = attachmentPose * modelMatrix;
 		return model;
 	}
 

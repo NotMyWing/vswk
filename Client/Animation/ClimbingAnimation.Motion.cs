@@ -9,12 +9,11 @@ internal sealed partial class ClimbingAnimation {
 	private sealed class ClimberPose {
 		public readonly Hand Left = new(true), Right = new(false);
 		private readonly ConditionalWeakTable<IAnimator, ClimberBody> bodies = new();
-		private readonly Vec3d previous = new();
+		private FastVec3d previous;
 		private double sampled = double.NaN;
 		private int positionVersion, dimension;
 		private Vector3 velocity, swing, swingRate;
 		private readonly FootContact leftFoot = new(), rightFoot = new();
-		private readonly Vec3d hip = new(), toe = new();
 		private ClimberBody? feetRig;
 		private double posedAt = double.NaN, caughtAt;
 		private float catchSpeed, braceSide, braced;
@@ -88,7 +87,8 @@ internal sealed partial class ClimbingAnimation {
 			float flight = this.JumpWeight * travel * (1 - load);
 			var swing = Vector3.TransformNormal(this.swing, toModel) * (size * (1 - this.braced * 0.85f));
 			var motion = new ClimberBody.Motion(Vector3.TransformNormal(relative, toModel), swing, impact, this.braceSide, flight, this.leadLeg);
-			bool posed = body.Solve(left, right, leftLoad, rightLoad, Vector3.TransformNormal(facing, toModel), player.OnGround, motion);
+			bool posed = body.TryPoseBody(left, right, leftLoad, rightLoad,
+				Vector3.TransformNormal(facing, toModel), player.OnGround, motion);
 			if (!posed || !this.Visible || player.OnGround || player != viewer && pos.SquareDistanceTo(viewer.Pos) > 24 * 24) {
 				this.ResetFeet();
 				return body;
@@ -119,24 +119,23 @@ internal sealed partial class ClimbingAnimation {
 		private void Plant(EntityPlayer player, ClimberBody body, bool left, FastVec3d origin, Matrix4x4 model, Matrix4x4 toModel,
 			float size, Vector3 facing, bool update, float load, double frame) {
 			var foot = left ? this.leftFoot : this.rightFoot;
-			if (!update && foot.Weight <= 0 || !body.Foot(left, out var pose)) return;
+			if (!update && foot.Weight <= 0 || !body.TryMeasureLeg(left, out var pose)) return;
 			if (update) {
 				var hip = Vector3.Transform(pose.Hip, model);
 				var toe = Vector3.Transform(pose.Toe, model);
 				float reach = pose.Reach * size;
-				this.hip.Set(origin.X + hip.X, origin.Y + hip.Y, origin.Z + hip.Z);
-				this.toe.Set(origin.X + toe.X, origin.Y + toe.Y, origin.Z + toe.Z);
+				var hipWorld = new FastVec3d(origin.X + hip.X, origin.Y + hip.Y, origin.Z + hip.Z);
+				var toeWorld = new FastVec3d(origin.X + toe.X, origin.Y + toe.Y, origin.Z + toe.Z);
 				bool canPlant = this.velocity.LengthSquared() < reach * reach &&
 					!(left ? this.rightFoot : this.leftFoot).Stepping;
-				foot.Update(player, this.hip, this.toe, facing, reach, frame, canPlant);
+				foot.Update(player, hipWorld, toeWorld, facing, reach, frame, canPlant);
 			}
 			float weight = foot.Weight;
 			if (weight <= 0) return;
 
-			var point = foot.Target;
-			var relative = ClimbingAnimation.Relative(origin, point.X, point.Y, point.Z);
+			var relative = ClimbingAnimation.Relative(origin, foot.Target);
 			var normal = Vector3.TransformNormal(foot.Normal, Matrix4x4.Transpose(model));
-			body.Plant(left, pose, Vector3.Transform(relative, toModel), load * weight, normal);
+			body.PlantFoot(left, pose, Vector3.Transform(relative, toModel), load * weight, normal);
 		}
 
 		private void UpdateSwing(EntityPlayer player, Vector3 velocity, Vector3 carry, float left, float right, bool holding,
@@ -183,7 +182,7 @@ internal sealed partial class ClimbingAnimation {
 				this.swing = this.swingRate = Vector3.Zero;
 				this.catchSpeed = 0;
 			}
-			this.previous.Set(pos.X, pos.Y, pos.Z);
+			this.previous = new FastVec3d(pos.X, pos.Y, pos.Z);
 			this.sampled = frame;
 			this.dimension = pos.Dimension;
 			this.positionVersion = version;
