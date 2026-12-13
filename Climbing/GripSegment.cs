@@ -14,7 +14,7 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 
 	public bool CanAim(GripRay ray, Vector3 eyeOffset, double movement, double angle) {
 		if (this.InReach(ray, eyeOffset, movement) is not { } segment) return false;
-		double error = movement + (ray.Range + ray.EyeHeight + movement) * angle + 0.00001;
+		double error = movement + (ray.Range + movement) * angle + 0.00001;
 		return GripSegment.PassesAim(segment.Start, segment.End, ray.Look, error);
 	}
 
@@ -22,48 +22,18 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		var start = this.Start - eyeOffset;
 		var axis = this.End - this.Start;
 		double reach = ray.Range + movement + tolerance;
-		var span = (First: 1d, Last: 0d);
+		double lengthSq = GripSegment.Dot(axis, axis);
+		double distanceSq = GripSegment.Dot(start, start);
+		if (lengthSq == 0) return distanceSq <= reach * reach ? new GripSegment(start, start) : null;
 
-		if (axis.Y == 0) {
-			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, 0, 1, ref span);
-		} else {
-			double feet = (-ray.EyeHeight - (double)start.Y) / axis.Y;
-			double eye = -(double)start.Y / axis.Y;
-			double low = Math.Clamp(Math.Min(feet, eye), 0, 1), high = Math.Clamp(Math.Max(feet, eye), 0, 1);
-			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, 0, low, ref span);
-			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, low, high, ref span);
-			GripSegment.ClipReach(start, axis, ray.EyeHeight, reach, high, 1, ref span);
-		}
+		double projection = GripSegment.Dot(start, axis);
+		double center = -projection / lengthSq;
+		double remainder = reach * reach - distanceSq + projection * projection / lengthSq;
+		if (remainder < 0) return null;
 
-		return span.First <= span.Last ? new GripSegment(start + (float)span.First * axis, start + (float)span.Last * axis) : null;
-	}
-
-	private static void ClipReach(Vector3 start, Vector3 axis, float eyeHeight, double reach, double low, double high,
-		ref (double First, double Last) span) {
-		var point = start;
-		var delta = axis;
-		double y = start.Y + axis.Y * ((low + high) * 0.5);
-		if (y < -eyeHeight) {
-			point.Y += eyeHeight;
-		} else if (y <= 0) {
-			point.Y = delta.Y = 0;
-		}
-
-		double speedSq = GripSegment.Dot(delta, delta);
-		double distanceSq = GripSegment.Dot(point, point);
-		if (speedSq > 0) {
-			double projection = GripSegment.Dot(point, delta);
-			double center = -projection / speedSq;
-			double remainder = reach * reach - distanceSq + projection * projection / speedSq;
-			if (remainder < 0) return;
-			double width = Math.Sqrt(remainder / speedSq);
-			low = Math.Max(low, center - width);
-			high = Math.Min(high, center + width);
-		} else if (distanceSq > reach * reach) return;
-		if (low > high) return;
-
-		span.First = Math.Min(span.First, low);
-		span.Last = Math.Max(span.Last, high);
+		double width = Math.Sqrt(remainder / lengthSq);
+		double low = Math.Max(0, center - width), high = Math.Min(1, center + width);
+		return low <= high ? new GripSegment(start + (float)low * axis, start + (float)high * axis) : null;
 	}
 
 	internal static bool PassesAim(Vector3 a, Vector3 b, Vector3 look, double error, bool underside = false) {
@@ -134,7 +104,7 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		var sight = new ShaftSight(player, ray, reachable.Start, axis, boxes, spear, anchor, targetBlockId);
 		double at = contact.At;
 		float score = sight.Score(at);
-		if (float.IsFinite(score) && score >= bestScore) return null;
+		if ((ray.DirectOnly || float.IsFinite(score)) && score >= bestScore) return null;
 		if (!float.IsFinite(score) || !sight.Visible(at, out _)) {
 			var visible = GripSearch.For(player)?.VisibleShaft(reachable, sight);
 			if (!contact.AroundBlocker(sight, visible, bestScore, out at, out score)) return null;

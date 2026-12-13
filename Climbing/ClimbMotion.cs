@@ -4,6 +4,16 @@ namespace VintageKnuckle;
 
 internal static class ClimbMotion {
 	public const float PhysicsTicksPerSecond = 60f;
+	public const float GripStepSeconds = 1f / 50;
+	public const float CarryDelaySeconds = 0.1f;
+	private const float StockStandingHeight = 1.85f;
+	public const float WhiteKnuckleScale = ClimbMotion.StockStandingHeight / 2.25f;
+	public const float GripGravity = 35f * ClimbMotion.WhiteKnuckleScale;
+	public const float GripJumpSpeed = 14f * ClimbMotion.WhiteKnuckleScale;
+	public const float FlightControl = 0.3f;
+	public const float WallOffset = 0.09f * ClimbMotion.WhiteKnuckleScale;
+	private const float CarryResponse = 2.3625f;
+	private const float BrakeResponse = 5;
 
 	public static bool RecoilBreaksGrip(Vector3 kick, Vector3 fromGrip) {
 		return Vector3.Dot(kick, fromGrip) > KnuckleConfig.Game.BreakSpeed * fromGrip.Length();
@@ -11,76 +21,55 @@ internal static class ClimbMotion {
 
 	public static Vector3 CameraRight(float yaw) => new(-MathF.Cos(yaw), 0, MathF.Sin(yaw));
 
-	private static bool CanPullUp(float heightBelowGrip, float lookY) {
-		return heightBelowGrip > 0 && lookY >= KnuckleConfig.Game.PullLookY;
+	public static float BodyCenterHeight(float scale) => ClimbMotion.StockStandingHeight * 0.5f * scale;
+
+	public static Vector3 HangSpring(Vector3 fromLip, float scale) {
+		float slack = KnuckleConfig.Game.HangRadius * scale;
+		float distanceSq = fromLip.LengthSquared();
+		if (!(distanceSq > slack * slack)) return Vector3.Zero;
+
+		float distance = MathF.Sqrt(distanceSq);
+		float spring = KnuckleConfig.Game.HangSpring;
+		if (distance > 1.25f * KnuckleConfig.Game.Reach * scale) spring *= 4;
+		return fromLip * (spring * (slack / distance - 1));
 	}
 
-	public static float PullUp(float verticalSpeed, float heightBelowGrip, float lookY, float dt) {
-		if (dt <= 0 || !ClimbMotion.CanPullUp(heightBelowGrip, lookY)) return verticalSpeed;
-		float pullSpeed = KnuckleConfig.Game.PullSpeed;
-		float target = Math.Min(pullSpeed, heightBelowGrip / Math.Max(KnuckleConfig.Game.SlowdownDistance / pullSpeed, dt));
-		return verticalSpeed + Math.Clamp(target - verticalSpeed, 0, KnuckleConfig.Game.PullAcceleration * dt);
+	public static Vector3 ClimbDirection(Vector3 normal) {
+		if (normal.Y == 0) return Vector3.UnitY;
+		if (normal.Y <= -0.9848f) return -Vector3.UnitY * 0.15f;
+
+		var up = Vector3.UnitY - normal * normal.Y;
+		return up.LengthSquared() > 0 ? Vector3.Normalize(up) + normal * 0.1f : Vector3.UnitY;
 	}
 
-	public static Vector3 Steer(Vector3 velocity, Vector3 look, Vector3 right, int forward, int strafe, bool grounded, float dt) {
-		if (grounded) return velocity;
-
-		var wish = forward * look + strafe * right;
-		wish.Y = 0;
-		float strength = wish.Length();
-		if (strength < 0.0001f) return velocity;
-
-		wish /= strength;
-		var push = Math.Clamp(KnuckleConfig.Game.SteeringSpeed - Vector3.Dot(velocity, wish), 0, KnuckleConfig.Game.SteeringAcceleration * Math.Min(1, strength) * dt);
-		return velocity + wish * push;
+	public static Vector3 HangMove(Vector3 look, Vector3 right, Vector3 climb, Vector2 input, bool facingWall) {
+		var forward = facingWall ? Vector3.Normalize(Vector3.Lerp(look, -climb, 0.3f)) : look + climb;
+		return forward * input.Y + right * (input.X * 0.5f);
 	}
 
-	public static Vector3 Swing(Vector3 velocity, Vector3 fromLip, float reach, float dt,
-		Vector3? fromOtherLip = null, float otherReach = 0) {
-		if (dt <= 0) return velocity;
-
-		var step = velocity * dt;
-		var first = ClimbMotion.Limit(step, fromLip, reach);
-		if (fromOtherLip is not Vector3 other || (first + other).LengthSquared() <= otherReach * otherReach) {
-			return first == step ? velocity : first / dt;
-		}
-
-		var second = ClimbMotion.Limit(step, other, otherReach);
-		if ((second + fromLip).LengthSquared() <= reach * reach) return second / dt;
-
-		var between = fromLip - other;
-		var distance = between.Length();
-		if (distance <= Math.Abs(reach - otherReach)) return (reach <= otherReach ? first : second) / dt;
-
-		// the higher hand takes the weight if both arms are too short
-		if (distance > reach + otherReach) return first / dt;
-
-		var axis = between / distance;
-		float along = (reach * reach - otherReach * otherReach + distance * distance) / (2 * distance);
-		var center = axis * along - fromLip;
-
-		var across = step - center;
-		across -= axis * Vector3.Dot(across, axis);
-		float radius = MathF.Sqrt(Math.Max(0, reach * reach - along * along));
-		return (across.LengthSquared() > 0 ? center + Vector3.Normalize(across) * radius : center) / dt;
+	public static Vector3 ApplyHandMotion(Vector3 velocity, Vector3 climb, float pullInput, float holdTime, Handhold hold,
+		bool brake, float dt, ref float pull) {
+		float speed = KnuckleConfig.Game.PullSpeed;
+		pull = Math.Clamp(pull + pullInput * speed, 0, 4 * speed / 3) * hold.Climb;
+		velocity.X += climb.X * pull * dt;
+		velocity.Z += climb.Z * pull * dt;
+		float blend = Math.Min(1, KnuckleConfig.Game.PullResponse * holdTime * hold.Response * dt);
+		velocity.Y += (pull * climb.Y - velocity.Y) * blend + hold.Gravity * dt;
+		return brake ? ClimbMotion.Brake(new Vector3(velocity.X, 0, velocity.Z), dt) : velocity;
 	}
 
-	public static Vector3 SwingExit(Vector3 velocity, Vector3 fromLip, Vector3 step, float reach, float dt) {
-		var end = fromLip + step;
-		var normal = Vector3.Normalize(end);
-		float distance = fromLip.Length();
-		var pull = normal * (Math.Min(0, reach - distance) / dt);
-
-		var tangent = velocity - normal * Vector3.Dot(velocity, normal);
-		const float minTangentSpeed = 0.00001f;
-		if (tangent.LengthSquared() < minTangentSpeed * minTangentSpeed) return pull;
-
-		float speed = Vector3.Cross(fromLip, velocity).Length() / Math.Max(reach, distance);
-		return pull + Vector3.Normalize(tangent) * speed;
+	public static Vector3 CarryHands(Vector3 left, Vector3 right) {
+		var sum = left + right;
+		float lengthSq = sum.LengthSquared();
+		float limitSq = Math.Max(left.LengthSquared(), right.LengthSquared());
+		return (lengthSq <= limitSq ? sum : sum * MathF.Sqrt(limitSq / lengthSq)) * ClimbMotion.CarryResponse;
 	}
 
-	private static Vector3 Limit(Vector3 step, Vector3 fromLip, float reach) {
-		var next = fromLip + step;
-		return next.LengthSquared() <= reach * reach ? step : Vector3.Normalize(next) * reach - fromLip;
-	}
+	public static Vector3 Brake(Vector3 velocity, float dt) => velocity * Math.Max(0, 1 - ClimbMotion.BrakeResponse * dt);
+
+	public static Vector3 HangDrag(Vector3 velocity, float dragMultiplier, float dt) =>
+		velocity * (float)ClimbMotion.DragFactor(velocity.Length(), dt, dragMultiplier);
+
+	public static double DragFactor(double speed, float dt, float multiplier = 1) =>
+		Math.Max(0.5, 1 - KnuckleConfig.Game.AirDrag * speed * dt * multiplier);
 }

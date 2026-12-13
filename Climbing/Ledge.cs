@@ -11,10 +11,16 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 	public long? SpearId { get; init; }
 	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
 	public bool OnBeam { get; init; }
+	public Handhold Handhold { get; init; } = Handhold.Default;
 	public float CollapseDelay { get; init; }
 	public double Top { get; init; } = Y + 1;
 	public double EdgeMin { get; init; } = FaceX == 0 ? X : Z;
 	public double EdgeMax { get; init; } = (FaceX == 0 ? X : Z) + 1;
+
+	public Ledge WithHandhold(Block? block) {
+		var handhold = Handhold.For(block);
+		return this.Handhold == handhold ? this : this with { Handhold = handhold };
+	}
 
 	public static Ledge OnSpear(long spearId, int dimension, double x, double y, double z) =>
 		new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z), dimension,

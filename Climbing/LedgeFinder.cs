@@ -14,6 +14,23 @@ internal static class LedgeFinder {
 		return height > 0 ? (float)(height / 1.7) : 1f;
 	}
 
+	internal static FastVec3d ReachOrigin(EntityPlayer player, Vec3d? feet) {
+		var pos = player.Pos;
+		return LedgeFinder.ReachOrigin(player, new FastVec3d(feet?.X ?? pos.X, feet?.Y ?? pos.Y, feet?.Z ?? pos.Z));
+	}
+
+	internal static FastVec3d ReachOrigin(EntityPlayer player, FastVec3d feet) {
+		var eye = player.LocalEyePos;
+		return feet.AddCopy(eye.X, eye.Y, eye.Z);
+	}
+
+	internal static float CatchRange(EntityPlayer player) => KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
+
+	internal static bool InHoldReach(EntityPlayer player, double x, double y, double z, double allowance = 0, Vec3d? from = null) {
+		double range = 2 * LedgeFinder.CatchRange(player) + allowance;
+		return LedgeFinder.ReachOrigin(player, from).DistanceSq(x, y, z) <= range * range;
+	}
+
 	public static Ledge? FindAt(EntityPlayer player, Vec3f view, Vec3d feet, float sailStep = 0) =>
 		LedgeFinder.FindAt(player, new Vector3(view.X, view.Y, view.Z), feet, sailStep, specialOnly: false);
 
@@ -30,42 +47,46 @@ internal static class LedgeFinder {
 
 	private static Ledge? SearchAt(EntityPlayer player, Vector3 view, Vec3d feet, float sailStep, GripSearch search, bool specialOnly) {
 		var pos = player.Pos;
-		var eye = search.Eye.Set(feet).Add(player.LocalEyePos);
+		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, feet));
 		var look = Vector3.Normalize(view);
-		var eyeHeight = (float)player.LocalEyePos.Y;
-		var range = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
-		var ray = new GripRay(eye, look, eyeHeight, range);
-		var end = search.End.Set(eye).Add(look.X * ray.Length, look.Y * ray.Length, look.Z * ray.Length);
+		float range = LedgeFinder.CatchRange(player);
+		var ray = new GripRay(eye, look, range);
+		var end = search.End.Set(eye).Add(look.X * range, look.Y * range, look.Z * range);
 
 		var boxes = search.Boxes;
 		LedgeFinder.CollectBoxes(player.World.BlockAccessor, pos.Dimension, eye, end, search, boxes);
 		search.Entities(ray);
 		float bestScore = float.PositiveInfinity;
-		Ledge? grip = null;
+		double directDistanceSquared = double.PositiveInfinity;
+		Ledge? grip = null, directGrip = null;
 		int blockCount = specialOnly ? 0 : boxes.Count;
 		for (int i = 0; i < blockCount; i++) {
 			var box = boxes[i];
 			if (!box.CanGrip) continue;
-			if (box.Y2 < feet.Y - 0.05) continue;
 
-			var surface = SurfaceGrip.Find(player, box, eye, end, boxes);
-			if (surface != null && surface.Top >= feet.Y - 0.05) {
-				var point = new Vector3((float)(surface.HitX - eye.X), (float)(surface.Top - eye.Y), (float)(surface.HitZ - eye.Z));
-				float score = ray.Score(point);
-				if (score < bestScore) {
-					grip = surface;
-					bestScore = score;
+			if (SurfaceGrip.TryAim(box, ray, end, search.SightPoint, out float score, out bool direct)) {
+				double distanceSquared = direct ? eye.SquareDistanceTo(search.SightPoint) : double.PositiveInfinity;
+				bool better = direct ? distanceSquared < directDistanceSquared : directGrip is null && score < bestScore;
+				if (better && SurfaceGrip.Contact(player, box, eye, search.SightPoint, boxes) is { } surface) {
+					if (direct) (directGrip, directDistanceSquared) = (surface, distanceSquared);
+					else (grip, bestScore) = (surface, score);
 				}
 			}
 
+			if (directGrip is not null) continue;
 			grip = LedgeFinder.FindEdges(search, ray, box, false, ref bestScore) ?? grip;
-			if (box.CanGripUnderside && box.Y1 >= feet.Y - 0.05)
-				grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
+			if (box.CanGripUnderside) grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
+		}
+		if (directGrip is { } directHit) {
+			// a closer shaft or sail on the ray can still occlude the block face
+			grip = directHit;
+			bestScore = (float)Math.Sqrt(directDistanceSquared);
+			ray = ray with { DirectOnly = true, Range = bestScore };
 		}
 
 		var nearby = NearbyGrips.Find(player, ray);
 		grip = WindmillGrip.Find(player, ray, boxes, nearby.Windmills, sailStep, ref bestScore) ?? grip;
-		grip = BeamGrip.Find(player, ray, boxes, search.Beams(eye, range + eyeHeight), ref bestScore) ?? grip;
+		grip = BeamGrip.Find(player, ray, boxes, search.Beams(eye, range), ref bestScore) ?? grip;
 		return SpearGrip.Find(player, ray, boxes, bestScore, search.Spears) ?? grip;
 	}
 
@@ -174,7 +195,7 @@ internal static class LedgeFinder {
 		using var owned = GripSearch.For(player) == null ? GripSearch.Open(player, false) : null;
 		var search = GripSearch.For(player)!;
 		double lengthSq = start.SquareDistanceTo(end);
-		search.Entities(new GripRay(start, default, 0, (float)Math.Sqrt(lengthSq)));
+		search.Entities(new GripRay(start, default, (float)Math.Sqrt(lengthSq)));
 		foreach (var shadow in search.Shadows) {
 			if (shadow.Entity != ignore && shadow.BlocksSight(start, end)) {
 				blocker = new SightBlocker(shadow.Bounds);
@@ -186,19 +207,12 @@ internal static class LedgeFinder {
 		return search.CustomBlocks(start, end, ignore, out blocker);
 	}
 
-	internal static bool InReach(EntityPlayer player, Vec3d point, double allowance = 0, Vec3d? from = null) =>
-		LedgeFinder.InReach(player, point.X, point.Y, point.Z, allowance, from);
+	internal static bool CatchInReach(EntityPlayer player, Vec3d point, double allowance = 0, Vec3d? from = null) =>
+		LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, allowance, from);
 
-	internal static bool InReach(EntityPlayer player, double x, double y, double z, double allowance, Vec3d? from = null) {
-		var pos = player.Pos;
-		x -= from?.X ?? pos.X;
-		y -= from?.Y ?? pos.Y;
-		z -= from?.Z ?? pos.Z;
-
-		double height = Math.Max(player.LocalEyePos.Y, player.Properties.EyeHeight);
-		y -= Math.Clamp(y, 0, height);
-		double reach = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player) + allowance;
-		return x * x + y * y + z * z <= reach * reach;
+	internal static bool CatchInReach(EntityPlayer player, double x, double y, double z, double allowance, Vec3d? from = null) {
+		double range = LedgeFinder.CatchRange(player) + allowance;
+		return LedgeFinder.ReachOrigin(player, from).DistanceSq(x, y, z) <= range * range;
 	}
 
 	internal static List<CollisionBox> FindGripBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end) {

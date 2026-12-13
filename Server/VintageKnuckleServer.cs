@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -12,6 +13,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private Harmony? harmony;
 	private long tick;
 	private readonly Dictionary<string, Climber> climbers = new();
+	private readonly ConditionalWeakTable<EntityPlayer, ClimberFall> falls = new();
 
 	public override void StartServerSide(ICoreServerAPI api) {
 		this.api = api;
@@ -56,6 +58,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 			postfix: new(VintageKnuckleServer.CheckDroppedSpearPickup));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.OnReceivedClientPos)),
 			postfix: new(VintageKnuckleServer.AfterPlayerPosition));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.OnFallToGround)),
+			prefix: new(VintageKnuckleServer.BeforeLanding));
 		harmony.Patch(AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage)),
 			postfix: new(VintageKnuckleServer.CheckFallDamage));
 	}
@@ -127,10 +131,29 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private static void CheckFallDamage(EntityPlayer __instance, [HarmonyArgument(0)] DamageSource source, ref bool __result) {
 		if (!__result || source.Source != EnumDamageSource.Fall || __instance.World.Side != EnumAppSide.Server || CatchImpact.IsCatch(__instance)) return;
 		var server = __instance.Api.ModLoader.GetModSystem<VintageKnuckleServer>();
-		if (!server.climbers.TryGetValue(__instance.PlayerUID, out var climber) || !climber.Holding) return;
+		if (!server.climbers.TryGetValue(__instance.PlayerUID, out var climber) || !climber.Holding || climber.HasFooting()) return;
 		server.AdvanceStamina(climber);
 		if ((climber.Stamina.CanCover(true) && VintageKnuckleServer.Supported(climber, climber.Left)) ||
 			(climber.Stamina.CanCover(false) && VintageKnuckleServer.Supported(climber, climber.Right))) __result = false;
+	}
+
+	private static void BeforeLanding(EntityPlayer __instance, [HarmonyArgument(0)] ref double motionY) {
+		if (!__instance.OnGround || __instance.Api is not ICoreServerAPI api) return;
+
+		var server = api.ModLoader.GetModSystem<VintageKnuckleServer>();
+		if (!server.falls.TryGetValue(__instance, out var fall)) return;
+		if (server.climbers.TryGetValue(__instance.PlayerUID, out var climber) && climber.Climbing) {
+			if (!climber.HasFooting()) return;
+			fall.Record(__instance, grounded: true);
+			if (fall.Drop > 0 || fall.MotionY < 0) {
+				motionY = Math.Min(motionY, fall.MotionY);
+				// vanilla replaces the fall origin with the grounded pose after this callback
+				double drop = Math.Max(fall.Drop, __instance.PositionBeforeFalling.Y - __instance.Pos.Y);
+				if (motionY == 0) motionY = CatchImpact.EstimateMotion(__instance, drop);
+				__instance.PositionBeforeFalling.Y = __instance.Pos.Y + drop;
+			}
+		}
+		fall.Reset(__instance.Pos.Y);
 	}
 
 	private void Change(IServerPlayer sender, GripChange change) {
@@ -170,31 +193,33 @@ public sealed class VintageKnuckleServer : ModSystem {
 		bool wasHolding = climber.Holding;
 
 		int left = 0, right = 0;
+		this.Release(climber, change.ChangeLeft, change.ChangeRight, change.Jump && change.Left == null && change.Right == null);
 		if (change.ChangeLeft) left = this.Register(climber, change, true);
 		if (change.ChangeRight) right = this.Register(climber, change, false);
 		bool settled = this.ResolvePending(climber, ref left, ref right, wasHolding);
 		if (change.ChangeLeft && climber.Left.Waiting != null) this.SetHold(climber, climber.Left, null);
 		if (change.ChangeRight && climber.Right.Waiting != null) this.SetHold(climber, climber.Right, null);
 		climber.SettleStamina(ref left, ref right);
-		if (climber.Holding) VintageKnuckleServer.ApplyImpact(climber, change, wasHolding);
 		if (entering || change.Jump || settled || climber.Stowed != change.Stowed || climber.FinishedPending ||
 			left != 0 || right != 0 || climber.Stamina.CorrectionRequired)
 			this.SendState(climber, left, right);
 		climber.UpdateHunger(climber.Holding && !climber.Grounded);
 	}
 
-	private static void ApplyImpact(Climber climber, GripChange change, bool wasHolding) {
-		if (climber.LastImpact >= change.Revision) return;
+	private void ApplyImpact(Climber climber, GripChange change, bool wasHolding) {
+		if (wasHolding || climber.LastImpact >= change.Revision) return;
 		climber.LastImpact = change.Revision;
-		if (wasHolding) return;
+
+		var player = climber.Entity;
 		climber.Grounded = climber.HasFooting();
 		if (climber.Grounded) return;
 
-		var player = climber.Entity;
-		double drop = player.PositionBeforeFalling.Y - player.Pos.Y;
-		CatchImpact.Apply(player, drop, Math.Min(climber.FallMotion, player.Pos.Motion.Y));
+		var fall = this.falls.GetOrCreateValue(player);
+		fall.Record(player);
+		double drop = fall.Drop, motionY = fall.MotionY;
+		fall.Reset(player.Pos.Y);
 		player.PositionBeforeFalling.Set(player.Pos);
-		climber.FallMotion = 0;
+		CatchImpact.Apply(player, drop, motionY);
 	}
 
 	private int Register(Climber climber, GripChange change, bool left) {
@@ -207,11 +232,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 			if (request is null && now >= previous.Starts) this.RememberRelease(climber, hand, previous, left);
 			else previous.Valid = false;
 		}
-		if (request is null && change.Jump && hand.Active is { } grip && now >= grip.Starts) {
-			climber.Stamina.Jump(grip, left);
-			hand.GrabAfter = now + KnuckleConfig.Game.JumpDelayMs;
-		}
-
 		hand.Revision = change.Revision;
 		if (request is null || !change.Stance || !climber.CanCatch(hand)) {
 			hand.Drop(player);
@@ -230,8 +250,30 @@ public sealed class VintageKnuckleServer : ModSystem {
 		};
 		climber.Stamina.Settle();
 		if (now >= starts) climber.Stamina.Begin(attempt, left);
-		if (!climber.Holding) climber.FallMotion = Math.Min(climber.FallMotion, player.Pos.Motion.Y);
+		if (!climber.Holding && !climber.HasFooting()) this.falls.GetOrCreateValue(player).Record(player);
 		return 0;
+	}
+
+	private void Release(Climber climber, bool releaseLeft, bool releaseRight, bool jump) {
+		long now = this.api.World.ElapsedMilliseconds;
+		var left = climber.Left.Active is { } leftGrip && now >= leftGrip.Starts ? leftGrip : null;
+		var right = climber.Right.Active is { } rightGrip && now >= rightGrip.Starts ? rightGrip : null;
+		releaseLeft &= left != null;
+		releaseRight &= right != null;
+		if (!releaseLeft && !releaseRight) return;
+
+		var settings = KnuckleConfig.Game;
+		bool groundJump = jump && (climber.HasFooting() ||
+			climber.LastGroundMs is { } groundMs && now - groundMs < settings.CoyoteTimeMs);
+		climber.Stamina.Release(left, right, releaseLeft, releaseRight, jump, groundJump);
+		if (releaseLeft) climber.Left.GrabAfter = now + VintageKnuckleServer.RegrabDelay(left!, settings, jump, groundJump);
+		if (releaseRight) climber.Right.GrabAfter = now + VintageKnuckleServer.RegrabDelay(right!, settings, jump, groundJump);
+	}
+
+	private static long RegrabDelay(GripAttempt grip, KnuckleSettings settings, bool jump, bool groundJump) {
+		var hold = grip.Contact?.Handhold ?? Handhold.Default;
+		return jump && hold.DropOnJump && (hold.AllowAirborneJump || groundJump)
+			? settings.JumpDelayMs : (long)Math.Ceiling(settings.SlipDelay * 1000);
 	}
 
 	private void RememberRelease(Climber climber, Climber.Hand hand, GripAttempt attempt, bool left) {
@@ -270,11 +312,14 @@ public sealed class VintageKnuckleServer : ModSystem {
 			if (point.OnSail) {
 				var sail = WindmillGrip.Resolve(player.World, grip, out _, out var angular);
 				supportedNow = sail != null && WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace);
-			} else supportedNow = LedgeFinder.InReach(player, grip.Position, KnuckleConfig.Game.HoldAllowance);
+			} else supportedNow = LedgeFinder.InHoldReach(player, grip.HitX, grip.Top, grip.HitZ, KnuckleConfig.Game.HoldAllowance);
 		}
 		if (from != null && grip == null) waiting = true;
 		if (grip != null || !waiting || point.SweptFrom == null || point.OnSail) return grip;
-		if (!released && !LedgeFinder.InReach(player, point.Position, KnuckleConfig.Game.HoldAllowance)) return null;
+		if (!released) {
+			var target = point.Position;
+			if (!LedgeFinder.InHoldReach(player, target.X, target.Y, target.Z, KnuckleConfig.Game.HoldAllowance)) return null;
+		}
 
 		// the hand can see through an opening between two vanilla position packets
 		long since = attempt.Starts - grace;
@@ -338,7 +383,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 			climber.Stamina.Settle();
 			if (!releasedCatch) this.SetHold(climber, hand, grip);
 			if (releasedCatch || !climber.Stamina.Exhausted(attempt, left))
-				VintageKnuckleServer.ApplyImpact(climber, attempt.Catch, alreadyHolding);
+				this.ApplyImpact(climber, attempt.Catch, alreadyHolding);
 		}
 
 		if (hand.Active is { } current && (current.Valid == false ||
@@ -357,6 +402,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var state = climber.Snapshot();
 		state.ReleaseLeft = left;
 		state.ReleaseRight = right;
+		state.LeftSlip = left != 0 && climber.Left.SlipRevision == left;
+		state.RightSlip = right != 0 && climber.Right.SlipRevision == right;
 		climber.LastSent = state;
 		climber.NextSync = this.api.World.ElapsedMilliseconds + 2000;
 		this.channel.SendPacket(state, climber.Owner);
@@ -371,11 +418,14 @@ public sealed class VintageKnuckleServer : ModSystem {
 			climber.Stop();
 			climber.Entity = current;
 		}
+		if (from < now && (climber.Climbing || !climber.Rested)) {
+			climber.Grounded = climber.HasFooting();
+			if (climber.Grounded) climber.LastGroundMs = now;
+		}
 		if (climber.Left.Active == null && climber.Right.Active == null && climber.Rested && !climber.Stamina.Pending &&
 			!climber.Stamina.CorrectionRequired) return;
 
 		if (from < now) {
-			climber.Grounded = climber.HasFooting();
 			climber.Stamina.Advance(from, now, climber.Left.Active, climber.Right.Active,
 				climber.Grounded, climber.Entity.Controls.TriesToMove);
 		}
@@ -390,12 +440,17 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private static void AfterPlayerPosition(EntityBehaviorPlayerPhysics __instance) {
 		if (__instance.Entity is not EntityPlayer player || player.Api is not ICoreServerAPI api) return;
 		var server = api.ModLoader.GetModSystem<VintageKnuckleServer>();
-		if (!server.climbers.TryGetValue(player.PlayerUID, out var climber) || climber.Entity != player || !climber.Climbing) return;
+		var fall = server.falls.GetOrCreateValue(player);
+		if (!server.climbers.TryGetValue(player.PlayerUID, out var climber) || climber.Entity != player || !climber.Climbing) {
+			fall.Record(player, player.OnGround);
+			return;
+		}
+
+		fall.Record(player, climber.HasFooting(), climber.Holding);
 		long now = api.World.ElapsedMilliseconds;
 		if (!climber.CanClimb) climber.Positions.Clear();
 		else if (!climber.Positions.Record(player, now)) return;
 		if (!climber.Left.Pending && !climber.Right.Pending) return;
-		if (!climber.Holding) climber.FallMotion = Math.Min(climber.FallMotion, player.Pos.Motion.Y);
 		if ((climber.Left.Pending && climber.Left.CanValidate(now)) || (climber.Right.Pending && climber.Right.CanValidate(now)))
 			server.Update(climber, checkSupport: false);
 	}
@@ -416,10 +471,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 			climber.SetStowed(hands);
 		}
 		if (!climber.Climbing) return;
-		if (!climber.Holding) {
-			var motion = climber.Entity.Pos.Motion.Y;
-			climber.FallMotion = climber.Left.Pending || climber.Right.Pending ? Math.Min(climber.FallMotion, motion) : motion;
-		}
 
 		int left = 0, right = 0;
 		bool settled = this.ResolvePending(climber, ref left, ref right);
@@ -450,6 +501,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 			if (supported) supported = !BlockCollapse.TryCollapse(this.api.World, climber.Owner, hold);
 		}
 		if (supported) return 0;
+		this.Release(climber, left, !left, jump: false);
 		hand.Drop(player);
 		return hand.Revision;
 	}
@@ -467,7 +519,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 			if (WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace)) hand.LastSailReach = now;
 			return now - hand.LastSailReach <= grace;
 		}
-		return LedgeFinder.InReach(player, hand.Point, KnuckleConfig.Game.HoldAllowance) && hold.HasSupport(player, hand.Block, hand.Point);
+		return LedgeFinder.InHoldReach(player, hold.HitX, hold.Top, hold.HitZ, KnuckleConfig.Game.HoldAllowance) &&
+			hold.HasSupport(player, hand.Block, hand.Point);
 	}
 
 	private Climber Track(IServerPlayer player) {
@@ -504,7 +557,10 @@ public sealed class VintageKnuckleServer : ModSystem {
 		this.SendState(climber, left, right);
 	}
 
-	private void Died(IServerPlayer player, DamageSource source) => this.Stop(player);
+	private void Died(IServerPlayer player, DamageSource source) {
+		this.falls.Remove(player.Entity);
+		this.Stop(player);
+	}
 
 	private void SavePlayers() {
 		foreach (var climber in this.climbers.Values) climber.Save();

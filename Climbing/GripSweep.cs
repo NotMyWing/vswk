@@ -48,22 +48,20 @@ internal static class GripSweep {
 	}
 
 	private ref struct Sweep(EntityPlayer player, Path path, double travel, double angleTravel) {
-		private readonly float range = KnuckleConfig.Game.Reach * LedgeFinder.ModelScale(player);
-		private readonly float eyeHeight = (float)player.LocalEyePos.Y;
+		private readonly float range = LedgeFinder.CatchRange(player);
 		private Candidates candidates = null!;
 		private double displacement, last = -1;
 		private int steps, tested;
 		private Ledge? knownHit;
 
 		public Ledge? Find(bool includeStart) {
-			double reach = this.range + this.eyeHeight;
-			this.displacement = travel + reach * angleTravel;
+			this.displacement = travel + this.range * angleTravel;
 			if (!double.IsFinite(this.displacement)) return null;
 
 			using var owned = GripSearch.For(player) is not { InRay: false } ? GripSearch.Open(player, cacheShapes: true) : null;
 			var search = GripSearch.For(player)!;
 			this.candidates = search.Candidates;
-			search.CacheSight(travel == 0 ? this.EyeFrom(path.Start) : null);
+			search.CacheSight(travel == 0 ? LedgeFinder.ReachOrigin(player, path.Start) : null);
 			if (includeStart && this.At(0) is { } initial) return initial;
 			this.steps = (int)Math.Clamp(Math.Ceiling(this.displacement / GripSweep.SampleSpacing), 1, int.MaxValue - 1);
 			if (travel > 0) {
@@ -93,18 +91,10 @@ internal static class GripSweep {
 			return this.knownHit ?? (this.tested < this.steps ? this.At(1) : null);
 		}
 
-		private FastVec3d EyeFrom(FastVec3d feet) {
-			var eye = player.LocalEyePos;
-			return feet.AddCopy(eye.X, eye.Y, eye.Z);
-		}
-
-		private Vec3d Eye(double t, Vec3d result) {
-			var eye = this.EyeFrom(path.Feet(t));
-			return result.Set(eye.X, eye.Y, eye.Z);
-		}
+		private Vec3d Eye(double t, Vec3d result) => result.Set(LedgeFinder.ReachOrigin(player, path.Feet(t)));
 
 		private GripRay Ray(double t, Vec3d eye) =>
-			new(this.Eye(t, eye), Vector3.Normalize(path.View(t)), this.eyeHeight, this.range);
+			new(this.Eye(t, eye), Vector3.Normalize(path.View(t)), this.range);
 
 		private Ledge? At(double t, bool specialOnly = false) {
 			if (t == this.last) return null;
@@ -183,7 +173,7 @@ internal static class GripSweep {
 			foreach (var spear in search.Spears) {
 				if (SpearGrip.ShaftAt(spear, ray.Eye) is { } shaft) this.shafts.Add(shaft);
 			}
-			BeamGrip.CollectSegments(ray.Eye, search.Beams(ray.Eye, ray.Range + ray.EyeHeight + movement), this.shafts);
+			BeamGrip.CollectSegments(ray.Eye, search.Beams(ray.Eye, ray.Range + movement), this.shafts);
 			foreach (var mill in NearbyGrips.Find(player, ray).Windmills) {
 				if (mill.ForSweep(ray, movement) is not { } sail) continue;
 				for (int face = 0; face < sail.Shape.Faces.Length; face++) {
@@ -193,15 +183,15 @@ internal static class GripSweep {
 			double range = ray.Range + GripSweep.Roundoff;
 			var startEye = this.StartEye;
 			var endEye = this.EndEye;
-			double floor = Math.Min(startEye.Y, endEye.Y) - ray.EyeHeight - 0.05;
+			double floor = Math.Min(startEye.Y, endEye.Y) - range;
 			double ceiling = Math.Max(startEye.Y, endEye.Y) + range;
 			// the exact probes reuse these vectors after the gather
 			var min = this.Feet.Set(Math.Min(startEye.X, endEye.X) - range, floor,
 				Math.Min(startEye.Z, endEye.Z) - range);
 			var max = this.ProbeEye.Set(Math.Max(startEye.X, endEye.X) + range, ceiling,
 				Math.Max(startEye.Z, endEye.Z) + range);
-			var end = this.RayEnd(ray, angle);
-			double pad = movement + (ray.Range + ray.EyeHeight) * angle + GripSweep.Roundoff;
+			var end = this.RayEnd(ray);
+			double pad = movement + ray.Range * angle + GripSweep.Roundoff;
 			min.Set(Math.Max(min.X, Math.Min(ray.Eye.X, end.X) - pad), Math.Max(min.Y, Math.Min(ray.Eye.Y, end.Y) - pad),
 				Math.Max(min.Z, Math.Min(ray.Eye.Z, end.Z) - pad));
 			max.Set(Math.Min(max.X, Math.Max(ray.Eye.X, end.X) + pad), Math.Min(max.Y, Math.Max(ray.Eye.Y, end.Y) + pad),
@@ -209,10 +199,10 @@ internal static class GripSweep {
 			LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, min, max, search, this.boxes);
 			foreach (var box in this.boxes) {
 				if (!box.CanGrip) continue;
-				if (box.Y2 < floor - GripSweep.Roundoff) continue;
+				if (box.Y2 < floor) continue;
 				if (box.GrippableSurface) this.surfaces.Add(box);
 				bool top = box.Y2 <= ceiling;
-				bool underside = box.Y1 >= floor - GripSweep.Roundoff && box.Y1 <= ceiling && box.CanGripUnderside;
+				bool underside = box.Y1 >= floor && box.Y1 <= ceiling && box.CanGripUnderside;
 				foreach (var face in BlockFacing.HORIZONTALS) {
 					if (top) this.AddEdge(new BlockEdge(box, face, underside: false), null, angle);
 					if (underside) this.AddEdge(new BlockEdge(box, face, underside: true), box, angle);
@@ -352,46 +342,31 @@ internal static class GripSweep {
 		public bool CanReach(GripRay ray, double movement, double angle) {
 			foreach (var (edge, span, ceiling) in this.edges) {
 				if (this.fixedEye && this.search.HiddenEdge(edge)) continue;
-				if (edge.Height < ray.Eye.Y - ray.EyeHeight - 0.05 - movement - GripSweep.Roundoff) continue;
 				if (GripSweep.CanAim(ray, edge, span, ceiling.HasValue, movement, angle)) return true;
 			}
 
 			if (this.surfaces.Count == 0) return false;
-			var end = this.RayEnd(ray, angle);
-			double pad = movement + (ray.Range + ray.EyeHeight) * angle + GripSweep.Roundoff;
+			double pad = movement + ray.Range * angle + GripSweep.Roundoff;
 			foreach (var box in this.surfaces) {
-				if (box.Y2 < ray.Eye.Y - ray.EyeHeight - 0.05 - movement - GripSweep.Roundoff) continue;
-				if (box.X2 >= Math.Min(ray.Eye.X, end.X) - pad && box.X1 <= Math.Max(ray.Eye.X, end.X) + pad &&
-					box.Y2 >= Math.Min(ray.Eye.Y, end.Y) - pad && box.Y1 <= Math.Max(ray.Eye.Y, end.Y) + pad &&
-					box.Z2 >= Math.Min(ray.Eye.Z, end.Z) - pad && box.Z1 <= Math.Max(ray.Eye.Z, end.Z) + pad) return true;
+				if (SurfaceGrip.MayAim(box, ray, pad)) return true;
 			}
 			return false;
 		}
 
 		public bool HasContact(GripRay ray) {
-			double floor = ray.Eye.Y - ray.EyeHeight - 0.05 - GripSweep.Roundoff;
 			Vec3d? end = null;
 			foreach (var (edge, span, ceiling) in this.edges) {
-				if (edge.Height < floor || (this.fixedEye && this.search.HiddenEdge(edge))) continue;
-				bool aimedAtFace = ceiling is { } box && box.HitsUnderside(ray.Eye, end ??= this.RayEnd(ray, 0));
+				if (this.fixedEye && this.search.HiddenEdge(edge)) continue;
+				bool aimedAtFace = ceiling is { } box && box.HitsUnderside(ray.Eye, end ??= this.RayEnd(ray));
 				if (GripAim.TryEdge(ray, edge, span, aimedAtFace, out var contact) &&
 					(!this.fixedEye || this.search.MaySee(edge, contact, ray.Eye))) return true;
 			}
 			if (this.surfaces.Count == 0) return false;
-			end ??= this.RayEnd(ray, 0);
+			end ??= this.RayEnd(ray);
+			var hit = this.search.SightPoint;
 			foreach (var box in this.surfaces) {
-				if (box.Y2 < floor || !SurfaceGrip.Intersects(box, ray.Eye, end, out double at)) continue;
-				var hit = ray.Eye.AddCopy((end.X - ray.Eye.X) * at, (end.Y - ray.Eye.Y) * at, (end.Z - ray.Eye.Z) * at);
-				if (hit.Y < floor || !float.IsFinite(ray.Score(GripSegment.Offset(hit, ray.Eye)))) continue;
-				bool blocked = false;
-				foreach (var other in this.boxes) {
-					if (other == box || !other.BlocksSight(ray.Eye, hit)) continue;
-					blocked = true;
-					break;
-				}
-				if (blocked) continue;
-				var face = SurfaceGrip.Face(this.search.Player, box, ray.Eye, hit);
-				if (!LedgeFinder.EntityBlocksGrip(this.search.Player, ray.Eye, hit, face.Normali.X, face.Normali.Z)) return true;
+				if (SurfaceGrip.TryAim(box, ray, end, hit, out _, out _) &&
+					SurfaceGrip.VisibleFace(this.search.Player, box, ray.Eye, hit, this.boxes) != null) return true;
 			}
 			return false;
 		}
@@ -408,10 +383,7 @@ internal static class GripSweep {
 			return false;
 		}
 
-		private Vec3d RayEnd(GripRay ray, double angle) {
-			float length = ray.Look.Y - angle < 0 ? ray.Range + ray.EyeHeight : ray.Range;
-			return this.rayEnd.Set(ray.Eye).Add(length * ray.Look.X, length * ray.Look.Y, length * ray.Look.Z);
-		}
+		private Vec3d RayEnd(GripRay ray) => this.rayEnd.Set(ray.Eye).Add(ray.Range * ray.Look.X, ray.Range * ray.Look.Y, ray.Range * ray.Look.Z);
 	}
 
 	private static bool CanAim(GripRay ray, BlockEdge edge, (double Min, double Max) span, bool underside, double movement, double angle) {
@@ -423,7 +395,7 @@ internal static class GripSweep {
 		float y = (float)(edge.Height - ray.Eye.Y);
 		var a = new Vector3((float)(ax - ray.Eye.X), y, (float)(az - ray.Eye.Z));
 		var b = new Vector3((float)(bx - ray.Eye.X), y, (float)(bz - ray.Eye.Z));
-		double error = movement + (ray.Range + ray.EyeHeight + movement) * angle + GripSweep.Roundoff;
+		double error = movement + (ray.Range + movement) * angle + GripSweep.Roundoff;
 		return GripSegment.PassesAim(a, b, ray.Look, error, underside);
 	}
 }

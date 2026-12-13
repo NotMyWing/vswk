@@ -11,8 +11,8 @@ internal sealed class Grip {
 	private readonly BlockPos block = new(0);
 	private readonly Vec3d point = new();
 	private readonly HandStamina stamina = new();
-	private float cooldown, settleTime;
-	private bool pressed, exhausted;
+	private float holdTime;
+	private bool pressed, releasedLocally;
 
 	public float Stamina => this.stamina.Amount;
 	public float Strain => 1 - this.Stamina / 100;
@@ -22,29 +22,41 @@ internal sealed class Grip {
 	public void Reset() {
 		this.Release();
 		this.stamina.Set();
-		this.cooldown = 0;
-		this.exhausted = false;
+		this.releasedLocally = false;
 	}
 
-	public void Remember(EntityPlayer player, Ledge? ledge, bool free) {
+	public Ledge? Remember(EntityPlayer player, Ledge? ledge, bool free) {
 		if (!free || !this.Available) {
 			this.remembered = null;
-		} else if (ledge != null) {
-			this.remembered = ledge;
-			this.seenAt = player.World.ElapsedMilliseconds;
-			this.seenVersion = player.WatchedAttributes.GetInt("positionVersionNumber");
+			return null;
 		}
+		if (ledge is null) return this.RecentLip(player);
+
+		this.remembered = ledge;
+		this.seenAt = player.World.ElapsedMilliseconds;
+		this.seenVersion = player.WatchedAttributes.GetInt("positionVersionNumber");
+		return ledge;
+	}
+
+	private Ledge? RecentLip(EntityPlayer player) {
+		if (this.remembered is not { } lip || lip.Dimension != player.Pos.Dimension) return null;
+		if (player.World.ElapsedMilliseconds - this.seenAt >= KnuckleConfig.Game.GrabMemoryMs) return null;
+
+		return this.seenVersion == player.WatchedAttributes.GetInt("positionVersionNumber") ? lip : null;
 	}
 
 	public Ledge? Recall(EntityPlayer player) {
-		var ledge = this.remembered;
-		this.remembered = null;
-		if (ledge == null || ledge.Dimension != player.Pos.Dimension ||
-			player.World.ElapsedMilliseconds - this.seenAt >= KnuckleConfig.Game.GrabMemoryMs ||
-			this.seenVersion != player.WatchedAttributes.GetInt("positionVersionNumber")) return null;
+		if (!this.CanCatch) return null;
 
+		var lip = this.RecentLip(player);
+		this.remembered = null;
+		return lip is null ? null : Grip.ValidateRemembered(player, lip);
+	}
+
+	public static Ledge? ValidateRemembered(EntityPlayer player, Ledge ledge) {
 		var live = WindmillGrip.Resolve(player.World, ledge, out _);
-		if (live == null || !LedgeFinder.InReach(player, live.Position)) return null;
+		if (live is null || !LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, allowance: 0)) return null;
+
 		return GripValidation.Verify(player, GripPoint.ForCatch(live), out _, graceMs: 0);
 	}
 
@@ -53,18 +65,18 @@ internal sealed class Grip {
 	public void Release() {
 		this.remembered = null;
 		this.pressed = false;
-		this.hold = null;
+		if (this.Hold != null) this.LoseSupport();
 	}
 
-	public bool Available => this.Hold == null && this.cooldown <= 0 && this.stamina.Ready;
+	public bool Available => this.Hold == null && this.stamina.Ready;
 	public bool CanCatch => this.pressed && this.Available;
 
 	public bool Catch(Ledge ledge) {
 		if (!this.CanCatch) return false;
 
 		this.remembered = null;
-		this.settleTime = 0;
-		this.exhausted = false;
+		this.holdTime = 0;
+		this.releasedLocally = false;
 		this.block.Set(ledge.X, ledge.Y, ledge.Z);
 		this.block.dimension = ledge.Dimension;
 		this.point.Set(ledge.HitX, ledge.Top, ledge.HitZ);
@@ -77,50 +89,50 @@ internal sealed class Grip {
 		if (!HandCompat.CanGrip(player, left) || lip.Dimension != player.Pos.Dimension || !lip.HasSupport(player, this.block, this.point)) this.LoseSupport();
 	}
 
-	public float SwingRadius(float distance, float scale, float dt) {
-		float target = KnuckleConfig.Game.HangRadius * scale;
-		float easeIn = KnuckleConfig.Game.SettleSeconds;
-		this.settleTime = Math.Min(easeIn, this.settleTime + dt);
-		if (distance <= target) return target;
-
-		float speed = KnuckleConfig.Game.SettleSpeed * scale * (this.settleTime / easeIn);
-		float excess = distance - target;
-		float pull = Math.Min(speed * dt, excess * (1 - MathF.Exp(-KnuckleConfig.Game.SettleRate * dt)));
-		return distance - pull;
+	public float BeginHoldStep(float dt) {
+		float start = this.holdTime;
+		this.holdTime = Math.Min(2, start + dt);
+		return start;
 	}
 
-	public void LoseSupport(bool exhausted = false) {
-		this.hold = null;
-		this.cooldown = exhausted ? 0 : KnuckleConfig.Game.SlipDelay;
+	public void LoseSupport(bool exhausted = false, bool synced = false) {
+		if (synced) this.hold = null;
+		else this.Drop(exhausted ? KnuckleConfig.Game.RestSeconds : KnuckleConfig.Game.SlipDelay);
 	}
 
-	public void Launch() {
-		if (this.Hold == null) return;
+	public void Launch(int hands) {
+		if (this.Hold is not { Handhold.DropOnJump: true } lip) return;
 
-		this.cooldown = KnuckleConfig.Game.JumpDelayMs / 1000f;
-		this.exhausted = this.stamina.Jump(KnuckleConfig.Game.StaminaRates(grounded: false, moving: false));
+		var settings = KnuckleConfig.Game;
+		this.stamina.Jump(settings.StaminaRates(grounded: false, moving: false), lip.Handhold.JumpStrain, hands);
+		this.Drop(settings.JumpDelayMs / 1000f);
+	}
+
+	private void Drop(float regrabSeconds) {
+		this.stamina.Release(regrabSeconds, KnuckleConfig.Game.ReleaseRecoverySeconds);
+		this.releasedLocally = true;
 		this.hold = null;
 	}
 
 	public Ledge? Tick(float dt, int hands, HandStamina.Rates rates) {
-		this.cooldown = Math.Max(0, this.cooldown - dt);
-
 		var lip = this.Hold;
-		if (!this.stamina.Tick(dt, lip != null, hands, rates)) return null;
+		if (!this.stamina.Tick(dt, lip != null, hands, rates, lip?.Handhold.Strain ?? 1)) return null;
 
-		this.exhausted = true;
+		this.releasedLocally = true;
 		this.hold = null;
 		return lip;
 	}
 
-	public void SyncStamina(float amount, float rest, bool released = false) {
-		// a late slip packet would restart the timer
-		if (this.exhausted && released && rest <= 0 && amount > 0) this.exhausted = false;
-		else if (this.exhausted) rest = rest > 0 ? Math.Min(rest, this.stamina.Rest) : this.stamina.Rest;
-		else if (rest > 0) this.exhausted = true;
+	public void SyncStamina(float amount, float rest, float recoveryDelay, bool released) {
+		// a late acknowledgment must not restart a locally predicted release timer
+		if (released && this.releasedLocally) {
+			rest = rest > 0 ? Math.Min(rest, this.stamina.Rest) : this.stamina.Rest;
+			recoveryDelay = Math.Min(recoveryDelay, this.stamina.RecoveryDelay);
+		}
 
 		// a hand can spend a point while the packet is on its way
-		if (rest > 0 || this.stamina.Rest > 0 || this.stamina.Ready != (amount > 0) || Math.Abs(this.Stamina - amount) > 1)
-			this.stamina.Set(amount, rest);
+		if (rest != this.stamina.Rest || recoveryDelay != this.stamina.RecoveryDelay ||
+			this.stamina.Ready != (rest <= 0 && amount > HandStamina.SlipThreshold) || Math.Abs(this.Stamina - amount) > 1)
+			this.stamina.Set(amount, rest, recoveryDelay);
 	}
 }

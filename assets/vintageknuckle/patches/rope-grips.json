@@ -1,0 +1,14 @@
+[
+	{
+		"op": "add",
+		"file": "game:blocktypes/reed/ropeladder.json",
+		"path": "/attributes/vintageKnuckleGrip",
+		"value": { "drag": 50, "strain": 0.5, "carry": 3 }
+	},
+	{
+		"op": "add",
+		"file": "game:blocktypes/cloth/ropebeam.json",
+		"path": "/attributes/vintageKnuckleGrip",
+		"value": { "drag": 50, "strain": 0.5, "carry": 3 }
+	}
+]

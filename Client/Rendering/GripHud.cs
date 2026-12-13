@@ -10,7 +10,8 @@ internal sealed class GripHud : HudElement {
 	private readonly int palm, fist, blocked;
 	private readonly Vec4f tint = new();
 	private float phase;
-	public bool ShowFreeHands, InReach;
+	public bool ShowFreeHands;
+	public (bool Left, bool Right) InReach;
 
 	public GripHud(ICoreClientAPI api, Grip left, Grip right) : base(api) {
 		this.left = left;
@@ -44,7 +45,8 @@ internal sealed class GripHud : HudElement {
 		float x = render.FrameWidth * 0.5f + side * (size * 0.47f + 2.5f * scale * cos);
 		float y = (render.FrameHeight - size) * 0.5f + side * 1.5f * scale * sin;
 
-		float opacity = holding || (!occupied && this.InReach && grip.Available) ? 1f : KnuckleConfig.Local.IdleOpacity;
+		bool inReach = leftSide ? this.InReach.Left : this.InReach.Right;
+		float opacity = holding || (!occupied && inReach && grip.Available) ? 1f : KnuckleConfig.Local.IdleOpacity;
 		float cool = 1f - 0.95f * grip.Strain;
 		float width = side * size * (holding ? 96f : 104f) / 128f;
 		this.tint.Set(1f, cool, cool, opacity);

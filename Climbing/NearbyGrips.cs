@@ -37,7 +37,7 @@ internal sealed class NearbyGrips {
 		int x = (int)Math.Floor(ray.Eye.X);
 		int y = (int)Math.Floor(ray.Eye.Y + pos.InternalY - pos.Y);
 		int z = (int)Math.Floor(ray.Eye.Z);
-		int radius = WindmillGrip.SearchRadius + 1 + (int)Math.Ceiling(ray.Range + ray.EyeHeight);
+		int radius = WindmillGrip.SearchRadius + 1 + (int)Math.Ceiling(ray.Range);
 		var min = (X: NearbyGrips.Chunk(x - radius), Y: NearbyGrips.Chunk(y - radius), Z: NearbyGrips.Chunk(z - radius));
 		var max = (X: NearbyGrips.Chunk(x + radius), Y: NearbyGrips.Chunk(y + radius), Z: NearbyGrips.Chunk(z + radius));
 		if (nowMs < this.nextRefreshMs && this.dimension == dimension && this.minChunk == min && this.maxChunk == max) return;

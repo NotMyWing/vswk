@@ -91,7 +91,7 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 				return;
 			}
 			if (observed is not null &&
-				!LedgeFinder.InReach(observed, lip.HitX, lip.Top, lip.HitZ, KnuckleConfig.Game.HoldAllowance + 1)) {
+				!LedgeFinder.InHoldReach(observed, lip.HitX, lip.Top, lip.HitZ, KnuckleConfig.Game.HoldAllowance + 1)) {
 				this.Contact = null;
 				return;
 			}

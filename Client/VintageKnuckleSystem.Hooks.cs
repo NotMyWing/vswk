@@ -16,6 +16,9 @@ namespace VintageKnuckle;
 
 public sealed partial class VintageKnuckleSystem {
 	private readonly Vec3d stepProbe = new();
+	private (int Dimension, int PositionVersion)? gripFlight;
+	private GripJump? pendingGripJump;
+	private bool applyingPlayerPhysics;
 
 	private static readonly Action<SystemMouseInWorldInteractions, float> EndHandUse =
 		AccessTools.Method(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction")
@@ -92,7 +95,9 @@ public sealed partial class VintageKnuckleSystem {
 			transpiler: jumpInput);
 
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModulePlayerInAir), nameof(PModulePlayerInAir.ApplyFreeFall)),
-			transpiler: new(VintageKnuckleSystem.AirControl));
+			prefix: new(VintageKnuckleSystem.UseNativeAirSteering), transpiler: new(VintageKnuckleSystem.AirControl));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModuleGravity), nameof(PModuleGravity.DoApply)),
+			prefix: new(VintageKnuckleSystem.ApplyGripGravity));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PModuleMotionDrag), nameof(PModuleMotionDrag.DoApply)),
 			prefix: new(VintageKnuckleSystem.ApplyAirDrag));
 		harmony.Patch(AccessTools.Method(typeof(EntityPlayer), nameof(EntityPlayer.ShouldReceiveDamage)),
@@ -235,12 +240,23 @@ public sealed partial class VintageKnuckleSystem {
 	private static void CheckGripJump(PModuleOnGround __instance, Entity entity, EntityControls controls, ref bool __result) {
 		if (entity is not EntityPlayer player || VintageKnuckleSystem.active is not { } mod || player != mod.api.World.Player?.Entity) return;
 
+		if (mod.gripFlight.HasValue &&
+			(!VintageKnuckleSystem.IsDryAirborne(player, controls) || !mod.IsGripFlight(player, player.Pos))) {
+			mod.ResetGripFlight();
+		}
+		if (mod.pendingGripJump is { } pending &&
+			(!VintageKnuckleSystem.IsDryAirborne(player, controls) ||
+				!mod.api.Input.MouseGrabbed                        ||
+				!mod.GripJumpStillHeld(pending, player.Pos.Dimension))) {
+			mod.pendingGripJump = null;
+		}
+
 		bool jump = controls.Jump;
-		mod.jumpPressed = jump && !mod.jumpDown;
+		mod.jumpPressed = jump && !mod.jumpDown && !mod.pendingGripJump.HasValue;
 		mod.jumpDown = jump;
 		mod.jumpedFromGrip = false;
 
-		if (mod.stance) {
+		if (mod.stance || mod.Holding) {
 			if (player.Swimming || VintageKnuckleSystem.KnockbackTimer(__instance) > 0 || player.Attributes.GetInt("dmgkb") > 0) {
 				mod.lastGroundMs = null;
 			} else if (player.OnGround) {
@@ -253,20 +269,29 @@ public sealed partial class VintageKnuckleSystem {
 		if (mod.CanJumpFromGrip(player)) {
 			mod.jumpedFromGrip = true;
 			__result = true;
-		} else if (mod.stance && !player.OnGround) {
-			mod.jumpPressed = mod.lastGroundMs is { } groundMs &&
-				player.World.ElapsedMilliseconds - groundMs < KnuckleConfig.Game.CoyoteTimeMs;
+		} else if (!player.OnGround && (mod.stance || mod.Holding)) {
+			mod.jumpPressed = !mod.Holding && mod.HasGroundJump(player);
 			__result |= mod.jumpPressed;
 		}
 	}
 
 	private bool HoldsInDimension(int dimension) => this.left.Hold?.Dimension == dimension || this.right.Hold?.Dimension == dimension;
 
-	private bool CanJumpFromGrip(EntityPlayer player) =>
-		this.HoldsInDimension(player.Pos.Dimension)                 &&
-		player is { Alive: true, MountedOn: null, Swimming: false } &&
-		player.Controls is { IsFlying: false, NoClip: false }       &&
-		this.api.Input.MouseGrabbed;
+	private bool HasGroundJump(EntityPlayer player) => player.OnGround ||
+		this.lastGroundMs is { } groundMs && player.World.ElapsedMilliseconds - groundMs < KnuckleConfig.Game.CoyoteTimeMs;
+
+	private bool CanJumpFromGrip(EntityPlayer player) {
+		if (player is not { Alive: true, MountedOn: null, Swimming: false } ||
+			player.Controls is { IsFlying: true } or { NoClip: true } || !this.api.Input.MouseGrabbed) return false;
+
+		bool groundJump = this.HasGroundJump(player);
+		int dimension = player.Pos.Dimension;
+		return VintageKnuckleSystem.GripJumpAllowed(this.left.Hold, dimension, groundJump) ||
+			VintageKnuckleSystem.GripJumpAllowed(this.right.Hold, dimension, groundJump);
+	}
+
+	private static bool GripJumpAllowed(Ledge? hold, int dimension, bool groundJump) =>
+		hold is { } lip && lip.Dimension == dimension && (groundJump || lip.Handhold.AllowAirborneJump);
 
 	private static bool AllowGliderInput([HarmonyArgument(0)] EnumEntityAction action, [HarmonyArgument(1)] bool down) =>
 		action != EnumEntityAction.Jump || !down || VintageKnuckleSystem.active is not { } mod ||
@@ -293,8 +318,7 @@ public sealed partial class VintageKnuckleSystem {
 		if (VintageKnuckleSystem.active is not { stance: true, Holding: false, physicsPlayer: { } player }) return false;
 		if (controls != player.Controls) return false;
 
-		return player is { Alive: true, OnGround: false, FeetInLiquid: false, Swimming: false, MountedOn: null } &&
-			controls is { IsFlying: false, Gliding: false, IsClimbing: false, NoClip: false };
+		return VintageKnuckleSystem.IsDryAirborne(player, controls);
 	}
 
 	private static IEnumerable<CodeInstruction> AirControl(IEnumerable<CodeInstruction> code) =>
@@ -303,12 +327,63 @@ public sealed partial class VintageKnuckleSystem {
 
 	private static bool CanSteerInAir(EntityControls controls) => controls.Jump || VintageKnuckleSystem.InFreeAir(controls);
 
-	private static bool ApplyAirDrag(float dt, EntityPos pos, EntityControls controls, double ___airDragValue) {
+	private void TrackGripFlight(EntityPlayer player, EntityPos pos) =>
+		this.gripFlight = (pos.Dimension, player.WatchedAttributes.GetInt("positionVersionNumber"));
+
+	private void ResetGripFlight() {
+		this.gripFlight = null;
+		this.pendingGripJump = null;
+		this.gripStepRemainingSeconds = 0;
+		this.gripStepCorrection = Vector3.Zero;
+	}
+
+	private bool IsGripFlight(EntityPlayer player, EntityPos pos) =>
+		this.gripFlight is { } flight     &&
+		flight.Dimension == pos.Dimension &&
+		flight.PositionVersion == player.WatchedAttributes.GetInt("positionVersionNumber");
+
+	private static bool UseNativeAirSteering(Entity entity, EntityPos pos, EntityControls controls) =>
+		VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod ||
+		entity != player                                                     ||
+		controls != player.Controls                                          ||
+		!VintageKnuckleSystem.IsDryAirborne(player, controls)                ||
+		(!mod.HoldsInDimension(pos.Dimension) && (!mod.applyingPlayerPhysics || !mod.IsGripFlight(player, pos)));
+
+	private static bool ApplyGripGravity(Entity entity, EntityPos pos, EntityControls controls,
+		double ___gravityPerSecond) {
+		if (VintageKnuckleSystem.active is not { applyingPlayerPhysics: true, physicsPlayer: { } player } mod) return true;
+		if (entity != player || controls != player.Controls) return true;
+
+		bool flyingFromGrip = mod.IsGripFlight(player, pos);
+		bool launching = mod.jumpedFromGrip && flyingFromGrip;
+		if (!launching && !VintageKnuckleSystem.IsDryAirborne(player, controls)) return true;
+		if (!flyingFromGrip && !mod.HoldsInDimension(pos.Dimension)) return true;
+
+		const float stockGravity = 0.37f;
+		if (pos.Y > -100) {
+			mod.gripGravity = (float)(___gravityPerSecond / stockGravity) * ClimbMotion.GripGravity
+				* LedgeFinder.ModelScale(player);
+		}
+		return false;
+	}
+
+	private static bool ApplyAirDrag(float dt, Entity entity, EntityPos pos, EntityControls controls, double ___airDragValue) {
+		if (VintageKnuckleSystem.active is { physicsPlayer: { } player } mod &&
+			entity == player                                                 &&
+			controls == player.Controls) {
+			bool flyingFromGrip = mod.applyingPlayerPhysics && mod.IsGripFlight(player, pos);
+			if (mod.jumpedFromGrip && flyingFromGrip) return false;
+			if (VintageKnuckleSystem.IsDryAirborne(player, controls) &&
+				(flyingFromGrip || mod.HoldsInDimension(pos.Dimension))) {
+				if (mod.applyingPlayerPhysics && !flyingFromGrip) mod.TrackGripFlight(player, pos);
+				return false;
+			}
+		}
 		if (!VintageKnuckleSystem.InFreeAir(controls)) return true;
 
 		var motion = pos.Motion;
 		double speed = motion.Length() * ClimbMotion.PhysicsTicksPerSecond;
-		double keep = Math.Max(0.5, 1 - KnuckleConfig.Game.AirDrag * speed * dt);
+		double keep = ClimbMotion.DragFactor(speed, dt);
 		motion.X *= keep;
 		motion.Z *= keep;
 		// vanilla applies vertical air drag at a nominal 33 ticks per second
@@ -321,6 +396,19 @@ public sealed partial class VintageKnuckleSystem {
 		public long BeforeImpulse = lastJump;
 		public (double X, double Z)? AirMotion;
 		public double MotionY;
+		public bool GroundJump;
+	}
+
+	private readonly record struct GripJump(double Impulse, bool GroundJump, Ledge? Left, Ledge? Right) {
+		public (Ledge? Left, Ledge? Right) Remaining(Grip left, Grip right) =>
+			(object.ReferenceEquals(left.Hold, this.Left) ? this.Left : null,
+				object.ReferenceEquals(right.Hold, this.Right) ? this.Right : null);
+	}
+
+	private bool GripJumpStillHeld(GripJump jump, int dimension) {
+		var (left, right) = jump.Remaining(this.left, this.right);
+		return VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump) ||
+			VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump);
 	}
 
 	private static void BeforeJump(Entity entity, EntityPos pos, ref long ___lastJump, out JumpState __state) {
@@ -328,12 +416,18 @@ public sealed partial class VintageKnuckleSystem {
 		if (VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || entity != player) return;
 
 		// the ground module still applies floor friction during coyote time
-		if (!player.OnGround && (mod.jumpedFromGrip || VintageKnuckleSystem.InFreeAir(player.Controls)))
+		if (!player.OnGround &&
+			(mod.jumpedFromGrip                                            ||
+				VintageKnuckleSystem.IsDryHanging(entity, player.Controls) ||
+				VintageKnuckleSystem.InFreeAir(player.Controls)            ||
+				mod.IsGripFlight(player, pos))) {
 			__state.AirMotion = (pos.Motion.X, pos.Motion.Z);
+		}
 		if (!mod.jumpedFromGrip) return;
 
 		const int jumpCooldownMs = 500;
 		__state.MotionY = pos.Motion.Y;
+		__state.GroundJump = mod.HasGroundJump(player);
 		___lastJump = Math.Min(___lastJump, entity.World.ElapsedMilliseconds - jumpCooldownMs - 1);
 		__state.BeforeImpulse = ___lastJump;
 	}
@@ -358,15 +452,75 @@ public sealed partial class VintageKnuckleSystem {
 		if (jumped) mod.lastGroundMs = null;
 		if (!mod.jumpedFromGrip) return;
 
-		double rise = __state.AirMotion.HasValue ? __state.MotionY : 0;
-		double launch = pos.Motion.Y * 1.3;
-		pos.Motion.Y = mod.stance ? Math.Max(rise, launch) : rise + launch;
-		mod.left.Launch();
-		mod.right.Launch();
-		mod.SyncGrips(jump: true);
+		var jump = new GripJump(pos.Motion.Y, __state.GroundJump, mod.left.Hold, mod.right.Hold);
+		pos.Motion.Y = __state.MotionY;
+		if (mod.applyingPlayerPhysics && VintageKnuckleSystem.IsDryAirborne(player, player.Controls)) {
+			mod.pendingGripJump = jump;
+			return;
+		}
+		mod.LaunchGrip(player, pos, jump, __state.AirMotion.HasValue, mod.applyingPlayerPhysics);
+	}
+
+	private Vector3 LaunchPendingGripJump(EntityPlayer player, EntityPos pos, Vector3 velocity, GripJump jump) {
+		pos.Motion.Set(velocity.X, velocity.Y, velocity.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
+		try {
+			this.LaunchGrip(player, pos, jump, airborne: true, integrate: true);
+		} finally {
+			this.pendingGripJump = null;
+		}
+		return VintageKnuckleSystem.GripVelocity(pos);
+	}
+
+	private void LaunchGrip(EntityPlayer player, EntityPos pos, GripJump jump, bool airborne, bool integrate) {
+		int dimension = pos.Dimension;
+		var (left, right) = jump.Remaining(this.left, this.right);
+		bool jumpLeft = VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump);
+		bool jumpRight = VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump);
+		int hands = (left?.Dimension == dimension ? 1 : 0) + (right?.Dimension == dimension ? 1 : 0);
+		if (!jumpLeft && !jumpRight) {
+			this.jumpedFromGrip = false;
+			return;
+		}
+		if (jumpLeft) this.left.Launch(hands);
+		if (jumpRight) this.right.Launch(hands);
+
+		const float baseJumpSpeed = 8.2f;
+		float strength = ((jumpLeft ? left!.Handhold.Jump : 0) + (jumpRight ? right!.Handhold.Jump : 0)) / hands;
+		double launch = jump.Impulse * (ClimbMotion.GripJumpSpeed / baseJumpSpeed) * LedgeFinder.ModelScale(player) * strength;
+		// the wall direction only applies when a hand stays on its grip
+		var direction = Vector3.UnitY;
+		if (airborne && jump.Remaining(this.left, this.right) is not (null, null)) {
+			var normal = this.ClimbContact(player);
+			direction = Vector3.Normalize(ClimbMotion.ClimbDirection(normal));
+		}
+		pos.Motion.X += launch * direction.X;
+		pos.Motion.Y = Math.Max(Math.Max(0, pos.Motion.Y), launch * direction.Y);
+		pos.Motion.Z += launch * direction.Z;
+		if (integrate && !player.FeetInLiquid && player.Controls is { Gliding: false, IsClimbing: false }) {
+			this.TrackGripFlight(player, pos);
+			// the launch already sets the velocity for the first grip step
+			this.gripStepRemainingSeconds = ClimbMotion.GripStepSeconds;
+		}
+		this.SyncGrips(jump: true);
 
 		player.talkUtil?.Talk(EnumTalkType.Thrust);
-		mod.jumpVoice = player.talkUtil;
+		this.jumpVoice = player.talkUtil;
+	}
+
+	private static Vector3 FlightSteering(EntityPlayer player, EntityControls controls, float dt) {
+		if (!controls.TriesToMove) return Vector3.Zero;
+
+		// the walk vector includes the native tick interval and move speed multiplier
+		const float stockWalkSpeed = 1.5f;
+		float steering = KnuckleConfig.Game.SteeringAcceleration * ClimbMotion.FlightControl
+			* LedgeFinder.ModelScale(player) / (stockWalkSpeed * dt);
+		return new Vector3((float)controls.WalkVector.X, 0, (float)controls.WalkVector.Z) * steering;
+	}
+
+	private Vector3 StepGripFlight(Vector3 velocity, Vector3 steering, float dt) {
+		velocity.Y -= this.gripGravity * dt;
+		velocity += steering * dt;
+		return velocity * (float)ClimbMotion.DragFactor(velocity.Length(), dt);
 	}
 
 	private static void OnNewVoiceLine(EntityTalkUtil __instance) {
@@ -437,9 +591,23 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void ApplyMotion(EntityBehaviorPlayerPhysics physics, EntityPos pos, EntityControls controls, float dt) {
-		physics.MotionAndCollision(pos, controls, dt);
+		if (VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || physics.Entity != player) {
+			physics.MotionAndCollision(pos, controls, dt);
+			return;
+		}
 
-		if (VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || physics.Entity != player) return;
+		// let the ground module decide a fresh jump before trying to catch at the same pose
+		bool deferCatch = mod.pendingGripJump.HasValue || (controls.Jump && !mod.jumpDown);
+		if (!deferCatch) mod.CatchBeforeStep(player, pos, dt);
+
+		mod.gripGravity = 0;
+		mod.applyingPlayerPhysics = true;
+		try {
+			physics.MotionAndCollision(pos, controls, dt);
+		} finally {
+			mod.applyingPlayerPhysics = false;
+		}
+		if (deferCatch && !mod.jumpedFromGrip && !mod.pendingGripJump.HasValue) mod.CatchBeforeStep(player, pos, dt);
 
 		mod.nativeStep = true;
 		mod.Tick(player, pos, controls, dt);

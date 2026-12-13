@@ -5,16 +5,21 @@ namespace VintageKnuckle;
 
 internal static class GripValidation {
 	public static Ledge? Verify(EntityPlayer player, GripPoint request, out bool waitForPosition, double retryReach = 3, int graceMs = 200, Vec3d? from = null) {
+		var lip = GripValidation.FindContact(player, request, out waitForPosition, retryReach, graceMs, from);
+		if (lip == null || lip.SpearId.HasValue) return lip;
+		return lip.WithHandhold(player.World.BlockAccessor.GetBlock(lip.BlockId));
+	}
+
+	private static Ledge? FindContact(EntityPlayer player, GripPoint request, out bool waitForPosition, double retryReach, int graceMs, Vec3d? from) {
 		waitForPosition = false;
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
-		var eye = from?.AddCopy(player.LocalEyePos) ?? LedgeFinder.Feet(player.Pos).Add(player.LocalEyePos);
+		var eye = LedgeFinder.ReachOrigin(player, from).ToVec3d();
 		if (request.OnBeam && (request.OnSail || request.SpearId != 0)) return null;
 		if (request.OnSail) return WindmillGrip.CheckGrip(player, request, eye, retryReach, graceMs, out waitForPosition, from);
 
 		var target = request.Position;
-		bool belowFeet = !request.OnBeam && request.SpearId == 0 && target.Y < (from?.Y ?? player.Pos.Y) - 0.4;
-		if (!LedgeFinder.InReach(player, target, KnuckleConfig.Game.CatchAllowance, from) || belowFeet) {
-			waitForPosition = LedgeFinder.InReach(player, target, retryReach, from);
+		if (!LedgeFinder.CatchInReach(player, target, KnuckleConfig.Game.CatchAllowance, from)) {
+			waitForPosition = LedgeFinder.CatchInReach(player, target, retryReach, from);
 			return null;
 		}
 
@@ -29,7 +34,7 @@ internal static class GripValidation {
 
 		var pos = new BlockPos(request.X, request.Y, request.Z, player.Pos.Dimension);
 		var center = new Vec3d(pos.X + 0.5, pos.Y + 0.5, pos.Z + 0.5);
-		if (!LedgeFinder.InReach(player, center, 3, from)) return null;
+		if (!LedgeFinder.CatchInReach(player, center, 3, from)) return null;
 		var world = player.World.BlockAccessor;
 		var block = world.GetBlock(pos);
 		if (block.Id != request.BlockId || !GripBlocks.CanGrip(block)) return null;

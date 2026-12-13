@@ -17,7 +17,7 @@ internal sealed partial class GripSearch {
 	private IWorldIntersectionSupplier? supplier;
 	private Entity? ignored;
 	private double dimensionOffset;
-	private float radius, height;
+	private float radius;
 
 	public readonly List<EntityShadow> Shadows = [];
 	public readonly List<EntityProjectileBase> Spears = [];
@@ -166,19 +166,17 @@ internal sealed partial class GripSearch {
 
 	public void Entities(GripRay ray, double travel = 0) {
 		float range = ray.Range + 4 + (float)travel;
-		float tall = range + ray.EyeHeight;
 		var eye = ray.Eye;
 		double x = eye.X - this.entityCenter.X, z = eye.Z - this.entityCenter.Z;
 		double room = this.radius - range;
-		if (room >= 0 && x * x + z * z <= room * room && Math.Abs(eye.Y - this.entityCenter.Y) <= this.height - tall)
+		if (room >= 0 && x * x + z * z <= room * room && Math.Abs(eye.Y - this.entityCenter.Y) <= room)
 			return;
 
 		this.entityCenter.Set(eye);
 		this.radius = range + 1;
-		this.height = tall + 1;
 		var player = this.Player;
 		var origin = eye.AddCopy(0, player.Pos.InternalY - player.Pos.Y, 0);
-		var entities = player.World.GetEntitiesAround(origin, this.radius, this.height);
+		var entities = player.World.GetEntitiesAround(origin, this.radius, this.radius);
 		this.Shadows.Clear();
 		this.Spears.Clear();
 		this.customEntities.Clear();

@@ -18,7 +18,7 @@ internal sealed class Climber {
 	public StowedHands Stowed { get; private set; }
 	public int Revision, LastImpact;
 	public long LastTick, NextSync;
-	public double FallMotion;
+	public long? LastGroundMs;
 	public GripState? LastSent;
 	private float hungerRate;
 	private readonly BlockPos footing = new(0);
@@ -44,7 +44,9 @@ internal sealed class Climber {
 	public bool FinishedPending => !this.Stamina.Pending && ((this.LastSent?.LeftPending == true && !this.Left.Pending) ||
 		(this.LastSent?.RightPending == true && !this.Right.Pending));
 	public bool NeedsSync => this.LastSent?.Revision != this.Revision || this.LastSent.LeftStamina != this.Left.Stamina.Amount ||
-		this.LastSent.RightStamina != this.Right.Stamina.Amount;
+		this.LastSent.RightStamina != this.Right.Stamina.Amount || this.LastSent.LeftRest != this.Left.Stamina.Rest ||
+		this.LastSent.RightRest != this.Right.Stamina.Rest || this.LastSent.LeftRecoveryDelay != this.Left.Stamina.RecoveryDelay ||
+		this.LastSent.RightRecoveryDelay != this.Right.Stamina.RecoveryDelay;
 
 	public bool CanCatch(Hand hand) => HandCompat.CanGrip(this.Entity, hand == this.Left);
 
@@ -63,8 +65,8 @@ internal sealed class Climber {
 		this.LastTick = this.Entity.World.ElapsedMilliseconds;
 		if (owner.GetModdata(Climber.SaveKey) is not { } data) return;
 		var state = SerializerUtil.Deserialize<GripState>(data);
-		this.Left.Stamina.Set(state.LeftStamina, state.LeftRest);
-		this.Right.Stamina.Set(state.RightStamina, state.RightRest);
+		this.Left.Stamina.Set(state.LeftStamina, state.LeftRest, state.LeftRecoveryDelay);
+		this.Right.Stamina.Set(state.RightStamina, state.RightRest, state.RightRecoveryDelay);
 	}
 
 	public sealed class Hand(string key, GripStamina.Balance balance) {
@@ -73,7 +75,7 @@ internal sealed class Climber {
 		public Ledge? Hold;
 		public readonly Vec3d Point = new();
 		public readonly BlockPos Block = new(0);
-		public int Revision;
+		public int Revision, SlipRevision;
 		public long CollapseAt, GrabAfter, LastSailReach;
 		public int Validations;
 		private long validationWindow;
@@ -115,6 +117,7 @@ internal sealed class Climber {
 		public int CheckStamina(EntityPlayer player, GripStamina ledger, bool left) {
 			if (this.Hold == null || this.Active is not { } grip) return 0;
 			if (ledger.Pending ? !ledger.Exhausted(grip, left) : balance.Holding(grip)) return 0;
+			this.SlipRevision = this.Revision;
 			this.Drop(player);
 			return this.Revision;
 		}
@@ -197,10 +200,12 @@ internal sealed class Climber {
 		this.Positions.Clear();
 		this.Stance = false;
 		this.SetStowed(default);
-		this.FallMotion = 0;
+		this.LastGroundMs = null;
 		this.Left.CancelPending();
 		this.Right.CancelPending();
 		this.Stamina.Settle();
+		this.Stamina.Release(this.Left.Active, this.Right.Active,
+			this.Left.Hold != null, this.Right.Hold != null, jump: false, groundJump: false);
 		this.Left.Drop(this.Entity);
 		this.Right.Drop(this.Entity);
 		this.UpdateHunger(false);
@@ -210,6 +215,7 @@ internal sealed class Climber {
 		Revision = this.Revision, Stowed = this.Stowed,
 		LeftStamina = this.Left.Stamina.Amount, RightStamina = this.Right.Stamina.Amount,
 		LeftRest = this.Left.Stamina.Rest, RightRest = this.Right.Stamina.Rest,
+		LeftRecoveryDelay = this.Left.Stamina.RecoveryDelay, RightRecoveryDelay = this.Right.Stamina.RecoveryDelay,
 		LeftPending = this.Stamina.Pending || this.Left.Pending, RightPending = this.Stamina.Pending || this.Right.Pending
 	};
 
@@ -219,7 +225,10 @@ internal sealed class Climber {
 			this.Owner.RemoveModdata(Climber.SaveKey);
 			return;
 		}
-		var state = new GripState { LeftStamina = left.Amount, LeftRest = left.Rest, RightStamina = right.Amount, RightRest = right.Rest };
+		var state = new GripState {
+			LeftStamina = left.Amount, LeftRest = left.Rest, LeftRecoveryDelay = left.RecoveryDelay,
+			RightStamina = right.Amount, RightRest = right.Rest, RightRecoveryDelay = right.RecoveryDelay
+		};
 		this.Owner.SetModdata(Climber.SaveKey, SerializerUtil.Serialize(state));
 	}
 }

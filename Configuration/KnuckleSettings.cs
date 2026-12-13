@@ -9,38 +9,35 @@ internal sealed class KnuckleSettings {
 	public bool DisableVKInDevastation = true;
 
 	public int GrabMemoryMs = 200;
-	public float Reach = 1.947f;
-	public float AimMargin = 0.48f;
-	public float ConeStart = 0.055f;
-	public float ConeGrowth = 0.42f;
+	public float Reach = 2.055556f;
+	public float AimMargin = 0.246667f;
+	public float ConeStart = 0.123333f;
+	public float ConeGrowth = 0;
 	public float DepthWeight = 0.025f;
 	public float CatchAllowance = 0.35f;
 	public float HoldAllowance = 0.6f;
-	public float HangRadius = 1.25f;
-	public float SettleSpeed = 2;
-	public float SettleRate = 5;
-	public float SettleSeconds = 0.25f;
-	public float SlipDelay = 0.3f;
+	public float HangRadius = 0.986667f;
+	public float HangSpring = 39.375f;
+	public float SlipDelay = 0.25f;
 
 	public int CoyoteTimeMs = 200;
-	public float AirDrag = 0.046f; // appx. white knuckle scaling
-	public float PullSpeed = 1.92f;
-	public float SlowdownDistance = 0.4f;
-	public float PullLookY = 0.5f;
-	public float PullAcceleration = 90;
-	public float SteeringSpeed = 2;
-	public float SteeringAcceleration = 6;
+	public float AirDrag = 0.055598f;
+	public float PullSpeed = 2.158333f;
+	public float PullResponse = 8;
+	public float SteeringAcceleration = 18.345833f;
 	public float RecoilFraction = 0.26f;
 	public float BreakSpeed = 3;
 	public float CatchDamage = 0.33333333f;
 
 	public float StaminaCapacity = 100;
-	public float GroundRecovery = 15;
-	public float AirRecovery = 3;
-	public float HangCost = 8;
-	public float MovingCost = 12;
-	public float JumpCost = 12;
-	public int JumpDelayMs = 300;
+	public float GroundRecovery = 9;
+	public float GroundHoldRecovery = 7.5f;
+	public float AirRecovery = 7.5f;
+	public float ReleaseRecoverySeconds = 0.17f;
+	public float HangCost = 10;
+	public float MovingCost = 10;
+	public float JumpCost = 10;
+	public int JumpDelayMs = 250;
 	public float RestSeconds = 1;
 	public float HungerRate = 0.6f;
 
@@ -66,11 +63,12 @@ internal sealed class KnuckleSettings {
 	public bool AlwaysSprint = false;
 	public bool AutoJump = true;
 	public bool AutoUnpocket = false;
+	public bool ControllerAimAssist = false;
 
 	public float HandSize = 70;
 	public float IdleOpacity = 0.48f;
 	public float CycleSeconds = 1.6f;
-	public float WarningStamina = 25;
+	public float WarningStamina = 50;
 
 	private volatile HandStamina.Rates[] staminaRates = [];
 
@@ -86,9 +84,10 @@ internal sealed class KnuckleSettings {
 	public void RefreshStaminaRates() {
 		// saved grips and HUD values use a percentage of one hand's stamina
 		float percent = 100f / this.StaminaCapacity;
-		var hanging = new HandStamina.Rates(this.HangCost * percent, this.AirRecovery * percent, this.JumpCost * percent, this.RestSeconds);
+		var hanging = new HandStamina.Rates(this.HangCost * percent, this.AirRecovery * percent, this.JumpCost * percent,
+			this.RestSeconds, this.GroundHoldRecovery * percent, this.ReleaseRecoverySeconds, Grounded: false);
 		this.staminaRates = [
-			hanging with { HangCost = 0, Recovery = this.GroundRecovery * percent },
+			hanging with { HangCost = 0, Recovery = this.GroundRecovery * percent, Grounded = true },
 			hanging,
 			hanging with { HangCost = this.MovingCost * percent }
 		];

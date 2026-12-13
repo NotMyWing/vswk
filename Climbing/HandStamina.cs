@@ -1,34 +1,44 @@
 namespace VintageKnuckle;
 
 internal sealed class HandStamina {
-	internal readonly record struct Rates(float HangCost, float Recovery, float JumpCost, float RestSeconds);
+	internal const float SlipThreshold = 1;
+	internal const float TwoHandJumpStrain = 0.48f;
+	private const float SlipWindow = 0.1f;
+	private const float TimerEpsilon = 0.000001f;
+	internal readonly record struct Rates(float HangCost, float Recovery, float JumpCost, float RestSeconds,
+		float HeldRecovery, float ReleaseRecoverySeconds, bool Grounded);
 
 	public float Amount { get; private set; } = 100;
 	public float Rest { get; private set; }
-	public bool Rested => this.Amount == 100 && this.Rest <= 0;
-	public bool Ready => this.Rest <= 0 && this.Amount > 0;
+	public float RecoveryDelay { get; private set; }
+	public bool Rested => this.Amount == 100 && this.Rest <= 0 && this.RecoveryDelay <= 0;
+	public bool Ready => this.Rest <= 0 && this.Amount > HandStamina.SlipThreshold;
 
-	public void Set(float amount = 100, float rest = 0) {
+	public void Set(float amount = 100, float rest = 0, float recoveryDelay = 0) {
 		this.Amount = amount;
 		this.Rest = rest;
+		this.RecoveryDelay = recoveryDelay;
 	}
 
-	public bool Tick(float dt, bool held, int hands, Rates rates) {
-		this.Rest = Math.Max(0, this.Rest - dt);
-		if (!held) {
-			this.Amount = Math.Min(100, this.Amount + dt * rates.Recovery);
-			return false;
-		}
+	public bool Tick(float dt, bool held, int hands, Rates rates, float strain) {
+		float recoveryTime = rates.Grounded ? dt : Math.Max(0, dt - this.RecoveryDelay);
+		float rest = this.Rest - dt;
+		this.RecoveryDelay = Math.Max(0, this.RecoveryDelay - dt);
+		this.Rest = rest > HandStamina.TimerEpsilon ? rest : 0;
+		if (!held) this.Amount = Math.Min(100, this.Amount + recoveryTime * rates.Recovery);
+		else if (rates.Grounded) this.Amount = Math.Min(100, this.Amount + dt * rates.HeldRecovery);
+		else this.Amount = Math.Max(0, this.Amount - dt * rates.HangCost * strain / hands);
+		if (this.Amount > HandStamina.SlipThreshold || this.Rest >= HandStamina.SlipWindow) return false;
 
-		return rates.HangCost > 0 && this.Spend(dt * rates.HangCost / hands, rates.RestSeconds);
-	}
-
-	public bool Jump(Rates rates) => this.Spend(rates.JumpCost, rates.RestSeconds);
-
-	private bool Spend(float cost, float rest) {
-		this.Amount = Math.Max(0, this.Amount - cost);
-		if (this.Amount > 0) return false;
-		this.Rest = rest;
+		this.Release(rates.RestSeconds, rates.ReleaseRecoverySeconds);
 		return true;
+	}
+
+	public void Jump(Rates rates, float strain, int hands) =>
+		this.Amount = Math.Max(0, this.Amount - rates.JumpCost * strain * (hands == 2 ? HandStamina.TwoHandJumpStrain : 1));
+
+	public void Release(float regrabSeconds, float recoverySeconds) {
+		this.Rest = Math.Max(this.Rest, regrabSeconds);
+		this.RecoveryDelay = recoverySeconds;
 	}
 }

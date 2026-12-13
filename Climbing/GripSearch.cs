@@ -28,9 +28,11 @@ internal sealed partial class GripSearch : IDisposable {
 	public readonly List<(double Min, double Max)> Spans = [];
 	public bool InRay;
 	private bool cacheShapes;
-	private float aimPadding;
+	private float aimRadius, aimLimit, aimGrowth;
 
-	internal static float AimPadding => GripSearch.active?.aimPadding ?? 0;
+	internal static float AimRadius => GripSearch.active?.aimRadius ?? KnuckleConfig.Game.ConeStart;
+	internal static float AimLimit => GripSearch.active?.aimLimit ?? KnuckleConfig.Game.AimMargin;
+	internal static float AimGrowth => GripSearch.active?.aimGrowth ?? KnuckleConfig.Game.ConeGrowth;
 
 	internal readonly record struct Shape(Block Block, Cuboidf[]? Parts, bool SelectionOnly, bool GrippableSurface) {
 		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) => new(x, y, z, this.Block, part, this.SelectionOnly, this.GrippableSurface);
@@ -51,9 +53,12 @@ internal sealed partial class GripSearch : IDisposable {
 		search.dimensionOffset = player.Pos.InternalY - player.Pos.Y;
 		search.pos.dimension = player.Pos.Dimension;
 		search.cacheShapes = cacheShapes;
-		// allow one physics tick of movement on either side of the aim ray
-		search.aimPadding = player.World.Side == EnumAppSide.Client && VintageKnuckleSystem.InStance(player)
-			? (float)Math.Min(player.Pos.Motion.Length(), KnuckleConfig.Game.AimMargin / 2) : 0;
+		float scale = LedgeFinder.ModelScale(player);
+		double speedBlocksPerSecond = player.Pos.Motion.Length() * ClimbMotion.PhysicsTicksPerSecond;
+		float assist = KnuckleConfig.Local.ControllerAimAssist && player.World.Side == EnumAppSide.Client ? 1.5f : 1;
+		search.aimRadius = Math.Max(KnuckleConfig.Game.ConeStart * scale, (float)(speedBlocksPerSecond * 0.03)) * assist;
+		search.aimLimit = KnuckleConfig.Game.AimMargin * scale * assist;
+		search.aimGrowth = KnuckleConfig.Game.ConeGrowth * assist;
 		search.previous = GripSearch.active;
 		GripSearch.active = search;
 		return search;
@@ -168,7 +173,7 @@ internal sealed partial class GripSearch : IDisposable {
 		this.Spans.Clear();
 		this.Shadows.Clear();
 		this.Spears.Clear();
-		this.radius = this.height = 0;
+		this.radius = 0;
 		this.beams.Clear();
 		this.beamHolders.Clear();
 		this.beamRadius = 0;

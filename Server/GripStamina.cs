@@ -9,11 +9,10 @@ internal sealed class GripStamina {
 		private GripAttempt? last;
 		private bool spent;
 
-		public bool Tracking(GripAttempt grip) => this.last == grip;
 		public bool Slipped(GripAttempt? grip) => grip != null && grip == this.last && this.spent;
 
-		public bool Holding(GripAttempt? grip) {
-			if (grip == null || grip.Valid != true) return false;
+		public bool Holding(GripAttempt? grip, bool predict = false) {
+			if (grip == null || (grip.Valid != true && (!predict || grip is { Valid: false } or { Eligible: false }))) return false;
 			if (grip != this.last) {
 				this.last = grip;
 				this.spent = !this.Stamina.Ready;
@@ -21,46 +20,55 @@ internal sealed class GripStamina {
 			return !this.spent;
 		}
 
-		public void Tick(float dt, bool held, int hands, HandStamina.Rates rates) {
-			if (this.Stamina.Tick(dt, held, hands, rates)) this.spent = true;
+		public void Tick(float dt, bool held, int hands, HandStamina.Rates rates, float strain) {
+			if (this.Stamina.Tick(dt, held, hands, rates, strain)) this.spent = true;
 		}
 
 		public Balance Copy() {
 			var copy = new Balance { last = this.last, spent = this.spent };
-			copy.Stamina.Set(this.Stamina.Amount, this.Stamina.Rest);
+			copy.Stamina.Set(this.Stamina.Amount, this.Stamina.Rest, this.Stamina.RecoveryDelay);
 			return copy;
 		}
 	}
 
-	private enum Action { Tick, Jump, Start }
+	private enum Action { Tick, Release, Start }
 
 	private readonly record struct Step(GripAttempt? Left, GripAttempt? Right, HandStamina.Rates Rates,
-		long Milliseconds = 0, Action Kind = Action.Tick) {
+		long Milliseconds = 0, Action Kind = Action.Tick, bool ReleaseLeft = false, bool ReleaseRight = false,
+		bool Jump = false, bool GroundJump = false, float RegrabSeconds = 0, float JumpRegrabSeconds = 0) {
 		public float Seconds => this.Milliseconds / 1000f;
 		public bool Waiting => this.Kind != Action.Start &&
 			(this.Left is { Valid: null, Eligible: not false } || this.Right is { Valid: null, Eligible: not false });
 		public float MaximumCost => this.Kind switch {
-			Action.Jump => this.Rates.JumpCost,
-			Action.Tick => this.Seconds * this.Rates.HangCost,
+			Action.Release when this.Jump => this.Rates.JumpCost * Handhold.MaxJumpStrain,
+			Action.Tick => this.Seconds * this.Rates.HangCost * Handhold.MaxStrain,
 			_ => 0
 		};
 
-		public void Apply(Balance left, Balance right) {
+		public void Apply(Balance left, Balance right, bool predict = false) {
 			if (this.Kind == Action.Start) {
-				if (this.Left != null) this.Left.Eligible = left.Stamina.Ready;
-				if (this.Right != null) this.Right.Eligible = right.Stamina.Ready;
+				if (!predict && this.Left != null) this.Left.Eligible = left.Stamina.Ready;
+				if (!predict && this.Right != null) this.Right.Eligible = right.Stamina.Ready;
 				return;
 			}
-			bool holdingLeft = left.Holding(this.Left), holdingRight = right.Holding(this.Right);
-			if (this.Kind == Action.Jump) {
-				if (holdingLeft) left.Stamina.Jump(this.Rates);
-				if (holdingRight) right.Stamina.Jump(this.Rates);
+			bool holdingLeft = left.Holding(this.Left, predict), holdingRight = right.Holding(this.Right, predict);
+			int hands = (holdingLeft ? 1 : 0) + (holdingRight ? 1 : 0);
+			var leftHold = this.Left?.Contact?.Handhold ?? Handhold.Default;
+			var rightHold = this.Right?.Contact?.Handhold ?? Handhold.Default;
+			if (this.Kind == Action.Release) {
+				if (this.ReleaseLeft && holdingLeft) this.Release(left, leftHold, hands);
+				if (this.ReleaseRight && holdingRight) this.Release(right, rightHold, hands);
 				return;
 			}
 
-			int hands = (holdingLeft ? 1 : 0) + (holdingRight ? 1 : 0);
-			left.Tick(this.Seconds, holdingLeft, hands, this.Rates);
-			right.Tick(this.Seconds, holdingRight, hands, this.Rates);
+			left.Tick(this.Seconds, holdingLeft, hands, this.Rates, leftHold.Strain);
+			right.Tick(this.Seconds, holdingRight, hands, this.Rates, rightHold.Strain);
+		}
+
+		private void Release(Balance balance, Handhold hold, int hands) {
+			bool jumping = this.Jump && hold.DropOnJump && (hold.AllowAirborneJump || this.GroundJump);
+			if (jumping) balance.Stamina.Jump(this.Rates, hold.JumpStrain, hands);
+			balance.Stamina.Release(jumping ? this.JumpRegrabSeconds : this.RegrabSeconds, this.Rates.ReleaseRecoverySeconds);
 		}
 	}
 
@@ -95,40 +103,35 @@ internal sealed class GripStamina {
 	public bool CanCover(bool left) {
 		var stamina = (left ? this.Left : this.Right).Stamina;
 		if (!stamina.Ready) return false;
-		if (stamina.Amount - (left ? this.leftCost : this.rightCost) > GripStamina.RoundingMargin) return true;
-		float amount = stamina.Amount;
+		if (!this.Pending) return true;
 		foreach (var step in this.steps) {
-			if ((left ? step.Left : step.Right) is not { Valid: not false, Eligible: not false }) continue;
-			amount -= step.MaximumCost;
-			if (amount <= 0) return false;
+			if (left ? step.ReleaseLeft : step.ReleaseRight) return false;
 		}
-		return true;
+		return stamina.Amount - (left ? this.leftCost : this.rightCost) > HandStamina.SlipThreshold + GripStamina.RoundingMargin;
 	}
 
 	public bool Exhausted(GripAttempt grip, bool left) {
 		var balance = left ? this.Left : this.Right;
 		if (balance.Slipped(grip)) return true;
-		if (!this.Pending) return false;
-		bool holding = balance.Tracking(grip);
-		float amount = balance.Stamina.Amount;
+		if (!this.Pending || this.CanCover(left)) return false;
+		var predictedLeft = this.Left.Copy();
+		var predictedRight = this.Right.Copy();
+		var predicted = left ? predictedLeft : predictedRight;
 		foreach (var step in this.steps) {
-			if (step.Kind != Action.Tick) continue;
-			if ((left ? step.Left : step.Right) != grip) {
-				if (!holding) amount = Math.Min(100, amount + step.Seconds * step.Rates.Recovery);
-				continue;
-			}
-			holding = true;
-			if (step.Rates.HangCost == 0) continue;
-			int hands = (left ? step.Right : step.Left) is { Valid: not false, Eligible: not false } ? 2 : 1;
-			amount -= step.MaximumCost / hands;
-			if (amount <= 0) return true;
+			step.Apply(predictedLeft, predictedRight, predict: true);
+			if (predicted.Slipped(grip)) return true;
 		}
 		return false;
 	}
 
-	public void Jump(GripAttempt grip, bool left) {
-		this.Begin(grip, left);
-		this.Record(new Step(left ? grip : null, left ? null : grip, KnuckleConfig.Game.StaminaRates(grounded: false, moving: false), Kind: Action.Jump));
+	public void Release(GripAttempt? left, GripAttempt? right, bool releaseLeft, bool releaseRight, bool jump, bool groundJump) {
+		if (!releaseLeft && !releaseRight) return;
+
+		var settings = KnuckleConfig.Game;
+		var rates = settings.StaminaRates(grounded: false, moving: false);
+		this.Record(new Step(releaseLeft || jump ? left : null, releaseRight || jump ? right : null, rates,
+			Kind: Action.Release, ReleaseLeft: releaseLeft, ReleaseRight: releaseRight, Jump: jump, GroundJump: groundJump,
+			RegrabSeconds: settings.SlipDelay, JumpRegrabSeconds: settings.JumpDelayMs / 1000f));
 	}
 
 	private void Record(Step step) {
@@ -153,12 +156,11 @@ internal sealed class GripStamina {
 		if (step.Kind != Action.Tick || previous != (step with { Milliseconds = previous.Milliseconds })) return false;
 		var merged = previous with { Milliseconds = previous.Milliseconds + step.Milliseconds };
 		double increase = (double)merged.MaximumCost - previous.MaximumCost;
-		if (step.Rates.HangCost > 0) {
-			// a slip changes both hands' rates on the next tick
-			double cost = Math.Max(step.MaximumCost, increase) + GripStamina.RoundingMargin;
-			if (step.Left is { Valid: not false, Eligible: not false } && this.Left.Stamina.Amount - this.leftCost <= cost ||
-				step.Right is { Valid: not false, Eligible: not false } && this.Right.Stamina.Amount - this.rightCost <= cost) return false;
-		}
+		// a slip changes both hands' rates on the next tick
+		double slip = HandStamina.SlipThreshold + GripStamina.RoundingMargin;
+		double cost = Math.Max(step.MaximumCost, increase);
+		if (this.Left.Stamina.Amount - this.leftCost <= slip + (step.Left != null ? cost : 0) ||
+			this.Right.Stamina.Amount - this.rightCost <= slip + (step.Right != null ? cost : 0)) return false;
 		this.steps[^1] = merged;
 		this.AccountCost(merged, increase);
 		return true;

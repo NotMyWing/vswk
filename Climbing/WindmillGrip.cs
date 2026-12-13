@@ -83,11 +83,12 @@ internal sealed class WindmillGrip {
 		return Quaternion.CreateFromAxisAngle(shaft, this.rotor.AngleRad) * facing;
 	}
 
-	private Ledge Contact(Vector3 local, Vector3 offset) {
+	private Ledge Contact(Vector3 local, Vector3 offset, Handhold? handhold = null) {
 		var pos = this.rotor.Position;
 		double x = pos.X + 0.5 + offset.X, y = pos.Y + 0.5 + offset.Y, z = pos.Z + 0.5 + offset.Z;
 		return new Ledge(pos.X, pos.Y, pos.Z, pos.dimension, this.rotor.Block.Id, 0, 1, x, z) {
-			SailPoint = local, Top = y, EdgeMin = x - 0.08, EdgeMax = x + 0.08
+			SailPoint = local, Top = y, EdgeMin = x - 0.08, EdgeMax = x + 0.08,
+			Handhold = handhold ?? Handhold.Default
 		};
 	}
 
@@ -95,8 +96,7 @@ internal sealed class WindmillGrip {
 		public bool CanAim(int face, GripRay ray, Vector3 eyeOffset, double movement, double angle) {
 			var eye = Vector3.Transform(eyeOffset - this.Center, this.Inverse);
 			var look = Vector3.Transform(ray.Look, this.Inverse);
-			var down = Vector3.Transform(-Vector3.UnitY, this.Inverse);
-			return this.Shape.Faces[face].CanSweep(eye, look, down, ray, movement, angle);
+			return this.Shape.Faces[face].CanSweep(eye, look, ray.Range, movement, angle);
 		}
 
 		public void Corners(int face, Span<Vector3> points) {
@@ -111,7 +111,7 @@ internal sealed class WindmillGrip {
 		var center = new Vector3((float)(hub.X + 0.5 - ray.Eye.X), (float)(hub.Y + 0.5 - ray.Eye.Y),
 			(float)(hub.Z + 0.5 - ray.Eye.Z));
 		double distanceSquared = center.LengthSquared();
-		double reach = ray.Range + ray.EyeHeight + travel;
+		double reach = ray.Range + travel;
 		if (distanceSquared > (WindmillGrip.SearchRadius + reach) * (WindmillGrip.SearchRadius + reach) ||
 			this.rotor.Api.World.BlockAccessor.GetBlockEntity(hub) != this.rotor.Blockentity ||
 			this.ReadSails() is not { Faces.Length: > 0 } sails) return null;
@@ -139,7 +139,7 @@ internal sealed class WindmillGrip {
 
 		var offset = Vector3.Transform(local, mill.Rotation(out angular));
 		velocity = Vector3.Cross(angular, offset);
-		return mill.Contact(local, offset);
+		return mill.Contact(local, offset, hold.Handhold);
 	}
 
 	public static Ledge? Find(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, List<WindmillGrip> mills, float sweepTime, ref float bestScore) {
@@ -154,9 +154,9 @@ internal sealed class WindmillGrip {
 			var hub = mill.rotor.Position;
 			var fromHub = new Vector3((float)(eye.X - hub.X - 0.5), (float)(eye.Y - hub.Y - 0.5), (float)(eye.Z - hub.Z - 0.5));
 			float distance = fromHub.Length();
-			if (distance > WindmillGrip.SearchRadius + ray.Range + ray.EyeHeight) continue;
+			if (distance > WindmillGrip.SearchRadius + ray.Range) continue;
 			if (player.World.BlockAccessor.GetBlockEntity(hub) != mill.rotor.Blockentity || mill.ReadSails() is not { } sails) continue;
-			if (distance > sails.Radius + ray.Range + ray.EyeHeight + 0.001f) continue;
+			if (distance > sails.Radius + ray.Range + 0.001f) continue;
 
 			var rotation = mill.Rotation(out var angular);
 			float travel = 0;
@@ -176,11 +176,10 @@ internal sealed class WindmillGrip {
 				var inverse = Quaternion.Conjugate(pose);
 				var localEye = Vector3.Transform(fromHub, inverse);
 				var localLook = Vector3.Transform(ray.Look, inverse);
-				var localDown = Vector3.Transform(-Vector3.UnitY, inverse);
 				float before = bestScore;
 				bool previousPose = pose != rotation;
 				foreach (ref readonly var face in sails.Faces) {
-					if (!face.Aim(localEye, localLook, ray.Length, out var local)) continue;
+					if (!face.Aim(localEye, localLook, ray.Range, out var local)) continue;
 
 					var offset = Vector3.Transform(local, pose);
 					float score = ray.Score(offset - fromHub);
@@ -189,8 +188,8 @@ internal sealed class WindmillGrip {
 						bestScore = score;
 						continue;
 					}
-					if (!face.CanImprove(localEye, localLook, ray.Length, local, bestScore) ||
-						!face.Alternatives(localEye, localLook, localDown, ray.EyeHeight, ray.Range, local, alternatives)) continue;
+					if (!face.CanImprove(localEye, localLook, ray.Range, local, bestScore) ||
+						!face.Alternatives(localEye, localLook, ray.Range, local, alternatives)) continue;
 
 					int count = 0;
 					for (int j = 0; j < alternatives.Length; j++) {
@@ -231,14 +230,11 @@ internal sealed class WindmillGrip {
 		return this.Contact(local, offset);
 	}
 
-	public static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs) =>
-		WindmillGrip.InReach(player, sail, angular, allowance, graceMs, null);
-
-	private static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs, Vec3d? from) {
-		if (LedgeFinder.InReach(player, sail.HitX, sail.Top, sail.HitZ, allowance, from)) return true;
+	public static bool InReach(EntityPlayer player, Ledge sail, Vector3 angular, double allowance, int graceMs) {
+		if (LedgeFinder.InHoldReach(player, sail.HitX, sail.Top, sail.HitZ, allowance)) return true;
 
 		var arc = new SailArc(sail, angular, graceMs);
-		return arc.NextReachable(player, sail, allowance, from, out _);
+		return arc.NextReachable(player, sail, allowance, null, catching: false, out _);
 	}
 
 	private struct SailArc {
@@ -264,14 +260,16 @@ internal sealed class WindmillGrip {
 			this.remaining = 2 * steps;
 		}
 
-		public bool NextReachable(EntityPlayer player, Ledge sail, double allowance, Vec3d? from, out FastVec3d point) {
+		public bool NextReachable(EntityPlayer player, Ledge sail, double allowance, Vec3d? from, bool catching, out FastVec3d point) {
 			// the client's rotor can lead or trail the server
 			while (this.remaining > 0) {
 				bool backwards = this.remaining-- % 2 == 0;
 				ref var spoke = ref (backwards ? ref this.behind : ref this.ahead);
 				spoke = Vector3.Transform(spoke, backwards ? this.back : this.turn);
 				double x = sail.X + 0.5 + spoke.X, y = sail.Y + 0.5 + spoke.Y, z = sail.Z + 0.5 + spoke.Z;
-				if (!LedgeFinder.InReach(player, x, y, z, allowance, from)) continue;
+				bool inReach = catching ? LedgeFinder.CatchInReach(player, x, y, z, allowance, from) :
+					LedgeFinder.InHoldReach(player, x, y, z, allowance);
+				if (!inReach) continue;
 
 				point = new FastVec3d(x, y, z);
 				return true;
@@ -287,19 +285,21 @@ internal sealed class WindmillGrip {
 		if (request.SpearId != 0) return null;
 
 		double x = request.X + 0.5, y = request.Y + 0.5, z = request.Z + 0.5;
-		if (!LedgeFinder.InReach(player, x, y, z, WindmillGrip.SearchRadius + 3, from)) {
-			waitForPosition = LedgeFinder.InReach(player, x, y, z, WindmillGrip.SearchRadius + retryReach, from);
+		if (!LedgeFinder.CatchInReach(player, x, y, z, WindmillGrip.SearchRadius + 3, from)) {
+			waitForPosition = LedgeFinder.CatchInReach(player, x, y, z, WindmillGrip.SearchRadius + retryReach, from);
 			return null;
 		}
 
 		var sail = WindmillGrip.Resolve(player.World, request.ToLedge(player.Pos.Dimension), out _, out var angular);
 		if (sail == null) return null;
-		bool visible = LedgeFinder.InReach(player, sail.HitX, sail.Top, sail.HitZ, KnuckleConfig.Game.CatchAllowance, from)
+		bool visible = LedgeFinder.CatchInReach(player, sail.HitX, sail.Top, sail.HitZ, KnuckleConfig.Game.CatchAllowance, from)
 			? LedgeFinder.Visible(player, eye, sail.Position)
 			: WindmillGrip.PhaseVisible(player, sail, angular, graceMs, eye, from);
 		if (visible) return sail;
 
-		waitForPosition = WindmillGrip.InReach(player, sail, angular, retryReach, graceMs, from);
+		var arc = new SailArc(sail, angular, graceMs);
+		waitForPosition = LedgeFinder.CatchInReach(player, sail.HitX, sail.Top, sail.HitZ, retryReach, from) ||
+			arc.NextReachable(player, sail, retryReach, from, catching: true, out _);
 		return null;
 	}
 
@@ -307,7 +307,7 @@ internal sealed class WindmillGrip {
 		double allowance = KnuckleConfig.Game.CatchAllowance;
 		var arc = new SailArc(sail, angular, graceMs);
 		var replay = arc;
-		if (!arc.NextReachable(player, sail, allowance, from, out var point)) return false;
+		if (!arc.NextReachable(player, sail, allowance, from, catching: true, out var point)) return false;
 
 		var low = new FastVec3d(Math.Min(eye.X, sail.HitX), Math.Min(eye.Y, sail.Top), Math.Min(eye.Z, sail.HitZ));
 		var high = new FastVec3d(Math.Max(eye.X, sail.HitX), Math.Max(eye.Y, sail.Top), Math.Max(eye.Z, sail.HitZ));
@@ -316,17 +316,17 @@ internal sealed class WindmillGrip {
 			low.Set(Math.Min(low.X, point.X), Math.Min(low.Y, point.Y), Math.Min(low.Z, point.Z));
 			high.Set(Math.Max(high.X, point.X), Math.Max(high.Y, point.Y), Math.Max(high.Z, point.Z));
 			farthest = Math.Max(farthest, eye.SquareDistanceTo(point.X, point.Y, point.Z));
-		} while (arc.NextReachable(player, sail, allowance, from, out point));
+		} while (arc.NextReachable(player, sail, allowance, from, catching: true, out point));
 
 		using var search = GripSearch.Open(player, cacheShapes: false);
 		double sightRange = Math.Sqrt(farthest);
 		LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension,
 			search.Eye.Set(low.X, low.Y, low.Z), search.End.Set(high.X, high.Y, high.Z), search, search.Boxes);
 		search.Beams(eye, sightRange);
-		search.Entities(new GripRay(eye, default, 0, (float)sightRange));
+		search.Entities(new GripRay(eye, default, (float)sightRange));
 		var live = sail.Position;
 		if (!LedgeFinder.Visible(player, eye, live, search.Boxes)) return false;
-		while (replay.NextReachable(player, sail, allowance, from, out point)) {
+		while (replay.NextReachable(player, sail, allowance, from, catching: true, out point)) {
 			if (LedgeFinder.Visible(player, eye, live.Set(point.X, point.Y, point.Z), search.Boxes)) return true;
 		}
 		return false;
