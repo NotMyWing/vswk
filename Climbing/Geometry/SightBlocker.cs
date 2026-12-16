@@ -49,7 +49,6 @@ internal readonly struct SightBlocker {
 		}
 		if (this.Blocks(sight, end)) return end;
 
-		// the shadow of one convex shape covers a single interval on the line
 		while (Math.Abs(end - blocked) > 0.000001) {
 			double middle = (blocked + end) / 2;
 			if (this.Blocks(sight, middle)) blocked = middle;

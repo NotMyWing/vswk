@@ -82,7 +82,6 @@ internal sealed class KnuckleSettings {
 		this.staminaRates[grounded ? 0 : moving ? 2 : 1];
 
 	public void RefreshStaminaRates() {
-		// saved grips and HUD values use a percentage of one hand's stamina
 		float percent = 100f / this.StaminaCapacity;
 		var hanging = new HandStamina.Rates(this.HangCost * percent, this.AirRecovery * percent, this.JumpCost * percent,
 			this.RestSeconds, this.GroundHoldRecovery * percent, this.ReleaseRecoverySeconds, Grounded: false);

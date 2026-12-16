@@ -28,7 +28,6 @@ internal struct GripOrientation {
 			float along = Vector3.Dot(previous, wanted);
 			float across = Vector3.Dot(axis, Vector3.Cross(previous, wanted));
 			var (sin, cos) = MathF.SinCos(step);
-			// the step stays below a right angle, where tangent increases with the angle
 			previous = along > 0 && Math.Abs(across) * cos <= along * sin
 				? Vector3.Normalize(previous * along + tangent * across)
 				: previous * cos + tangent * MathF.CopySign(sin, across);

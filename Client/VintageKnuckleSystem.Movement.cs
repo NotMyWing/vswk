@@ -22,6 +22,7 @@ public sealed partial class VintageKnuckleSystem {
 	private double stepDistance;
 	private float stepTicks;
 	private bool sweepLeft, sweepRight;
+	private (int Dimension, int PositionVersion)? gripFlight;
 	private float hangAirTime, gripStepRemainingSeconds, gripGravity;
 	private Vector3 gripStepCorrection;
 	private (Vector3 Normal, long UntilMs, int Dimension, int PositionVersion) climbContact;
@@ -79,7 +80,6 @@ public sealed partial class VintageKnuckleSystem {
 			(this.sweepLeft, this.sweepRight) = this.Reaching(player);
 		}
 
-		// resolving a moving or overstretched anchor can release the last hand on this tick
 		var hang = !launched && this.Holding ? this.PrepareHang(player, pos, controls, hasInput, dt) : null;
 		if (hang is { DryAirborne: false } supported) {
 			this.gripStepRemainingSeconds = 0;
@@ -117,6 +117,36 @@ public sealed partial class VintageKnuckleSystem {
 			hasInput && controls.Sneak, controls.Sprint && input.LengthSquared() > 0.64f, dryAirborne);
 	}
 
+	private void TrackGripFlight(EntityPlayer player, EntityPos pos) =>
+		this.gripFlight = (pos.Dimension, player.WatchedAttributes.GetInt("positionVersionNumber"));
+
+	private void ResetGripFlight() {
+		this.gripFlight = null;
+		this.pendingGripJump = null;
+		this.gripStepRemainingSeconds = 0;
+		this.gripStepCorrection = Vector3.Zero;
+	}
+
+	private bool IsGripFlight(EntityPlayer player, EntityPos pos) =>
+		this.gripFlight is { } flight     &&
+		flight.Dimension == pos.Dimension &&
+		flight.PositionVersion == player.WatchedAttributes.GetInt("positionVersionNumber");
+
+	private static Vector3 FlightSteering(EntityPlayer player, EntityControls controls, float dt) {
+		if (!controls.TriesToMove) return Vector3.Zero;
+
+		const float stockWalkSpeed = 1.5f;
+		float steering = KnuckleConfig.Game.SteeringAcceleration * ClimbMotion.FlightControl
+			* LedgeFinder.ModelScale(player) / (stockWalkSpeed * dt);
+		return new Vector3((float)controls.WalkVector.X, 0, (float)controls.WalkVector.Z) * steering;
+	}
+
+	private Vector3 StepGripFlight(Vector3 velocity, Vector3 steering, float dt) {
+		velocity.Y -= this.gripGravity * dt;
+		velocity += steering * dt;
+		return velocity * (float)ClimbMotion.DragFactor(velocity.Length(), dt);
+	}
+
 	private static Vector3 GripVelocity(EntityPos pos) =>
 		new Vector3((float)pos.Motion.X, (float)pos.Motion.Y, (float)pos.Motion.Z) * ClimbMotion.PhysicsTicksPerSecond;
 
@@ -124,7 +154,6 @@ public sealed partial class VintageKnuckleSystem {
 		const float stepSeconds = ClimbMotion.GripStepSeconds;
 		const float toleranceSeconds = 0.0000001f;
 		var velocity = VintageKnuckleSystem.GripVelocity(pos);
-		// a terrain hit can occur partway through a grip step
 		if (this.gripStepRemainingSeconds > toleranceSeconds && hang is { } currentHang)
 			velocity = VintageKnuckleSystem.SlideAlongWall(velocity, currentHang.Wall);
 
@@ -151,7 +180,6 @@ public sealed partial class VintageKnuckleSystem {
 			remainingSeconds -= advanceSeconds;
 		}
 
-		// terrain collision consumes an average speed for the native step
 		var average = travel / dt;
 		pos.Motion.Set(average.X, average.Y, average.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
 		this.gripStepCorrection = (velocity - average) / ClimbMotion.PhysicsTicksPerSecond;
@@ -243,7 +271,6 @@ public sealed partial class VintageKnuckleSystem {
 		var blockPos = this.wallBlock.SetDimension(player.Pos.Dimension);
 		int eyeY = (int)Math.Floor(eye.Y);
 		int endX = (int)Math.Floor(Math.Max(eye.X, end.X)), endZ = (int)Math.Floor(Math.Max(eye.Z, end.Z));
-		// fences can reach above their base
 		for (int y = eyeY - 1; y <= eyeY; y++)
 		for (int z = (int)Math.Floor(Math.Min(eye.Z, end.Z)); z <= endZ; z++)
 		for (int x = (int)Math.Floor(Math.Min(eye.X, end.X)); x <= endX; x++) {
@@ -279,7 +306,6 @@ public sealed partial class VintageKnuckleSystem {
 	private void RememberClimbContact(EntityPlayer player, Vector3 blocked) {
 		if (blocked == Vector3.Zero) return;
 
-		// the terrain solver resolves y, x, then z
 		if (blocked.Z != 0) blocked.X = blocked.Y = 0;
 		else if (blocked.X != 0) blocked.Y = 0;
 		this.climbContact = (blocked, player.World.ElapsedMilliseconds + VintageKnuckleSystem.ClimbContactMs, this.stepDimension, this.stepPositionVersion);
@@ -293,7 +319,6 @@ public sealed partial class VintageKnuckleSystem {
 	private static double RestoreGripAxis(double terrainMotion, double stepMotion, float correction, float blocked) {
 		if (blocked == 0) return terrainMotion + correction;
 
-		// the last grip step can move away even when the average motion hit the wall
 		double finalMotion = stepMotion + correction;
 		return finalMotion * blocked > 0 ? finalMotion : terrainMotion;
 	}

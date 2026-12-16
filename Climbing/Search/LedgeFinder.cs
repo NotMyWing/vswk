@@ -78,7 +78,6 @@ internal static class LedgeFinder {
 			if (box.CanGripUnderside) grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
 		}
 		if (directGrip is { } directHit) {
-			// a closer shaft or sail on the ray can still occlude the block face
 			grip = directHit;
 			bestScore = (float)Math.Sqrt(directDistanceSquared);
 			ray = ray with { DirectOnly = true, Range = bestScore };

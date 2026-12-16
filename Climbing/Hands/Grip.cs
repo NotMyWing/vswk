@@ -124,13 +124,11 @@ internal sealed class Grip {
 	}
 
 	public void SyncStamina(float amount, float rest, float recoveryDelay, bool released) {
-		// a late acknowledgment must not restart a locally predicted release timer
 		if (released && this.releasedLocally) {
 			rest = rest > 0 ? Math.Min(rest, this.stamina.Rest) : this.stamina.Rest;
 			recoveryDelay = Math.Min(recoveryDelay, this.stamina.RecoveryDelay);
 		}
 
-		// a hand can spend a point while the packet is on its way
 		if (rest != this.stamina.Rest || recoveryDelay != this.stamina.RecoveryDelay ||
 			this.stamina.Ready != (rest <= 0 && amount > HandStamina.SlipThreshold) || Math.Abs(this.Stamina - amount) > 1)
 			this.stamina.Set(amount, rest, recoveryDelay);

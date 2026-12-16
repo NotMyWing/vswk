@@ -63,7 +63,6 @@ internal static class SurfaceGrip {
 		double before = x.Slope(near) + y.Slope(near) + z.Slope(near);
 		if (before >= 0) return near;
 
-		// the squared distance has a linear slope between crossings of the box planes
 		Span<double> depths = stackalloc double[7];
 		depths[0] = far;
 		int count = 1;

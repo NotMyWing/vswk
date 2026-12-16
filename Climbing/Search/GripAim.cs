@@ -4,7 +4,6 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal static class GripAim {
-	// a direct hit on a voxel underside can reach its nearest exposed rim
 	private const float UndersideMargin = 0.48f;
 	public static float MaxMargin => Math.Max(GripSearch.AimLimit, GripAim.UndersideMargin);
 
@@ -119,7 +118,6 @@ internal static class GripAim {
 		double viewSlope = width / lookLength;
 		double depth = (along * alongLook + across * acrossLook + height * upLook) / lookLength;
 
-		// only one component of perpendicular miss changes as the contact slides along the edge
 		double fixedMissSq = across * across + height * height;
 		double movingMiss = 0;
 		if (width > 0) {
@@ -191,7 +189,6 @@ internal static class GripAim {
 			double at = this.ContactAt(min, max, directOnly);
 			double contactDepth = this.Depth + this.Alignment * at;
 			if (contactDepth <= 0) {
-				// take a step inside the open end of the cone
 				at = Math.Clamp(at + Math.CopySign(0.00000001, this.Alignment), min, max);
 				contactDepth = this.Depth + this.Alignment * at;
 				if (contactDepth <= 0) return false;
@@ -204,7 +201,6 @@ internal static class GripAim {
 		}
 
 		private double ContactAt(double min, double max, bool directOnly) {
-			// depth bias can pull a shallow shaft crossing off the ray
 			if (directOnly) {
 				if (this.ViewSlope == 0) return this.Alignment >= 0 ? min : max;
 				return Math.Clamp(-this.MovingMiss / this.ViewSlope, min, max);
@@ -239,7 +235,6 @@ internal static class GripAim {
 			min = Math.Max(min, first);
 			max = Math.Min(max, last);
 		} else if (min <= first) {
-			// positive depth keeps the cone radius positive, so only one branch can intersect the span
 			max = Math.Min(max, first);
 		} else {
 			min = Math.Max(min, last);

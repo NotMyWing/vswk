@@ -25,7 +25,6 @@ internal sealed class NearbyGrips {
 		return nearby;
 	}
 
-	// block -1 belongs to chunk -1
 	private static int Chunk(int block) => block >> BitOperations.TrailingZeroCount(GlobalConstants.ChunkSize);
 
 	private void Refresh(EntityPlayer player, GripRay ray) {

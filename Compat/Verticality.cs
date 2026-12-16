@@ -42,7 +42,6 @@ internal static class Verticality {
 	public static void RestoreJump(EntityPlayer? player) {
 		if (Verticality.crawler is null || Verticality.crawler == player) return;
 
-		// a replacement player never runs the old crawler's stand transition
 		if (GlobalConstants.BaseJumpForce == 0) GlobalConstants.BaseJumpForce = Verticality.standingForce;
 		Verticality.crawler = null;
 	}

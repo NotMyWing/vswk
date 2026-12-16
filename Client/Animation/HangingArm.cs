@@ -264,11 +264,9 @@ internal sealed class HangingArm {
 		var axis = model.GetRow(2).AsVector3();
 		if (Vector3.Cross(forward, axis).LengthSquared() < 0.0001f) axis = model.GetRow(0).AsVector3();
 
-		// orthonormal bone axes invert by transposition
 		var fromBone = Matrix4x4.Transpose(Matrix4x4.CreateWorld(Vector3.Zero, forward, axis));
 		fromBone.Translation = Vector3.TransformNormal(-pivot, fromBone);
 		var toBone = Matrix4x4.CreateWorld(start, after, hinge);
-		// stretch along the posed bone's forward axis
 		toBone = toBone.WithRow(2, toBone.GetRow(2) * (length / boneLength));
 		return fromBone * toBone;
 	}

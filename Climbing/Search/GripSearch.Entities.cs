@@ -48,7 +48,6 @@ internal sealed partial class GripSearch {
 
 		public bool PassesInside(Vec3d eye, Vec3d end) {
 			var box = this.Bounds;
-			// an eye passing inside this entity can see out again
 			return !this.BlocksFromInside && Math.Max(eye.X, end.X) > box.X1 && Math.Min(eye.X, end.X) < box.X2 &&
 				Math.Max(eye.Y, end.Y) > box.Y1 && Math.Min(eye.Y, end.Y) < box.Y2 &&
 				Math.Max(eye.Z, end.Z) > box.Z1 && Math.Min(eye.Z, end.Z) < box.Z2;
@@ -66,7 +65,6 @@ internal sealed partial class GripSearch {
 		Entity? nearest = null;
 		int index = 0;
 		if (this.supplier is { } world) {
-			// terrain and nearby entities have already been collected for this search
 			var test = this.intersection ??= new AABBIntersectionTest(world);
 			var ray = this.LoadRay(test, from, to, dy);
 			float range = (float)ray.Length;
@@ -110,7 +108,6 @@ internal sealed partial class GripSearch {
 	public bool ModelHides(BlockEdge edge, (double Min, double Max) span, Vec3d start, Vec3d end) {
 		if (this.nativeBoxes.Count == 0 || this.supplier == null || this.intersection is not { } test) return false;
 
-		// the game only tests entities within the length of the individual ray
 		var a = edge.SightPoint(span.Min);
 		var b = edge.SightPoint(span.Max);
 		double x = GripSearch.Gap(start.X, end.X, a.X, b.X);
@@ -136,7 +133,6 @@ internal sealed partial class GripSearch {
 		if (this.HitBox(entity, test, start, b) != box ||
 			this.HitBox(entity, test, end, a)   != box ||
 			this.HitBox(entity, test, end, b)   != box) return false;
-		// crossing into the model can let the player see out between the two poses
 		return this.HitBox(entity, test, start, end) < 0 && this.HitBox(entity, test, end, start) < 0;
 	}
 

@@ -271,7 +271,6 @@ internal sealed class FlashlightBeams : IRenderer {
 		if (pocket <= now) return;
 
 		if (view is not null) {
-			// undo the camera offset in third person
 			origin.X = player.CameraPos.X - (view[0] * view[12] + view[1] * view[13] + view[2] * view[14]);
 			origin.Y = player.CameraPos.Y - (view[4] * view[12] + view[5] * view[13] + view[6] * view[14]);
 			origin.Z = player.CameraPos.Z - (view[8] * view[12] + view[9] * view[13] + view[10] * view[14]);

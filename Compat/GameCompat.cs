@@ -6,7 +6,7 @@ using Vintagestory.API.Config;
 namespace VintageKnuckle;
 
 internal static class GameCompat {
-	// a direct read would inline the version used to build the mod
+	// GameVersion.ShortGameVersion gets inlined at build time
 	public static readonly string Version = (string)typeof(GameVersion).GetField(nameof(GameVersion.ShortGameVersion))!.GetValue(null)!;
 	public static readonly bool RecenterReadyArms = GameCompat.Version.StartsWith("1.23.0-", StringComparison.Ordinal) &&
 		GameVersion.ReleaseType is EnumReleaseType.Preview or EnumReleaseType.Candidate;
@@ -47,7 +47,6 @@ internal static class GameCompat {
 		GameCompat.OffsetY(key).GetValueOrDefault() == offset.Y &&
 		GameCompat.OffsetZ(key).GetValueOrDefault() == offset.Z;
 
-	// 1.23 exposes these as properties, 1.22 has fields
 	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_OffsetX")]
 	private static extern float? OffsetX(AnimationKeyFrameElement key);
 	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_OffsetY")]

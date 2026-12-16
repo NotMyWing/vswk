@@ -21,7 +21,6 @@ internal sealed class FootContact {
 
 	private readonly record struct BlockParts(Block Block, Cuboidf[]? Boxes);
 
-	// the wall probe can reread two blocks from the downward probe
 	private struct ProbeColumn(int x, int wallY, int z) {
 		private readonly bool hasColumn = true;
 		private BlockParts? wall, below;
@@ -77,7 +76,6 @@ internal sealed class FootContact {
 		       FootContact.DistanceSquared(toe, this.Target) > reachSquared * 0.36;
 	}
 
-	// keep the float rounding of the original vec3d reach checks
 	private static float DistanceSquared(FastVec3d from, FastVec3d to) => (float)from.DistanceSq(to);
 
 	private void CheckContact(IWorldAccessor world, FastVec3d hip, FastVec3d toe, Vector3 towardWall, double reach, double now) {

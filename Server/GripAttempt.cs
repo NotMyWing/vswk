@@ -26,7 +26,6 @@ internal sealed class GripAttempt(GripChange request, long starts, long deadline
 
 	public bool Expired(long now, long latestPosition) {
 		if (now < this.WaitUntil) return false;
-		// one more tick to read positions that made the deadline
 		return (this.Contact == null && this.ObservedPosition >= latestPosition) || now >= this.WaitUntil + Climber.Hand.ValidationWindowMs;
 	}
 

@@ -156,7 +156,6 @@ internal sealed class GripStamina {
 		if (step.Kind != Action.Tick || previous != (step with { Milliseconds = previous.Milliseconds })) return false;
 		var merged = previous with { Milliseconds = previous.Milliseconds + step.Milliseconds };
 		double increase = (double)merged.MaximumCost - previous.MaximumCost;
-		// a slip changes both hands' rates on the next tick
 		double slip = HandStamina.SlipThreshold + GripStamina.RoundingMargin;
 		double cost = Math.Max(step.MaximumCost, increase);
 		if (this.Left.Stamina.Amount - this.leftCost <= slip + (step.Left != null ? cost : 0) ||

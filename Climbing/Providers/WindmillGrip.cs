@@ -261,7 +261,6 @@ internal sealed class WindmillGrip {
 		}
 
 		public bool NextReachable(EntityPlayer player, Ledge sail, double allowance, Vec3d? from, bool catching, out FastVec3d point) {
-			// the client's rotor can lead or trail the server
 			while (this.remaining > 0) {
 				bool backwards = this.remaining-- % 2 == 0;
 				ref var spoke = ref (backwards ? ref this.behind : ref this.ahead);

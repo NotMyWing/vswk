@@ -196,4 +196,12 @@ internal sealed partial class ClimbingAnimation {
 		public (float Left, float Right) Spread(float size) => ClimbingAnimation.HandsOverlap(this.Left.Contact, this.Right.Contact, size)
 			? (1 - this.Right.Return, 1 - this.Left.Return) : (0, 0);
 	}
+
+	private static bool HandsOverlap(Ledge? left, Ledge? right, float size) {
+		if (left is null || right is null) return false;
+		if (left.FaceX != right.FaceX || left.FaceZ != right.FaceZ || left.Top != right.Top) return false;
+
+		double separation = Math.Abs(left.HitX - right.HitX) + Math.Abs(left.HitZ - right.HitZ);
+		return separation < 0.16 * size;
+	}
 }

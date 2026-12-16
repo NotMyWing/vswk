@@ -1,6 +1,5 @@
 using System.Numerics;
 using Vintagestory.API.Common;
-using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 
@@ -18,7 +17,6 @@ internal static class GripSweep {
 		double yaw = delta.X;
 		if (delta.Y == 0 && Math.Abs(yaw) > Math.Tau) yaw = Math.CopySign(Math.Tau, yaw);
 
-		// the yaw circle shrinks towards the poles
 		double low = Math.Min(start.Y, end.Y), high = Math.Max(start.Y, end.Y);
 		double azimuth = Math.Ceiling(low / Math.PI) * Math.PI <= high
 			? 1 : Math.Max(Math.Abs(Math.Cos(low)), Math.Abs(Math.Cos(high)));
@@ -110,7 +108,6 @@ internal static class GripSweep {
 			var ray = this.Ray(middle, this.candidates.ProbeEye);
 			if (!this.candidates.CanReach(ray, travel * half, angleTravel * half) &&
 				!this.candidates.SpecialCanAim(ray, travel * half, angleTravel * half)) return null;
-			// refine potential contacts to a milliblock before testing the exact pose
 			if (half * this.displacement <= GripSweep.ContactResolution)
 				return this.Probe(middle, ray) ?? this.Probe(to, this.Ray(to, this.candidates.ProbeEye));
 			return this.Within(from, middle) ?? this.Within(middle, to);
@@ -185,7 +182,6 @@ internal static class GripSweep {
 			var endEye = this.EndEye;
 			double floor = Math.Min(startEye.Y, endEye.Y) - range;
 			double ceiling = Math.Max(startEye.Y, endEye.Y) + range;
-			// the exact probes reuse these vectors after the gather
 			var min = this.Feet.Set(Math.Min(startEye.X, endEye.X) - range, floor,
 				Math.Min(startEye.Z, endEye.Z) - range);
 			var max = this.ProbeEye.Set(Math.Max(startEye.X, endEye.X) + range, ceiling,
@@ -324,7 +320,6 @@ internal static class GripSweep {
 			min += new Vector3((float)GripSweep.Roundoff);
 			max -= new Vector3((float)GripSweep.Roundoff);
 			if (min.X >= max.X || min.Y >= max.Y || min.Z >= max.Z) return false;
-			// a convex blocker hides every intermediate line when it hides the endpoint lines
 			foreach (var point in points) {
 				if (!Candidates.Crosses(start, point, min, max) || !Candidates.Crosses(end, point, min, max)) return false;
 			}

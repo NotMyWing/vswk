@@ -100,7 +100,6 @@ internal readonly record struct BlockEdge {
 	}
 
 	private static void Join(List<Wall> runs, List<Cuboidd> walls) {
-		// join touching faces without covering the holes between them
 		for (int axis = 0; axis < 3; axis++) {
 			runs.Sort();
 			int count = 0;
@@ -140,7 +139,6 @@ internal readonly record struct BlockEdge {
 	public void TrimShadow(List<(double Min, double Max)> spans, Cuboidd box, Vec3d eye) {
 		var x = (box.X1, box.X2);
 		var z = (box.Z1, box.Z2);
-		// give entity silhouettes room for the float coordinates sent over the wire
 		this.TrimShadow(spans, eye, this.AlongX ? z : x, (box.Y1, box.Y2), this.AlongX ? x : z, BlockEdge.Clearance);
 	}
 
@@ -148,7 +146,6 @@ internal readonly record struct BlockEdge {
 		(double Min, double Max) across, (double Min, double Max) height, (double Min, double Max) along, double padding = 0, Vec3d? end = null) {
 		if (spans.Count == 0 || !this.ProjectShadow(eye, across, height, along, out var shadow)) return;
 		if (end != null) {
-			// a convex blocker hides this overlap for the entire move
 			if (!this.ProjectShadow(end, across, height, along, out var other)) return;
 			shadow = (Math.Max(shadow.Min, other.Min), Math.Min(shadow.Max, other.Max));
 			if (shadow.Min >= shadow.Max) return;

@@ -46,7 +46,6 @@ internal static class AirborneGait {
 		var blend = AirborneGait.Blends.GetValue(original, static tracks => new RunningAnimation[tracks.Length]);
 		int playing = AirborneGait.BlendGait(active, blend, first, weight);
 
-		// keep the native tracks for playback and sounds outside matrix calculation
 		__state = new GaitBlend(original, count);
 		__instance.CurAnims = blend;
 		___activeAnimCount = playing;

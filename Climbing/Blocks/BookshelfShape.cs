@@ -14,7 +14,6 @@ internal sealed class BookshelfShape {
 	private Placement placement;
 	private Cuboidf[]? parts;
 
-	// panels block the reach to a shelf behind them
 	internal sealed class Panel : Cuboidf;
 	private readonly record struct Board(Vector3 Size, Matrix4x4 Transform, bool IsPanel);
 	private readonly record struct Placement(string Type, string? BackType, string? Variant, Vector3 Rotation, Vector3 Offset);
@@ -119,7 +118,6 @@ internal sealed class BookshelfShape {
 	}
 
 	private static void AddBoxes(List<Cuboidf> parts, Vector3 size, Matrix4x4 transform, bool panel) {
-		// shorter boxes follow the lip of a diagonal board
 		var axis = size.X >= size.Z ? Vector3.UnitX : Vector3.UnitZ;
 		var direction = Vector3.Abs(Vector3.TransformNormal(axis, transform));
 		int slices = 1;
@@ -136,7 +134,6 @@ internal sealed class BookshelfShape {
 	}
 
 	private static Cuboidf Bounds(Vector3 size, Matrix4x4 transform, Cuboidf box) {
-		// each axis extends the range using the same operations as the corner transform
 		var x = transform.X * size.X;
 		var y = new Vector4(size.Y);
 		var z = new Vector4(size.Z);
@@ -147,7 +144,6 @@ internal sealed class BookshelfShape {
 		low = Vector4.Min(low, Vector4.MultiplyAddEstimate(transform.Z, z, low)) + transform.W;
 		high = Vector4.Max(high, Vector4.MultiplyAddEstimate(transform.Z, z, high)) + transform.W;
 
-		// keep touching boards flush after a quarter turn
 		box.Set(MathF.Round(low.X, 6), MathF.Round(low.Y, 6), MathF.Round(low.Z, 6),
 			MathF.Round(high.X, 6), MathF.Round(high.Y, 6), MathF.Round(high.Z, 6));
 		return box;

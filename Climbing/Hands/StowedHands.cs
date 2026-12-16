@@ -17,7 +17,6 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 	private static long ItemKey(EntityPlayer player, ItemSlot? slot, bool left) {
 		if (slot?.Itemstack is not { } stack || stack.Collectible.GetTool(slot) == EnumTool.Spear) return 0;
 
-		// the same collectible in another hotbar slot is a different draw
 		int index = left ? 0 : player.Player?.InventoryManager?.ActiveHotbarSlotNumber ?? -1;
 		if (index < 0) return 0;
 		int id = stack.Class == EnumItemClass.Block ? ~stack.Id : stack.Id + 1;
@@ -70,7 +69,6 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 	public static ItemSlot ActiveHand(IPlayerInventoryManager inventory) => inventory is PlayerInventoryManager { player.Entity: { } player } ?
 		StowedHands.VisibleSlot(inventory.ActiveHotbarSlot, player, false) : inventory.ActiveHotbarSlot;
 
-	// only replace reads used for held actions and poses. inventory operations still need the real slots
 	public static IEnumerable<CodeInstruction> ReplaceSlots(IEnumerable<CodeInstruction> code) {
 		var left = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.LeftHand));
 		var right = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.RightHand));

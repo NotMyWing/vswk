@@ -5,7 +5,6 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal sealed class GripPositions {
-	// vanilla can deliver several movement packets in one tick
 	private readonly Sample[] samples = new Sample[128];
 	private int next, count, dimension, version;
 	private readonly record struct Sample(double X, double Y, double Z, double Speed, long Entered, long Time);
@@ -43,7 +42,6 @@ internal sealed class GripPositions {
 			double ticks = Math.Clamp((now - last.Time) * 0.06, 1, 6);
 			double allowance = Math.Min(GlobalConstants.ChunkSize, player.Properties.EyeHeight + Math.Max(last.Speed, sample.Speed) * ticks);
 			double dx = pos.X - last.X, dy = pos.Y - last.Y, dz = pos.Z - last.Z;
-			// a packet gap breaks the path but can still provide a new live pose
 			if (dx * dx + dy * dy + dz * dz > allowance * allowance) this.ClearPath();
 		}
 

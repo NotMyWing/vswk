@@ -147,7 +147,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 			fall.Record(__instance, grounded: true);
 			if (fall.Drop > 0 || fall.MotionY < 0) {
 				motionY = Math.Min(motionY, fall.MotionY);
-				// vanilla replaces the fall origin with the grounded pose after this callback
 				double drop = Math.Max(fall.Drop, __instance.PositionBeforeFalling.Y - __instance.Pos.Y);
 				if (motionY == 0) motionY = CatchImpact.EstimateMotion(__instance, drop);
 				__instance.PositionBeforeFalling.Y = __instance.Pos.Y + drop;
@@ -321,7 +320,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 			if (!LedgeFinder.InHoldReach(player, target.X, target.Y, target.Z, KnuckleConfig.Game.HoldAllowance)) return null;
 		}
 
-		// the hand can see through an opening between two vanilla position packets
 		long since = attempt.Starts - grace;
 		if (!released) since = Math.Max(hand.GrabAfter, since);
 		var swept = climber.Positions.OnPath(player, point, since, attempt.WaitUntil, ref attempt.SweptPosition);

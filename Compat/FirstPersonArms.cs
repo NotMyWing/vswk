@@ -84,7 +84,6 @@ internal static class FirstPersonArms {
 	}
 
 	private static object? InvokeWithOptionalPose(MethodBase method, object renderer, object?[]? args) {
-		// pml still asks custom models for vanilla bones
 		if (method.Name == "loadJointIdsRecursive" && args is [null, _]) return null;
 		return method.Invoke(renderer, args);
 	}
@@ -95,7 +94,6 @@ internal static class FirstPersonArms {
 			return;
 		}
 
-		// the animator can already belong to the next skin by the time this mesh uploads
 		target.AddMeshData(source, face => arms.Contains(source.CustomInts.Values[face * 4]));
 	}
 }

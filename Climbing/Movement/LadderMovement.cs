@@ -59,7 +59,7 @@ internal static class LadderMovement {
 		for (int i = 0; i < boxes.Count; i++) {
 			if (GripBlocks.IsLadder(boxes.blocks[i], boxes.positions[i], out _)) continue;
 			if (kept != i) {
-				// the engine refills these objects in place on the next collision check
+				// VS reuses these cuboids on the next collision check
 				(boxes.cuboids[kept], boxes.cuboids[i]) = (boxes.cuboids[i], boxes.cuboids[kept]);
 				boxes.blocks[kept] = boxes.blocks[i];
 				(boxes.positions[kept], boxes.positions[i]) = (boxes.positions[i], boxes.positions[kept]);

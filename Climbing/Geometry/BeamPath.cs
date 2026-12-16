@@ -46,7 +46,6 @@ internal sealed class BeamPath {
 		float pitch = (float)Math.Atan2(horizontal, -delta.Y) + GameMath.PIHALF;
 		float extend = 0.25f * Math.Max(Math.Abs(MathF.Sin(yaw) * MathF.Cos(yaw)), Math.Abs(MathF.Sin(pitch) * MathF.Cos(pitch)));
 
-		// the mesh skips a final section shorter than 0.01 blocks
 		double renderedEnd = length + extend;
 		double lastSection = Math.Floor(renderedEnd + extend) - extend;
 		if (renderedEnd - lastSection < 0.01) renderedEnd = lastSection;

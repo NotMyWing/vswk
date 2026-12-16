@@ -131,7 +131,7 @@ internal sealed class Climber {
 				this.Block.Set(hold.X, hold.Y, hold.Z);
 				this.Block.dimension = hold.Dimension;
 			}
-			// removing a watched attribute makes the game resend the whole tree
+			// deleting the key resends the whole tree
 			ObservedGrip.Publish(player, key, hold == null ? [] : SerializerUtil.Serialize(GripPoint.ForObservers(hold)));
 		}
 

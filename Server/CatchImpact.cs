@@ -28,7 +28,6 @@ internal static class CatchImpact {
 
 	private static double Threshold(EntityPlayer player) => 3.5f * player.Stats.GetBlended("fallDamageThreshold");
 
-	// use the native impact curve only for a missing measurement
 	public static double EstimateDrop(EntityPlayer player, double motionY) {
 		if (motionY >= -CatchImpact.SpeedOffset) return 0;
 

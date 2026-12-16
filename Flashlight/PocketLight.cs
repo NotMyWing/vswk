@@ -26,7 +26,6 @@ internal sealed class PocketLight : IDisposable {
 	}
 
 	private void BackpackChanged(int index) {
-		// equipping a filled backpack replaces its content slots
 		var slot = this.backpack[index];
 		if (slot is ItemSlotBackpack || slot?.Itemstack?.Block is CrankFlashlight || this.hasFlashlight) this.Refresh();
 	}

@@ -43,7 +43,6 @@ internal static class StowedItems {
 		var visible = StowedHands.VisibleSlot(slot, ___plrEntity, false);
 		if (visible == slot) return;
 
-		// the other camera can still be playing the pose that started in its view
 		__instance.StopAnimation(slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right));
 		slot = visible;
 	}
@@ -56,7 +55,6 @@ internal static class StowedItems {
 	}
 
 	private static bool AllowServerAnimation(EntityPlayer ___plrEntity, AnimationMetaData animmetadata) {
-		// the server's animation packet can arrive after the hand was hidden
 		if (!StowedHands.IsStowed(___plrEntity, false)) return true;
 		var slot = ___plrEntity.RightHandItemSlot;
 		return slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right) != animmetadata.Code;

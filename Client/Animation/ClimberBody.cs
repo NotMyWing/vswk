@@ -186,7 +186,6 @@ internal sealed class ClimberBody {
 
 		var turn = Quaternion.CreateFromRotationMatrix(chestTurn);
 		if (turn.W < 0) turn = -turn;
-		// the normalized midpoint gives the shortest half rotation
 		var follow = Quaternion.Normalize(Quaternion.Identity + turn);
 		Matrix4x4 headTurn = Matrix4x4.CreateFromQuaternion(follow);
 		headTurn.Translation = Vector3.Transform(pivot, chestTurn) - Vector3.TransformNormal(pivot, headTurn);

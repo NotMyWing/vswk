@@ -164,7 +164,6 @@ public sealed class FlashlightSystem : ModSystem {
 			if (this.Player.World == null || this.Player.ShouldDespawn || this.Player.Player == null ||
 				this.Hand != this.Player.RightHandItemSlot && this.Hand != this.Player.LeftHandItemSlot) return;
 
-			// a server slot update can replace the stack during the stroke
 			var stack = this.Hand.Itemstack;
 			if (stack?.Block == this.Stack.Block &&
 				(stack == this.Stack || stack.Attributes.HasAttribute(CrankFlashlight.Stroke) &&
@@ -183,7 +182,6 @@ public sealed class FlashlightSystem : ModSystem {
 		if (HandCompat.Blocked(player, left) || held && StowedHands.IsStowed(player, left)) return;
 		stroke.Apply(stack);
 
-		// the cranker may have switched slots while the stroke was in flight
 		if (held) {
 			FlashlightSystem.AnimateCrank(player, left);
 			sender.InventoryManager.BroadcastHotbarSlot();

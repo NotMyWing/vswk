@@ -20,7 +20,6 @@ internal sealed class ClimberFall {
 			this.Reset(pos.Y);
 			if (moved) return;
 
-			// the first packet can arrive mid-fall. later packets only measure the remaining descent
 			double origin = player.PositionBeforeFalling.Y;
 			this.peakY = double.IsFinite(origin) && origin > pos.Y ? origin : pos.Y + CatchImpact.EstimateDrop(player, pos.Motion.Y);
 			this.supportY = null;
@@ -31,7 +30,7 @@ internal sealed class ClimberFall {
 			this.Reset(pos.Y);
 			return;
 		}
-		// the grounded pose can arrive before vanilla calls OnFallToGround
+		// the landing packet can beat OnFallToGround
 		if (grounded) {
 			if (!this.supportY.HasValue) {
 				this.Drop = Math.Max(this.Drop, this.peakY - pos.Y);
@@ -44,7 +43,6 @@ internal sealed class ClimberFall {
 			this.Reset(pos.Y);
 			return;
 		}
-		// a second hand or a regrab at the same pose still sees the old packet motion
 		if (this.supportY is { } support) {
 			this.Reset(support);
 			if (support == pos.Y) return;
