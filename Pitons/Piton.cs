@@ -18,7 +18,8 @@ internal sealed class Piton : Cuboidf {
 	public readonly PitonBlock Block;
 	public readonly Vec3f Anchor;
 	public readonly BlockFacing Face;
-	internal Handhold Grip => this.Block.Grip;
+	public bool Clipped { get; init; }
+	internal Handhold Grip => this.Clipped ? this.Block.ClippedGrip : this.Block.Grip;
 	internal BlockPos Position => this.Owner.Pos;
 	public float Security { get; private set; }
 	public int Depth => this.Security switch {
@@ -161,7 +162,7 @@ internal sealed class Piton : Cuboidf {
 		if (PitonBehavior.At(blocks, pos) is not { } holder) return null;
 
 		foreach (var piton in holder.Pitons) {
-			if (piton.Block == this.Block && this.SameAnchor(piton)) return piton;
+			if (piton.Block == this.Block && piton.Clipped == this.Clipped && this.SameAnchor(piton)) return piton;
 		}
 		return null;
 	}
@@ -242,8 +243,9 @@ internal sealed class Piton : Cuboidf {
 			Math.Min(16, (int)Math.Ceiling((span.Max - CollisionBox.ContactTolerance) * 16)));
 	}
 
-	public MeshData Mesh(ICoreClientAPI api) {
+	public MeshData Mesh(ICoreClientAPI api, ITesselatorAPI tess) {
 		var mesh = api.TesselatorManager.GetDefaultBlockMesh(this.Block).Clone();
+		if (this.Clipped) Carabiner.Attach(api, tess, this.Block, mesh);
 
 		var origin = new Vec3f();
 		var n = this.Face.Normali;

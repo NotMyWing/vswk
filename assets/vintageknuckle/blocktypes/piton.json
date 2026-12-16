@@ -20,6 +20,9 @@
 		"overlaysByType": { "*-wrap*": [{ "base": "vintageknuckle:block/pitonwrap" }] }
 	},
 	"textures": {
+		"bow": { "base": "game:block/metal/ingot/brass" },
+		"gate": { "base": "game:block/metal/ingot/silver" },
+		"lock": { "base": "game:block/metal/ingot/steel" },
 		"string": { "base": "game:item/resource/fibers" },
 		"metalByType": {
 			"piton-wood*": { "base": "game:block/wood/debarked/oak" },

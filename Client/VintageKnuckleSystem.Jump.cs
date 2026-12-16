@@ -177,18 +177,18 @@ public sealed partial class VintageKnuckleSystem {
 	private void LaunchGrip(EntityPlayer player, EntityPos pos, GripJump jump, bool airborne, bool integrate) {
 		int dimension = pos.Dimension;
 		var (left, right) = jump.Remaining(this.left, this.right);
-		bool jumpLeft = VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump);
-		bool jumpRight = VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump);
 		int hands = (left?.Dimension == dimension ? 1 : 0) + (right?.Dimension == dimension ? 1 : 0);
-		if (!jumpLeft && !jumpRight) {
+		if (!VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump)) left = null;
+		if (!VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump)) right = null;
+		if (left == null && right == null) {
 			this.jumpedFromGrip = false;
 			return;
 		}
-		if (jumpLeft) this.left.Launch(hands);
-		if (jumpRight) this.right.Launch(hands);
+		if (left != null) this.left.Launch(hands);
+		if (right != null) this.right.Launch(hands);
 
 		const float baseJumpSpeed = 8.2f;
-		float strength = ((jumpLeft ? left!.Handhold.Jump : 0) + (jumpRight ? right!.Handhold.Jump : 0)) / hands;
+		float strength = ((left?.Handhold.Jump ?? 0) + (right?.Handhold.Jump ?? 0)) / hands;
 		double launch = jump.Impulse * (ClimbMotion.GripJumpSpeed / baseJumpSpeed) * LedgeFinder.ModelScale(player) * strength;
 		var direction = Vector3.UnitY;
 		if (airborne && jump.Remaining(this.left, this.right) is not (null, null)) {
@@ -197,6 +197,7 @@ public sealed partial class VintageKnuckleSystem {
 		}
 		pos.Motion.X += launch * direction.X;
 		pos.Motion.Y = Math.Max(Math.Max(0, pos.Motion.Y), launch * direction.Y);
+		pos.Motion.Y += Carabiner.JumpBoost(player, left?.Piton, right?.Piton);
 		pos.Motion.Z += launch * direction.Z;
 		if (integrate && !player.FeetInLiquid && player.Controls is { Gliding: false, IsClimbing: false }) {
 			this.TrackGripFlight(player, pos);

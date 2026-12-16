@@ -111,10 +111,10 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 	internal bool CanPlace(Vec3f anchor, BlockFacing face) =>
 		this.Pitons.Length == 0 || new Piton.Shaft(anchor, face.Normali).Fits(this.Pitons);
 
-	internal bool Place(Vec3f anchor, BlockFacing face, PitonBlock block) {
+	internal bool Place(Vec3f anchor, BlockFacing face, PitonBlock block, bool clipped) {
 		if (!this.CanPlace(anchor, face)) return false;
 
-		var piton = new Piton(this, anchor, face, block);
+		var piton = new Piton(this, anchor, face, block, clipped ? 0.7f : Piton.InitialSecurity) { Clipped = clipped };
 		this.Set([.. this.Pitons, piton]);
 		this.Blockentity.MarkDirty(true);
 		return true;
@@ -203,6 +203,7 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 			entry.SetFloat("z", piton.Anchor.Z);
 			entry.SetInt("face", piton.Face.Index);
 			entry.SetFloat("security", piton.Security);
+			if (piton.Clipped) entry.SetBool("clipped", true);
 			saved[i.ToString()] = entry;
 		}
 		tree[PitonBehavior.Key] = saved;
@@ -239,14 +240,16 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 			    anchor.Y is not (>= -1.001f and <= 2.001f) ||
 			    anchor.Z is not (>= -1.001f and <= 2.001f)) continue;
 
-			pitons.Add(new Piton(this, anchor, BlockFacing.ALLFACES[face], block, security));
+			pitons.Add(new Piton(this, anchor, BlockFacing.ALLFACES[face], block, security) {
+				Clipped = entry.GetBool("clipped")
+			});
 		}
 		return pitons.ToArray();
 	}
 
 	public override bool OnTesselation(ITerrainMeshPool mesher, ITesselatorAPI tessThreadTesselator) {
 		var api = (ICoreClientAPI)this.Api;
-		foreach (var piton in this.Pitons) mesher.AddMeshData(piton.Mesh(api));
+		foreach (var piton in this.Pitons) mesher.AddMeshData(piton.Mesh(api, tessThreadTesselator));
 		return this.Block is PitonBlock;
 	}
 

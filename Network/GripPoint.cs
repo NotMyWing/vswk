@@ -29,9 +29,10 @@ internal sealed class GripPoint {
 		[ProtoMember(1)] public int BlockId;
 		[ProtoMember(2)] public Vec3f? Anchor;
 		[ProtoMember(3)] public int Face;
+		[ProtoMember(4)] public bool Clipped;
 
 		internal bool Matches(Piton piton) => this.BlockId == piton.Block.Id && this.Face == piton.Face.Index &&
-			this.Anchor != null && piton.Anchor.Equals(this.Anchor);
+			this.Clipped == piton.Clipped && this.Anchor != null && piton.Anchor.Equals(this.Anchor);
 	}
 
 	public Vec3d Position => new(this.X + (double)this.AcrossX, this.Y + (double)this.Height, this.Z + (double)this.AcrossZ);
@@ -40,7 +41,7 @@ internal sealed class GripPoint {
 		var point = GripPoint.FromLedge(lip);
 		if (lip.Piton is { } piton) {
 			point.Target = new PitonTarget {
-				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index
+				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index, Clipped = piton.Clipped
 			};
 		}
 		if (!point.OnSail && lip.CaughtFrom is { } feet)

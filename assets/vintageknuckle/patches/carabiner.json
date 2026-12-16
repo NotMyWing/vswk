@@ -1,0 +1,18 @@
+[
+	{
+		"op": "add",
+		"file": "game:config/tradelists/trader-treasurehunter.json",
+		"path": "/selling/list/-",
+		"value": {
+			"type": "item", "code": "vintageknuckle:carabiner", "stacksize": 1,
+			"stock": { "avg": 1, "var": 0 },
+			"price": { "avg": 17.5, "var": 2.5 }
+		}
+	},
+	{
+		"op": "add",
+		"file": "game:itemtypes/meta/stackrandomizer.json",
+		"path": "/attributesByType/*-accessory-highstatus/stacks/-",
+		"value": { "type": "item", "code": "vintageknuckle:carabiner", "chance": 0.2 }
+	}
+]

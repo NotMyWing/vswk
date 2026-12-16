@@ -1,0 +1,39 @@
+{
+	"code": "carabiner",
+	"maxStackSize": 1,
+	"durability": 128,
+	"storageFlags": 128,
+	"behaviors": [{ "name": "Wearable" }],
+	"attributes": {
+		"wearableAttachment": true,
+		"clothescategory": "waist"
+	},
+	"shape": { "base": "vintageknuckle:item/carabiner" },
+	"textures": {
+		"seraph": { "base": "game:block/transparent" },
+		"bow": { "base": "game:block/metal/ingot/brass" },
+		"gate": { "base": "game:block/metal/ingot/silver" },
+		"lock": { "base": "game:block/metal/ingot/steel" }
+	},
+	"creativeinventory": { "general": ["*"], "items": ["*"], "clothing": ["*"] },
+	"renderAlphaTest": 0.25,
+	"guiTransform": {
+		"rotate": false,
+		"origin": { "x": 0.431, "y": 1.028, "z": 0.275 },
+		"translation": { "x": 3, "y": 0, "z": 0 },
+		"rotation": { "x": 170, "y": -18, "z": -34 },
+		"scale": 3.45
+	},
+	"tpHandTransform": {
+		"origin": { "x": 0.431, "y": 1.028, "z": 0.275 },
+		"translation": { "x": -0.5, "y": -0.86, "z": -0.24 },
+		"rotation": { "x": 14, "y": -15, "z": -84 },
+		"scale": 1.15
+	},
+	"groundTransform": {
+		"origin": { "x": 0.431, "y": 1.028, "z": 0.275 },
+		"translation": { "x": 0, "y": 0.012, "z": 0 },
+		"rotation": { "x": 90, "y": 0, "z": 0 },
+		"scale": 3.5
+	}
+}

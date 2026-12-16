@@ -11,8 +11,9 @@ public sealed class PitonAnchor : BlockEntity;
 public sealed partial class PitonBlock : Block {
 	private static readonly AssetLocation Tap = new("vintageknuckle", "sounds/piton-impact");
 	internal float BreakChance { get; private set; }
-	private Handhold? grip;
+	private Handhold? grip, clippedGrip;
 	internal Handhold Grip => this.grip ??= Handhold.For(this);
+	internal Handhold ClippedGrip => this.clippedGrip ??= this.Grip with { Strain = this.Grip.Strain * 0.5f };
 
 	public override void OnLoaded(ICoreAPI api) {
 		base.OnLoaded(api);
@@ -68,7 +69,7 @@ public sealed partial class PitonBlock : Block {
 			return;
 		}
 
-		blockModelData = piton.Mesh(api);
+		blockModelData = piton.Mesh(api, api.Tesselator);
 
 		var mesh = blockModelData.Clone();
 		for (int i = 0; i < mesh.VerticesCount; i++) {
@@ -117,15 +118,17 @@ public sealed partial class PitonBlock : Block {
 		if (world.Side != EnumAppSide.Server || slot.Itemstack?.Block != this) return false;
 		if (!PitonAim.Mount(player, selection, blockId, out var owner, out var anchor) || !PitonAim.Clear(entity, selection)) return false;
 
+		var carabiner = Carabiner.WornBy(player);
 		var blocks = world.BlockAccessor;
 		bool create = blocks.GetBlock(owner).Id == 0;
 		if (create) blocks.SetBlock(this.Id, owner);
-		if (PitonBehavior.At(blocks, owner)?.Place(anchor, selection.Face, this) != true) {
+		if (PitonBehavior.At(blocks, owner)?.Place(anchor, selection.Face, this, carabiner != null) != true) {
 			if (create) blocks.SetBlock(0, owner);
 			return false;
 		}
 
 		if (player.WorldData.CurrentGameMode != EnumGameMode.Creative) {
+			if (carabiner != null) Carabiner.Use(entity, carabiner);
 			slot.TakeOut(1);
 			slot.MarkDirty();
 		}
