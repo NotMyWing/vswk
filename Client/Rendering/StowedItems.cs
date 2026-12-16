@@ -1,16 +1,37 @@
 using HarmonyLib;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
 using Vintagestory.Client.NoObf;
 using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
-internal static class StowedItems {
+internal sealed class StowedItems {
+	private readonly Dictionary<EntityPlayer, WatchedHand> hands = [];
+
+	public void WatchHand(IClientPlayer player) {
+		if (player.Entity is not { } entity || entity.Api is not ICoreClientAPI api ||
+			player == api.World.Player || this.hands.ContainsKey(entity)) return;
+
+		var hand = new WatchedHand(entity);
+		this.hands.Add(entity, hand);
+		entity.WatchedAttributes.RegisterModifiedListener(StowedHands.RightKey, hand.Changed);
+		hand.Changed();
+	}
+
+	public void ForgetHand(Entity entity, EntityDespawnData _) {
+		if (entity is EntityPlayer player && this.hands.Remove(player, out var hand))
+			player.WatchedAttributes.UnregisterListener(hand.Changed);
+	}
+
+	public void Clear() {
+		foreach (var (player, hand) in this.hands) player.WatchedAttributes.UnregisterListener(hand.Changed);
+		this.hands.Clear();
+	}
+
 	public static void PatchClient(Harmony harmony) {
 		var hands = new HarmonyMethod(StowedHands.ReplaceSlots);
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.Initialize)),
-			postfix: new(StowedItems.WatchHand));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), "onReceivedServerAnimation"),
 			prefix: new(StowedItems.AllowServerAnimation));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderHeldItem"), transpiler: hands);
@@ -21,12 +42,24 @@ internal static class StowedItems {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldReadyAnimation)), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), nameof(ItemTongs.OnBeforeRender)), transpiler: hands);
 
-		foreach (var method in new[] { "OnRenderOpaque", "OnRenderOit", "OnRenderOrtho", "OnGameTick", "HandleHandInteraction" }) {
-			harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), method), transpiler: hands);
-		}
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(GuiDialogToolMode), "OnKeyCombinationToggle"), transpiler: hands);
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(GuiDialogToolMode), "OnSlotClick"), transpiler: hands);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "OnGameTick"), transpiler: hands);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction"), transpiler: hands);
 		StowedItems.PatchAnimations(harmony, hands);
+	}
+
+	public static void PatchPreviews(Harmony harmony, IClassRegistryAPI registry) {
+		var types = registry.ItemClassToTypeMapping.Values.Concat(registry.BlockClassToTypeMapping.Values);
+		Type[] signature = [typeof(ItemSlot), typeof(IClientPlayer)];
+		foreach (var pass in new[] { "Opaque", "Oit", "Ortho" }) {
+			var name = "OnHeldRender" + pass;
+			var callback = typeof(CollectibleObject).GetMethod(name, signature)!;
+			bool overridden = types.Any(type => type.GetMethod(name, signature)?.DeclaringType is { } owner && owner != typeof(CollectibleObject));
+			if (!overridden && Harmony.GetPatchInfo(callback)?.Owners.Count is null or 0) continue;
+
+			var render = AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "OnRender" + pass);
+			if (Harmony.GetPatchInfo(render)?.Owners.Contains(harmony.Id) != true)
+				harmony.Patch(render, transpiler: new(StowedHands.ReplaceSlots));
+		}
 	}
 
 	public static void PatchAnimations(Harmony harmony, HarmonyMethod hands) {
@@ -34,24 +67,21 @@ internal static class StowedItems {
 			transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.OnActiveSlotChanged)),
 			prefix: new(StowedItems.ReadySlot));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.StopHeldReadyAnim)), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), "isHoldingHotItem"), transpiler: hands);
 	}
 
-	private static void ReadySlot(PlayerAnimationManager __instance, EntityPlayer? ___plrEntity, ref ItemSlot slot) {
+	private static void ReadySlot(PlayerAnimationManager __instance, EntityPlayer? ___plrEntity,
+		ref string? ___lastActiveHeldReadyAnimation, ref ItemSlot slot) {
 		if (___plrEntity == null) return;
 		var visible = StowedHands.VisibleSlot(slot, ___plrEntity, false);
 		if (visible == slot) return;
 
-		__instance.StopAnimation(slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right));
+		// alwaysPlayHeldReady can keep the previous pose alive across a slot change
+		var ready = slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right);
+		if (___lastActiveHeldReadyAnimation is { } previous && previous != ready) __instance.StopAnimation(previous);
+		___lastActiveHeldReadyAnimation = null;
+		if (ready != null) __instance.StopAnimation(ready);
 		slot = visible;
-	}
-
-	private static void WatchHand(EntityPlayer __instance, ICoreAPI api) {
-		if (api is not ICoreClientAPI client || __instance.PlayerUID == client.Settings.String["playeruid"]) return;
-		var hand = new WatchedHand(__instance);
-		__instance.WatchedAttributes.RegisterModifiedListener(StowedHands.RightKey, hand.Changed);
-		hand.Changed();
 	}
 
 	private static bool AllowServerAnimation(EntityPlayer ___plrEntity, AnimationMetaData animmetadata) {

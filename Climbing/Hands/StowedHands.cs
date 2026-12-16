@@ -60,11 +60,14 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 		return key != 0 && key == StowedHands.ItemKey(player, slot, left) ? StowedHands.Empty : slot;
 	}
 
+	public static ItemSlot VisibleHand(EntityPlayer player, bool left) =>
+		StowedHands.VisibleSlot(left ? player.LeftHandItemSlot : player.RightHandItemSlot, player, left);
+
 	public static ItemSlot LeftHand(EntityAgent entity) => entity is EntityPlayer player ?
-		StowedHands.VisibleSlot(player.LeftHandItemSlot, player, true) : entity.LeftHandItemSlot;
+		StowedHands.VisibleHand(player, true) : entity.LeftHandItemSlot;
 
 	public static ItemSlot RightHand(EntityAgent entity) => entity is EntityPlayer player ?
-		StowedHands.VisibleSlot(player.RightHandItemSlot, player, false) : entity.RightHandItemSlot;
+		StowedHands.VisibleHand(player, false) : entity.RightHandItemSlot;
 
 	public static ItemSlot ActiveHand(IPlayerInventoryManager inventory) => inventory is PlayerInventoryManager { player.Entity: { } player } ?
 		StowedHands.VisibleSlot(inventory.ActiveHotbarSlot, player, false) : inventory.ActiveHotbarSlot;

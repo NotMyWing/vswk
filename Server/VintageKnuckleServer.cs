@@ -38,7 +38,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 	private static void PatchServer(Harmony harmony) {
 		CatchImpact.Patch(harmony);
-		LadderMovement.Patch(harmony);
+		LadderMovement.Patch(harmony, EnumAppSide.Server);
 
 		var slots = new HarmonyMethod(StowedHands.ReplaceSlots);
 		StowedItems.PatchAnimations(harmony, slots);

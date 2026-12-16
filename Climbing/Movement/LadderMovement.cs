@@ -10,12 +10,14 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal static class LadderMovement {
-	internal static void Patch(Harmony harmony) {
+	internal static void Patch(Harmony harmony, EnumAppSide side) {
 		var physics = typeof(EntityBehaviorControlledPhysics);
 		var patch = new HarmonyMethod(LadderMovement.CheckLadders);
 		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.ApplyTests)), transpiler: patch);
-		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.HandleSneaking)), transpiler: patch);
 		harmony.Patch(AccessTools.Method(typeof(Block), nameof(Block.OnEntityCollide)), transpiler: patch);
+		if (side != EnumAppSide.Client) return;
+
+		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.HandleSneaking)), transpiler: patch);
 		harmony.Patch(AccessTools.Method(physics, nameof(EntityBehaviorControlledPhysics.FindSteppableCollisionboxSmooth)),
 			transpiler: new(LadderMovement.CheckSteps));
 	}

@@ -14,48 +14,31 @@ public sealed partial class VintageKnuckleSystem {
 
 	private void MouseDown(MouseEvent e) {
 		if (this.forwardingMouse || !this.api.Input.MouseGrabbed || this.api.World.Player?.Entity is not { World: not null } player) return;
+		if (e.Button is not (EnumMouseButton.Left or EnumMouseButton.Right)) return;
 
-		if (this.stance && e.Button is EnumMouseButton.Left or EnumMouseButton.Right && this.TryUseDoor(e.Button)) {
-			e.Handled = true;
-			return;
-		}
+		bool left = e.Button == EnumMouseButton.Left;
+		ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
 		if (!this.stance) {
-			if (this.right.Hold != null && e.Button == EnumMouseButton.Left) {
-				e.Handled = true;
-				this.swallowLeftUp = true;
-			} else if (e.Button == EnumMouseButton.Right && StowedHands.IsStowed(player, false)) {
-				e.Handled = true;
-				this.swallowRightUp = true;
-			}
+			if (left ? this.right.Hold != null : StowedHands.IsStowed(player, false)) swallow = e.Handled = true;
 			return;
 		}
-		if (e.Button == EnumMouseButton.Left) {
-			if (!this.swallowLeftUp && this.CanChisel(player)) return;
-			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
-				if (!this.swallowLeftUp) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
-			} else {
-				this.PressHand(this.left);
-			}
-			this.swallowLeftUp = true;
+		if (this.TryUseDoor(ref swallow) || !left && (swallow || this.right.Hold != null)) {
 			e.Handled = true;
 			return;
 		}
-		if (e.Button != EnumMouseButton.Right) return;
 
-		if (this.swallowRightUp || this.right.Hold != null) {
-			e.Handled = true;
-			return;
-		}
-		var slot = StowedHands.RightHand(player);
-		if (slot.Itemstack is { } stack) {
+		if (left && !swallow && this.CanChisel(player)) return;
+		if (left && StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
+			if (!swallow) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
+		} else if (!left && StowedHands.RightHand(player) is { Itemstack: { } stack } slot) {
 			if (!this.UsesAttack(slot, player.Controls.ShiftKey)) return;
+
 			this.attackingWith = stack;
 			this.ForwardMouse(EnumMouseButton.Left, true);
 		} else {
-			this.PressHand(this.right);
+			this.PressHand(left ? this.left : this.right);
 		}
-		this.swallowRightUp = true;
-		e.Handled = true;
+		swallow = e.Handled = true;
 	}
 
 	private bool UsesAttack(ItemSlot slot, bool shift) {
@@ -99,17 +82,16 @@ public sealed partial class VintageKnuckleSystem {
 			handling = EnumHandling.PreventSubsequent;
 	}
 
-	private bool TryUseDoor(EnumMouseButton button) {
+	private bool TryUseDoor(ref bool swallow) {
 		var world = this.api.World;
 		var player = world.Player;
 		if (player.CurrentEntitySelection != null || player.CurrentBlockSelection is not { } selection) return false;
 
 		var block = selection.Block ?? world.BlockAccessor.GetBlock(selection.Position);
 		if (!GripBlocks.IsDoor(world.BlockAccessor, block, selection.Position)) return false;
+		if (swallow) return true;
 
-		ref bool pressed = ref (button == EnumMouseButton.Left ? ref this.swallowLeftUp : ref this.swallowRightUp);
-		if (pressed) return true;
-		pressed = true;
+		swallow = true;
 		if (player.WorldData.CurrentGameMode == EnumGameMode.Spectator ||
 			!world.Claims.TryAccess(player, selection.Position, EnumBlockAccessFlags.Use)) return true;
 
@@ -127,31 +109,30 @@ public sealed partial class VintageKnuckleSystem {
 	private void PressHand(Grip hand) {
 		hand.Press();
 		var player = this.api.World.Player.Entity;
-		if (this.CanReach(player) && hand.CanCatch && HandCompat.CanGrip(player, hand == this.left)) {
-			var grip = LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos));
-			if (grip != null) this.ShowReach(player, grip);
-			else grip = hand.Recall(player);
-			if (grip != null) {
-				this.CatchAt(hand, grip);
-				this.SyncGrips();
-			}
-		}
+		if (!this.CanReach(player) || !hand.CanCatch || !HandCompat.CanGrip(player, hand == this.left)) return;
+
+		var aimed = LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos));
+		if ((aimed ?? hand.Recall(player)) is not { } grip) return;
+
+		if (aimed != null) this.ShowReach(player, grip);
+		this.CatchAt(hand, grip);
+		this.SyncGrips();
 	}
 
 	private void MouseUp(MouseEvent e) {
 		if (this.forwardingMouse) return;
-		if (e.Button == EnumMouseButton.Left) {
-			this.left.Release();
-			if (this.swallowLeftUp) e.Handled = true;
-			this.swallowLeftUp = false;
-		} else if (e.Button == EnumMouseButton.Right) {
-			this.EndAttack();
-			this.right.Release();
-			if (this.swallowRightUp) e.Handled = true;
-			this.swallowRightUp = false;
+
+		if (e.Button is EnumMouseButton.Left or EnumMouseButton.Right) {
+			bool left = e.Button == EnumMouseButton.Left;
+			ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
+			if (!left) this.EndAttack();
+			(left ? this.left : this.right).Release();
+			if (swallow) e.Handled = true;
+			swallow = false;
+
+			if (this.stance && this.api.World.Player?.Entity is { } player)
+				this.UpdateAim(player, this.CanReach(player), catchAtPose: false);
 		}
-		if (this.stance && e.Button is EnumMouseButton.Left or EnumMouseButton.Right && this.api.World.Player?.Entity is { } player)
-			this.UpdateAim(player, this.CanReach(player), catchAtPose: false);
 		this.SyncGrips();
 	}
 

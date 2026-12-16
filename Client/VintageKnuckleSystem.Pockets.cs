@@ -1,5 +1,6 @@
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.Client.NoObf;
 
 namespace VintageKnuckle;
 
@@ -9,9 +10,11 @@ public sealed partial class VintageKnuckleSystem {
 	private IInventory? hotbar;
 	private ItemStack? stowAfterUse;
 	private bool qDown, eDown;
+	private readonly StowedItems stowedItems = new();
+	private Action? restoreToolMode;
 
-	private EnumHandling ChangeHotbarSlot(ActiveSlotChangeEventArgs change) => this.right.Hold != null
-		? GripSlots.ChangeHotbarSlot(this.api.World.Player, change) : EnumHandling.PassThrough;
+	private EnumHandling ChangeHotbarSlot(ActiveSlotChangeEventArgs change) => this.right.Hold != null ?
+		GripSlots.ChangeHotbarSlot(this.api.World.Player, change) : EnumHandling.PassThrough;
 
 	private void HotbarSlotChanged(ActiveSlotChangeEventArgs change) {
 		if (change.FromSlot == change.ToSlot || this.api.World.Player?.Entity is not { } player) return;
@@ -26,24 +29,37 @@ public sealed partial class VintageKnuckleSystem {
 		if (slot == player.LeftHandItemSlot || slot == player.RightHandItemSlot) this.SetStowed(player, this.ResolvePockets(player));
 	}
 
-	private static void StowFocusChanged(bool focus) {
-		if (!focus && VintageKnuckleSystem.active is { } mod) mod.qDown = mod.eDown = false;
+	private void StowFocusChanged(bool focus) {
+		if (!focus) this.qDown = this.eDown = false;
+	}
+
+	private void BindToolMode(HotKey? hotkey) {
+		this.restoreToolMode?.Invoke();
+		this.restoreToolMode = null;
+		if (hotkey?.Handler is not { } select) return;
+
+		ICoreClientAPI? api = this.api;
+		ActionConsumable<KeyCombination> toggle = keys =>
+			(api?.World.Player?.Entity is not { } player || !StowedHands.IsStowed(player, false)) && select(keys);
+		hotkey.Handler = toggle;
+		this.restoreToolMode = () => {
+			if (hotkey.Handler == toggle) hotkey.Handler = select;
+			api = null;
+		};
 	}
 
 	private void StowKeyDown(KeyEvent e) {
-		if ((GlKeys)e.KeyCode is not (GlKeys.Q or GlKeys.E)) return;
+		if (!this.api.Input.MouseGrabbed || (GlKeys)e.KeyCode is not (GlKeys.Q or GlKeys.E)) return;
 
 		bool left = e.KeyCode == (int)GlKeys.Q;
 		ref bool down = ref (left ? ref this.qDown : ref this.eDown);
-		if (!this.api.Input.MouseGrabbed) return;
 		if (down) {
 			e.Handled = true;
 			return;
 		}
 		if (!this.stance || this.api.World.Player?.Entity is not { } player) return;
 
-		e.Handled = true;
-		down = true;
+		e.Handled = down = true;
 		if ((left ? this.left : this.right).Hold != null) return;
 		if (!(left ? this.stowLeft : this.stowRight) && StowedHands.ItemKey(player, left) == 0) return;
 		if ((!left || this.CanChisel(player)) && this.UsingMainHand(player)) return;
@@ -91,8 +107,9 @@ public sealed partial class VintageKnuckleSystem {
 	private void SetStowed(EntityPlayer player, StowedHands hands) {
 		if (this.stowed == hands) return;
 
-		var rightChanged = this.stowed.Right != hands.Right;
+		bool rightChanged = this.stowed.Right != hands.Right;
 		this.stowed = hands;
+		if (rightChanged && hands.Right != 0) this.api.Gui.OpenedGuis.OfType<GuiDialogToolMode>().FirstOrDefault()?.TryClose();
 		hands.Changed(player, rightChanged);
 	}
 }

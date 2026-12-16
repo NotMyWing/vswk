@@ -35,8 +35,6 @@ public sealed partial class VintageKnuckleSystem {
 			transpiler: new(VintageKnuckleSystem.SprintInput));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemPlayerControl), nameof(SystemPlayerControl.OnKeyDown)),
 			postfix: new(VintageKnuckleSystem.CheckSit));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.OnFocusChanged)),
-			postfix: new(VintageKnuckleSystem.StowFocusChanged));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(ClientMain), nameof(ClientMain.UpdateMouseButtonState), [typeof(EnumMouseButton), typeof(bool)]),
 			postfix: new(VintageKnuckleSystem.CrankButton));
 
@@ -65,7 +63,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void PatchMovement(Harmony harmony) {
-		LadderMovement.Patch(harmony);
+		LadderMovement.Patch(harmony, EnumAppSide.Client);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.SimPhysics)),
 			transpiler: new(VintageKnuckleSystem.PlayerPhysics));
 		harmony.Patch(AccessTools.Method(typeof(EntityBehaviorPlayerPhysics), nameof(EntityBehaviorPlayerPhysics.TryStepSmooth)),
@@ -135,7 +133,7 @@ public sealed partial class VintageKnuckleSystem {
 	private static void CrankButton(ClientMain __instance, EnumMouseButton button, bool down, bool __result) {
 		if (__result || button != EnumMouseButton.Right || !__instance.MouseGrabbed || __instance.EntityPlayer is not { } player) return;
 		if (player.RightHandItemSlot?.Itemstack?.Block is not CrankFlashlight ||
-			StowedHands.IsStowed(player, false) || HandCompat.Blocked(player, false)) return;
+			StowedHands.IsStowed(player, false) || CarryOn.HandsFull(player)) return;
 
 		foreach (var system in __instance.clientSystems) {
 			if (system is not SystemMouseInWorldInteractions picking) continue;

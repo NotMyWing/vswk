@@ -35,7 +35,7 @@ internal sealed class Climber {
 
 	public bool Holding => this.Left.Hold != null || this.Right.Hold != null;
 	public bool Climbing => this.Stance || this.Holding || this.Left.Pending || this.Right.Pending;
-	public bool StanceBlocked => KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar) || HandCompat.Blocked(this.Entity) == BlockedHands.Both;
+	public bool StanceBlocked => KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar) || CarryOn.HandsFull(this.Entity);
 	public bool CanClimb => this.Entity is { Alive: true, MountedOn: null } && !this.Entity.Controls.Gliding &&
 		!this.Owner.WorldData.FreeMove && !this.Owner.WorldData.NoClip && this.Owner.WorldData.CurrentGameMode != EnumGameMode.Spectator &&
 		!this.StanceBlocked;

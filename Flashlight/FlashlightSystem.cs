@@ -130,7 +130,9 @@ public sealed class FlashlightSystem : ModSystem {
 	internal void Crank(ItemSlot hand, EntityPlayer player) {
 		if (!this.ClockReady || player != this.client?.World.Player.Entity || !player.Alive ||
 			player.Player?.WorldData.CurrentGameMode is null or EnumGameMode.Spectator || hand.Itemstack is not { Block: CrankFlashlight } stack) return;
-		if (HandCompat.Blocked(player, hand == player.LeftHandItemSlot) || hand != StowedHands.LeftHand(player) && hand != StowedHands.RightHand(player)) return;
+
+		bool left = hand == player.LeftHandItemSlot;
+		if (CarryOn.HandsFull(player) || hand != StowedHands.VisibleHand(player, left)) return;
 
 		long now = this.Now;
 		long remaining = stack.Attributes.GetLong(CrankFlashlight.Stroke) - now;
@@ -150,7 +152,7 @@ public sealed class FlashlightSystem : ModSystem {
 			Slot = hand.Inventory.GetSlotId(hand), Finish = now + KnuckleConfig.Game.StrokeMs, Until = now + charge
 		};
 		stroke.Apply(stack);
-		FlashlightSystem.AnimateCrank(player, hand == player.LeftHandItemSlot);
+		FlashlightSystem.AnimateCrank(player, left);
 		this.PlaySound(player, true);
 		player.World.RegisterCallback(this.Shake, KnuckleConfig.Game.StrokeMs);
 		if (this.clientChannel?.Connected == true) this.clientChannel.SendPacket(stroke);
@@ -179,7 +181,7 @@ public sealed class FlashlightSystem : ModSystem {
 		var player = sender.Entity;
 		bool left = hand == player.LeftHandItemSlot;
 		bool held = left || hand == player.RightHandItemSlot;
-		if (HandCompat.Blocked(player, left) || held && StowedHands.IsStowed(player, left)) return;
+		if (CarryOn.HandsFull(player) || held && StowedHands.IsStowed(player, left)) return;
 		stroke.Apply(stack);
 
 		if (held) {

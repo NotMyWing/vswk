@@ -4,6 +4,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.Client.NoObf;
 
 namespace VintageKnuckle;
 
@@ -40,7 +41,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	public override void StartClientSide(ICoreClientAPI api) {
 		VintageKnuckleSystem.active?.Dispose();
 		this.api = api;
-		this.carryListener = HandCompat.CarryListener(api, this.CarryChanged);
+		this.carryListener = CarryOn.Listener(api, this.CarryChanged);
 
 		this.climbChannel = api.Network.RegisterChannel(GripChange.Channel)
 			.RegisterMessageType<GripChange>()
@@ -59,6 +60,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		api.Event.MouseDown += this.MouseDown;
 		api.Event.MouseUp += this.MouseUp;
+		api.Event.PlayerEntitySpawn += this.stowedItems.WatchHand;
+		api.Event.OnEntityDespawn += this.stowedItems.ForgetHand;
+		if (api.World is ClientMain game) game.eventManager.OnGameWindowFocus.Add(this.StowFocusChanged);
 		api.Event.KeyDown += this.StowKeyDown;
 		api.Event.KeyUp += this.StowKeyUp;
 		api.Event.BeforeActiveSlotChanged += this.ChangeHotbarSlot;
@@ -85,6 +89,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void PrepareHands() {
 		if (this.animations is not null) return;
 
+		StowedItems.PatchPreviews(this.harmony!, this.api.ClassRegistry);
+		this.BindToolMode(this.api.Input.GetHotKeyByCode("toolmodeselect"));
 		this.api.CollectibleTagRegistry.TryCreateTagSet(out this.meleeWeapons, "weapon-melee");
 		this.animations = new PlayerAnimations(this.api, new ClimbingAnimation(this.api, this.left, this.right));
 	}
@@ -104,7 +110,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var owner = this.api.World.Player;
 		var player = owner.Entity;
 		if (owner.WorldData is { FreeMove: true } or { NoClip: true } or { CurrentGameMode: EnumGameMode.Spectator }) return false;
-		if (!player.Alive || player.MountedOn != null || player.Controls.IsFlying || HandCompat.Blocked(player) == BlockedHands.Both) return false;
+		if (!player.Alive || player.MountedOn != null || player.Controls.IsFlying || CarryOn.HandsFull(player)) return false;
 		this.WatchPlayer(player);
 		if (KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar)) return false;
 
@@ -245,7 +251,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void CarryChanged() {
-		if ((this.stance || this.Holding) && this.physicsPlayer is { } player && HandCompat.Blocked(player) == BlockedHands.Both) this.Stop();
+		if ((this.stance || this.Holding) && this.physicsPlayer is { } player && CarryOn.HandsFull(player)) this.Stop();
 	}
 
 	private void UpdateHands(float dt) {
@@ -405,6 +411,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.update?.Dispose();
 		this.update = null;
 		this.jumpVoice = null;
+		this.BindToolMode(null);
+		this.stowedItems.Clear();
 		this.Stop();
 		this.sentLeft = this.sentRight = null;
 		this.sentStance = false;
@@ -431,6 +439,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.api.Input.SetHotKeyHandler(VintageKnuckleSystem.ModId, null);
 		this.api.Event.MouseDown -= this.MouseDown;
 		this.api.Event.MouseUp -= this.MouseUp;
+		this.api.Event.PlayerEntitySpawn -= this.stowedItems.WatchHand;
+		this.api.Event.OnEntityDespawn -= this.stowedItems.ForgetHand;
+		if (this.api.World is ClientMain game) game.eventManager.OnGameWindowFocus.Remove(this.StowFocusChanged);
 		this.api.Event.KeyDown -= this.StowKeyDown;
 		this.api.Event.KeyUp -= this.StowKeyUp;
 		this.api.Event.BeforeActiveSlotChanged -= this.ChangeHotbarSlot;

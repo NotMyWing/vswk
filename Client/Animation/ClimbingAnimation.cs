@@ -133,8 +133,7 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 	private void PoseModelGrip(EntityPlayer player, IAnimator animator, Hand hand, float[] original, float shared,
 		FastVec3d origin, float size, in Matrix4x4 toModel, bool shadow, ClimberBody? body) {
 		if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) return;
-		if (body is not null && hand.Return > 0 &&
-			(hand.Left ? StowedHands.LeftHand(player) : StowedHands.RightHand(player)) is { Empty: false }) return;
+		if (body is not null && hand.Return > 0 && StowedHands.VisibleHand(player, hand.Left) is { Empty: false }) return;
 
 		var arm = hand.Rig(player, animator);
 		arm.Return = hand.Return;
