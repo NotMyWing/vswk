@@ -1,0 +1,46 @@
+[
+	{
+		"name": "vintageknuckle:8pitons",
+		"code": "vintageknuckle:8pitons-{metal}",
+		"ingredient": {
+			"type": "item", "code": "game:ingot-*", "name": "metal",
+			"allowedVariants": [
+				"copper", "tinbronze", "bismuthbronze", "blackbronze", "brass", "gold", "silver", "iron", "meteoriciron", "steel"
+			]
+		},
+		"pattern": [[
+			"_______###",
+			"########_#",
+			"_______###",
+			"###_______",
+			"#_########",
+			"###_______"
+		]],
+		"output": { "type": "block", "code": "vintageknuckle:piton-{metal}", "stacksize": 8 }
+	},
+	{
+		"name": "vintageknuckle:16pitons",
+		"code": "vintageknuckle:16pitons-{metal}",
+		"ingredient": {
+			"type": "item", "code": "game:ingot-*", "name": "metal",
+			"allowedVariants": [
+				"copper", "tinbronze", "bismuthbronze", "blackbronze", "brass", "gold", "silver", "iron", "meteoriciron", "steel"
+			]
+		},
+		"pattern": [[
+			"_______###",
+			"########_#",
+			"_______###",
+			"###_______",
+			"#_########",
+			"###_______",
+			"_______###",
+			"########_#",
+			"_______###",
+			"###_______",
+			"#_########",
+			"###_______"
+		]],
+		"output": { "type": "block", "code": "vintageknuckle:piton-{metal}", "stacksize": 16 }
+	}
+]

@@ -1,0 +1,50 @@
+[
+	{
+		"name": "vintageknuckle:wrappiton",
+		"shapeless": true,
+		"recipeGroup": 2,
+		"width": 2, "height": 1, "ingredientPattern": "PW",
+		"ingredients": {
+			"P": { "type": "block", "code": "vintageknuckle:piton-*", "name": "tier", "tags": ["vk-barepiton"] },
+			"W": { "type": "item", "code": "game:*", "name": "wrap", "allowedVariants": [
+				"drygrass", "flaxtwine", "leather-normal-plain"
+			] }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}" }
+	},
+	{
+		"name": "vintageknuckle:wrappiton",
+		"shapeless": true,
+		"showInCreatedBy": false,
+		"width": 2, "height": 1, "ingredientPattern": "PW",
+		"ingredients": {
+			"P": { "type": "block", "code": "vintageknuckle:piton-*", "name": "tier", "tags": ["vk-barepiton"] },
+			"W": { "type": "item", "code": "game:*", "name": "wrap", "allowedVariants": [
+				"drygrass", "flaxtwine", "leather-normal-plain"
+			] }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}", "quantity": 8 }
+	},
+	{
+		"name": "vintageknuckle:wrappiton",
+		"shapeless": true,
+		"recipeGroup": 2,
+		"width": 2, "height": 1, "ingredientPattern": "PW",
+		"ingredients": {
+			"P": { "type": "block", "code": "vintageknuckle:piton-*", "name": "tier", "tags": ["vk-barepiton"] },
+			"W": { "type": "block", "code": "game:linen-*-down", "name": "pattern" }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}" }
+	},
+	{
+		"name": "vintageknuckle:wrappiton",
+		"shapeless": true,
+		"showInCreatedBy": false,
+		"width": 2, "height": 1, "ingredientPattern": "PW",
+		"ingredients": {
+			"P": { "type": "block", "code": "vintageknuckle:piton-*", "name": "tier", "tags": ["vk-barepiton"] },
+			"W": { "type": "block", "code": "game:linen-*-down", "name": "pattern" }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}", "quantity": 8 }
+	}
+]

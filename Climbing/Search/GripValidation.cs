@@ -15,6 +15,7 @@ internal static class GripValidation {
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
 		var eye = LedgeFinder.ReachOrigin(player, from).ToVec3d();
 		if (request.OnBeam && (request.OnSail || request.SpearId != 0)) return null;
+		if (request.Target != null && (request.OnBeam || request.OnSail || request.SpearId != 0)) return null;
 		if (request.OnSail) return WindmillGrip.CheckGrip(player, request, eye, retryReach, graceMs, out waitForPosition, from);
 
 		var target = request.Position;
@@ -49,6 +50,7 @@ internal static class GripValidation {
 		List<CollisionBox>? neighbors = null;
 		var spans = new List<(double Min, double Max)>();
 		foreach (var part in shape.Parts) {
+			if (part is Piton piton ? request.Target?.Matches(piton) != true : request.Target != null) continue;
 			if (part.X1 >= part.X2 || part.Y1 >= part.Y2 || part.Z1 >= part.Z2) continue;
 			var box = shape.BoxAt(pos.X, pos.Y, pos.Z, part);
 			bool onSurface = box.GrippableSurface && box.OnSurface(target, tolerance);

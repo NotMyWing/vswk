@@ -26,6 +26,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private bool sentStance;
 	private int revision, leftRevision, rightRevision, sentDimension;
 	private GripHud? hud;
+	private PitonCursor? pitonCursor;
 	private PlayerAnimations? animations;
 	internal static PlayerAnimations? Animations => VintageKnuckleSystem.active?.animations;
 
@@ -43,10 +44,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.api = api;
 		this.carryListener = CarryOn.Listener(api, this.CarryChanged);
 
-		this.climbChannel = api.Network.RegisterChannel(GripChange.Channel)
-			.RegisterMessageType<GripChange>()
-			.RegisterMessageType<GripState>()
-			.RegisterMessageType<ObservedGrip>()
+		this.climbChannel = GripChange.Register(api.Network.RegisterChannel(GripChange.Channel))
+			.SetMessageHandler<PitonHammer.Hit>(this.HammerHit)
 			.SetMessageHandler<GripState>(this.UpdateGrips)
 			.SetMessageHandler<ObservedGrip>(this.ObserveGrip);
 		VintageKnuckleSystem.active = this;
@@ -91,7 +90,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		StowedItems.PatchPreviews(this.harmony!, this.api.ClassRegistry);
 		this.BindToolMode(this.api.Input.GetHotKeyByCode("toolmodeselect"));
+
 		this.api.CollectibleTagRegistry.TryCreateTagSet(out this.meleeWeapons, "weapon-melee");
+		this.pitonCursor = new PitonCursor(this.api, this.AimPiton);
 		this.animations = new PlayerAnimations(this.api, new ClimbingAnimation(this.api, this.left, this.right));
 	}
 
@@ -122,14 +123,18 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.stowRight = (pockets & 2) != 0;
 		this.stowAfterUse = this.stowRight && this.UsingMainHand(player) ? player.RightHandItemSlot.Itemstack : null;
 		this.SetStowed(player, this.ResolvePockets(player));
-		if (this.api.Input.MouseButton.Left && !this.CanChisel(player)) {
-			if (this.api.Input.InWorldMouseButton.Left) this.ForwardMouse(EnumMouseButton.Left, false);
-			this.left.Press();
+		var input = this.api.Input;
+		bool drawLeft = false;
+		if (input.MouseButton.Left && !this.CanChisel(player)) {
+			if (input.InWorldMouseButton.Left) this.ForwardMouse(EnumMouseButton.Left, false);
+			drawLeft = PitonHammer.InHand(player, true);
+			if (!drawLeft) this.left.Press();
 			this.swallowLeftUp = true;
 		}
-		if (this.api.Input.MouseButton.Right && HandCompat.CanGrip(player, false)) {
-			if (this.api.Input.InWorldMouseButton.Right) this.ForwardMouse(EnumMouseButton.Right, false);
-			this.right.Press();
+		bool drawRight = input.MouseButton.Right && HandCompat.Tool(StowedHands.RightHand(player)) == EnumTool.Hammer;
+		if (drawRight || input.MouseButton.Right && HandCompat.CanGrip(player, false)) {
+			if (input.InWorldMouseButton.Right) this.ForwardMouse(EnumMouseButton.Right, false);
+			if (!drawRight) this.right.Press();
 			this.swallowRightUp = true;
 		}
 
@@ -139,6 +144,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.hud.ShowFreeHands = true;
 		this.UpdateAim(player, this.CanReach(player));
 		this.SyncGrips();
+		if (drawLeft || drawRight) this.hammer.Press(player, drawLeft, this.climbChannel);
 		this.hud.TryOpen();
 		return true;
 	}
@@ -227,6 +233,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		ClientCompat.PlayerChanged(player);
 		if (this.physicsPlayer != null) {
+			this.hammer.Reset(this.physicsPlayer);
+			this.leftPiton.Cancel(this.physicsPlayer);
+			this.rightPiton.Cancel(this.physicsPlayer);
 			this.SetStowed(this.physicsPlayer, default);
 			this.physicsPlayer.AfterPhysicsTick -= this.AfterPlayerStep;
 			if (this.carryListener != null) this.physicsPlayer.WatchedAttributes.OnModified.Remove(this.carryListener);
@@ -261,6 +270,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var controls = player.Controls;
 		bool canMove = player.Alive && player.MountedOn == null && !controls.IsFlying && !controls.NoClip;
 		bool hasInput = canMove && this.api.Input.MouseGrabbed;
+		this.PlacePiton(player, this.leftPiton, this.stance && hasInput && this.left.Hold == null);
+		this.PlacePiton(player, this.rightPiton, this.api.Input.MouseGrabbed && this.right.Hold == null);
+		this.hammer.UpdateInput(player, this.stance, hasInput, this.climbChannel);
 
 		if (this.attackingWith != null && (!hasInput || !object.ReferenceEquals(this.attackingWith, player.RightHandItemSlot.Itemstack))) {
 			this.EndAttack();
@@ -341,7 +353,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private void CatchAt(Grip hand, Ledge lip) {
 		var world = this.api.World;
-		var block = lip.SpearId.HasValue ? null : world.BlockAccessor.GetBlock(lip.BlockId);
+		var block = lip.SpearId.HasValue ? null : lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId);
 		if (!hand.Catch(lip.WithHandhold(block))) return;
 
 		if (hand == this.right && this.api.Input.InWorldMouseButton.Left) {
@@ -387,6 +399,11 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private void Stop(bool keepGrips = false) {
 		this.EndAttack();
+		if (this.physicsPlayer != null) {
+			this.leftPiton.Cancel(this.physicsPlayer);
+			this.hammer.Cancel(this.physicsPlayer);
+			this.hammer.Carry(this.physicsPlayer, false);
+		}
 		this.stance = false;
 		this.lastGroundMs = null;
 		this.stowAfterUse = null;
@@ -427,6 +444,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		this.sweepLeft = this.sweepRight = false;
 
+		this.pitonCursor?.Dispose();
+		this.pitonCursor = null;
 		this.animations?.Dispose();
 		this.animations = null;
 		this.hud?.Dispose();

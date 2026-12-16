@@ -1,0 +1,28 @@
+[
+	{
+		"name": "vintageknuckle:piton-flint",
+		"ingredient": { "type": "item", "code": "game:flint" },
+		"pattern": [[
+			"_______###",
+			"########_#",
+			"_______###",
+			"###_______",
+			"#_########",
+			"###_______"
+		]],
+		"output": { "type": "block", "code": "vintageknuckle:piton-flint", "stacksize": 4 }
+	},
+	{
+		"name": "vintageknuckle:piton-obsidian",
+		"ingredient": { "type": "item", "code": "game:stone-obsidian" },
+		"pattern": [[
+			"_______###",
+			"########_#",
+			"_______###",
+			"###_______",
+			"#_########",
+			"###_______"
+		]],
+		"output": { "type": "block", "code": "vintageknuckle:piton-obsidian", "stacksize": 4 }
+	}
+]

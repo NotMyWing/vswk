@@ -1,0 +1,26 @@
+[
+	{
+		"op": "add",
+		"file": "game:blocktypes/chiseled/chiseledblock.json",
+		"path": "/entityBehaviors/-",
+		"value": { "name": "VKPitons" }
+	},
+	{
+		"op": "add",
+		"file": "game:blocktypes/chiseled/chiseledblock-snowcovered.json",
+		"path": "/entityBehaviors/-",
+		"value": { "name": "VKPitons" }
+	},
+	{
+		"op": "add",
+		"file": "game:blocktypes/chiseled/microblock.json",
+		"path": "/entityBehaviors/-",
+		"value": { "name": "VKPitons" }
+	},
+	{
+		"op": "add",
+		"file": "game:blocktypes/chiseled/microblock-snowcovered.json",
+		"path": "/entityBehaviors/-",
+		"value": { "name": "VKPitons" }
+	}
+]

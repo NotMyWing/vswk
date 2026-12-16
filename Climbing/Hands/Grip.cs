@@ -34,7 +34,7 @@ internal sealed class Grip {
 
 		this.remembered = ledge;
 		this.seenAt = player.World.ElapsedMilliseconds;
-		this.seenVersion = player.WatchedAttributes.GetInt("positionVersionNumber");
+		this.seenVersion = PositionVersion.Read(player);
 		return ledge;
 	}
 
@@ -42,7 +42,7 @@ internal sealed class Grip {
 		if (this.remembered is not { } lip || lip.Dimension != player.Pos.Dimension) return null;
 		if (player.World.ElapsedMilliseconds - this.seenAt >= KnuckleConfig.Game.GrabMemoryMs) return null;
 
-		return this.seenVersion == player.WatchedAttributes.GetInt("positionVersionNumber") ? lip : null;
+		return this.seenVersion == PositionVersion.Read(player) ? lip : null;
 	}
 
 	public Ledge? Recall(EntityPlayer player) {
@@ -86,7 +86,8 @@ internal sealed class Grip {
 
 	public void CheckSupport(EntityPlayer player, bool left) {
 		if (this.Hold is not { } lip) return;
-		if (!HandCompat.CanGrip(player, left) || lip.Dimension != player.Pos.Dimension || !lip.HasSupport(player, this.block, this.point)) this.LoseSupport();
+		if (!HandCompat.CanGrip(player, left) || lip.Dimension != player.Pos.Dimension ||
+			!lip.HasSupport(player, this.block, this.point, out _)) this.LoseSupport();
 	}
 
 	public float BeginHoldStep(float dt) {

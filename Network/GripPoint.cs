@@ -22,11 +22,27 @@ internal sealed class GripPoint {
 	[ProtoMember(13)] public bool OnSail;
 	[ProtoMember(14)] public bool OnBeam;
 	[ProtoMember(15)] public Vec3f? SweptFrom;
+	[ProtoMember(16)] public PitonTarget? Target;
+
+	[ProtoContract]
+	internal sealed class PitonTarget {
+		[ProtoMember(1)] public int BlockId;
+		[ProtoMember(2)] public Vec3f? Anchor;
+		[ProtoMember(3)] public int Face;
+
+		internal bool Matches(Piton piton) => this.BlockId == piton.Block.Id && this.Face == piton.Face.Index &&
+			this.Anchor != null && piton.Anchor.Equals(this.Anchor);
+	}
 
 	public Vec3d Position => new(this.X + (double)this.AcrossX, this.Y + (double)this.Height, this.Z + (double)this.AcrossZ);
 
 	public static GripPoint ForCatch(Ledge lip) {
 		var point = GripPoint.FromLedge(lip);
+		if (lip.Piton is { } piton) {
+			point.Target = new PitonTarget {
+				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index
+			};
+		}
 		if (!point.OnSail && lip.CaughtFrom is { } feet)
 			point.SweptFrom = new Vec3f((float)(feet.X - lip.X), (float)(feet.Y - lip.Y), (float)(feet.Z - lip.Z));
 		return point;

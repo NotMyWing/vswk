@@ -22,12 +22,7 @@ internal static class SurfaceGrip {
 		if (direct) {
 			hit.Set(eye.X + (end.X - eye.X) * at, eye.Y + (end.Y - eye.Y) * at, eye.Z + (end.Z - eye.Z) * at);
 		} else {
-			if (!SurfaceGrip.ClipAim(box, ray, GripAim.AimMargin(ray.Range), out double near, out double far)) return false;
-			var x = new AimAxis(eye.X, ray.Look.X, box.X1, box.X2);
-			var y = new AimAxis(eye.Y, ray.Look.Y, box.Y1, box.Y2);
-			var z = new AimAxis(eye.Z, ray.Look.Z, box.Z1, box.Z2);
-			double depth = SurfaceGrip.ClosestDepth(x, y, z, near, far);
-			hit.Set(x.OnBox(depth), y.OnBox(depth), z.OnBox(depth));
+			if (!SurfaceGrip.TryContact(box, ray, GripAim.AimMargin(ray.Range), hit, out _, first: false)) return false;
 			if (!SurfaceGrip.Intersects(box, eye, hit, out at) || at < 0.999999) return false;
 		}
 
@@ -46,8 +41,35 @@ internal static class SurfaceGrip {
 			CollisionBox.Clip(ray.Eye.Z, ray.Look.Z, box.Z1 - pad, box.Z2 + pad, ref near, ref far);
 	}
 
+	internal static bool TryContact(CollisionBox box, GripRay ray, double radius, Vec3d contact, out double depth, bool first) {
+		depth = 0;
+		if (!SurfaceGrip.ClipAim(box, ray, radius, out double near, out double far)) return false;
+
+		var x = new AimAxis(ray.Eye.X, ray.Look.X, box.X1, box.X2);
+		var y = new AimAxis(ray.Eye.Y, ray.Look.Y, box.Y1, box.Y2);
+		var z = new AimAxis(ray.Eye.Z, ray.Look.Z, box.Z1, box.Z2);
+		depth = SurfaceGrip.ClosestDepth(x, y, z, near, far);
+		if (first) {
+			double radiusSq = radius * radius;
+			if (x.DistanceSq(depth) + y.DistanceSq(depth) + z.DistanceSq(depth) > radiusSq) return false;
+
+			while (depth - near > CollisionBox.ContactTolerance) {
+				double mid = (near + depth) / 2;
+				if (x.DistanceSq(mid) + y.DistanceSq(mid) + z.DistanceSq(mid) <= radiusSq) depth = mid;
+				else near = mid;
+			}
+		}
+		contact.Set(x.OnBox(depth), y.OnBox(depth), z.OnBox(depth));
+		return true;
+	}
+
 	private readonly record struct AimAxis(double Eye, double Look, double Min, double Max) {
 		public double OnBox(double depth) => Math.Clamp(this.Eye + this.Look * depth, this.Min, this.Max);
+
+		public double DistanceSq(double depth) {
+			double distance = this.Eye + this.Look * depth - this.OnBox(depth);
+			return distance * distance;
+		}
 
 		public double Slope(double depth) => (this.Eye + this.Look * depth - this.OnBox(depth)) * this.Look;
 
@@ -63,6 +85,7 @@ internal static class SurfaceGrip {
 		double before = x.Slope(near) + y.Slope(near) + z.Slope(near);
 		if (before >= 0) return near;
 
+		// the squared distance has a linear slope between crossings of the box planes
 		Span<double> depths = stackalloc double[7];
 		depths[0] = far;
 		int count = 1;
@@ -92,7 +115,7 @@ internal static class SurfaceGrip {
 
 		var (min, max) = box.Span(face.Normali.Z != 0);
 		return new Ledge(box.X, box.Y, box.Z, player.Pos.Dimension, box.Block.Id, face.Normali.X, face.Normali.Z, hit.X, hit.Z) {
-			Top = hit.Y, EdgeMin = min, EdgeMax = max
+			Top = hit.Y, EdgeMin = min, EdgeMax = max, Piton = box.Part as Piton
 		};
 	}
 

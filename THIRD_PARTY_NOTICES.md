@@ -1,8 +1,8 @@
 # Third-party notices
 
-## Jonas flashlight
+## Jonas flashlight and pitons
 
-Flashlight model and animations by [Pell](https://mods.vintagestory.at/show/user/828A1A6436A5E563EB3A).
+[Pell](https://mods.vintagestory.at/show/user/828A1A6436A5E563EB3A) made the Jonas flashlight model and animations, as well as the piton model and the piton placement sound.
 
 ## White Knuckle
 

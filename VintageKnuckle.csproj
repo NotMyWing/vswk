@@ -16,6 +16,7 @@
 		<Reference Include="VSSurvivalMod" HintPath="$(VintageStoryPath)/Mods/VSSurvivalMod.dll" Private="false" />
 		<Reference Include="protobuf-net" HintPath="$(VintageStoryPath)/Lib/protobuf-net.dll" Private="false" />
 		<Reference Include="0Harmony" HintPath="$(VintageStoryPath)/Lib/0Harmony.dll" Private="false" />
+		<Reference Include="OpenTK.Graphics" HintPath="$(VintageStoryPath)/Lib/OpenTK.Graphics.dll" Private="false" />
 		<ModAsset Include="assets/**/*" />
 	</ItemGroup>
 	<Target Name="NameModAssembly" BeforeTargets="CoreCompile">

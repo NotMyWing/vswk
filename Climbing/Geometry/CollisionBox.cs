@@ -32,7 +32,7 @@ internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, C
 	public bool EdgeAt(BlockFacing face, Vec3d point, out BlockEdge edge) {
 		bool underside = Math.Abs(this.Y1 - point.Y) < Math.Abs(this.Y2 - point.Y);
 		edge = new BlockEdge(this, face, underside);
-		if (this.Part is BookshelfShape.Panel || underside && !this.CanGripUnderside) return false;
+		if (this.Part is BookshelfShape.Panel or Piton || underside && !this.CanGripUnderside) return false;
 
 		double along = face.Normali.X == 0 ? point.X : point.Z;
 		var (x, z) = edge.PointAt(along);

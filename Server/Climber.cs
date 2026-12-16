@@ -10,6 +10,8 @@ internal sealed class Climber {
 
 	public readonly IServerPlayer Owner;
 	private readonly IInventory? hotbar;
+	public readonly PitonHammer Hammer = new();
+	public PitonPlacement.Cooldown? OffhandPlacement;
 	public readonly GripPositions Positions = new();
 	public readonly GripStamina Stamina = new();
 	public EntityPlayer Entity;
@@ -196,7 +198,13 @@ internal sealed class Climber {
 		else this.Entity.Stats.Remove("hungerrate", "vintageknuckle");
 	}
 
+	public void CancelTools() {
+		this.Hammer.Cancel(this.Entity);
+		this.OffhandPlacement?.Cancel(this.Entity.World);
+	}
+
 	public void Stop() {
+		this.CancelTools();
 		this.Positions.Clear();
 		this.Stance = false;
 		this.SetStowed(default);

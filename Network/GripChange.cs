@@ -1,10 +1,11 @@
 using ProtoBuf;
+using Vintagestory.API.Client;
 
 namespace VintageKnuckle;
 
 [ProtoContract]
 internal sealed class GripChange {
-	public const string Channel = "vintageknuckle-grips-v9";
+	public const string Channel = "vintageknuckle-grips-v10";
 	[ProtoMember(1)] public int Revision;
 	[ProtoMember(2)] public bool Stance;
 	[ProtoMember(3)] public int Dimension;
@@ -14,4 +15,14 @@ internal sealed class GripChange {
 	[ProtoMember(7)] public GripPoint? Right;
 	[ProtoMember(10)] public bool Jump;
 	[ProtoMember(11)] public StowedHands Stowed;
+
+	internal static T Register<T>(T channel) where T : INetworkChannel {
+		channel.RegisterMessageType<GripChange>();
+		channel.RegisterMessageType<GripState>();
+		channel.RegisterMessageType<ObservedGrip>();
+		channel.RegisterMessageType<PitonHammer.Swing>();
+		channel.RegisterMessageType<PitonPlacement.Request>();
+		channel.RegisterMessageType<PitonHammer.Hit>();
+		return channel;
+	}
 }

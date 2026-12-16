@@ -11,10 +11,12 @@ internal static class HandCompat {
 		(!leftGripped || !HandCompat.UsesOffhand(tool)) &&
 		(tool is not EnumTool.Chisel || HandCompat.Tool(StowedHands.LeftHand(player)) is EnumTool.Hammer);
 
-	public static bool CanGrip(EntityPlayer player, bool left) {
-		if (StowedHands.VisibleHand(player, left) is not { Empty: true } || CarryOn.HandsFull(player)) return false;
-		if (!left || player.Controls.HandUse is not EnumHandInteract.HeldItemInteract) return true;
+	public static bool InUse(EntityPlayer player, bool left) =>
+		CarryOn.HandsFull(player) || left && player.Controls.HandUse == EnumHandInteract.HeldItemInteract &&
+		HandCompat.UsesOffhand(HandCompat.Tool(StowedHands.RightHand(player)));
 
-		return !HandCompat.UsesOffhand(HandCompat.Tool(StowedHands.RightHand(player)));
+	public static bool CanGrip(EntityPlayer player, bool left) {
+		var slot = StowedHands.VisibleHand(player, left);
+		return slot is { Empty: true } && !HandCompat.InUse(player, left);
 	}
 }

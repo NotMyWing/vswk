@@ -32,13 +32,20 @@ internal sealed partial class GripSearch : IDisposable {
 	internal static float AimGrowth => GripSearch.active?.aimGrowth ?? KnuckleConfig.Game.ConeGrowth;
 
 	internal readonly record struct Shape(Block Block, Cuboidf[]? Parts, bool SelectionOnly, bool GrippableSurface) {
-		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) => new(x, y, z, this.Block, part, this.SelectionOnly, this.GrippableSurface);
+		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) =>
+			new(x, y, z, this.Block, part, this.SelectionOnly || part is Piton, this.GrippableSurface || part is Piton);
 	}
 
 	public static GripSearch? For(EntityPlayer player) => GripSearch.active?.Player == player ? GripSearch.active : null;
 
 	public static GripSearch? For(IBlockAccessor world, int dimension) =>
 		GripSearch.active is { } search && search.pos.dimension == dimension && search.blocks == world ? search : null;
+
+	internal static GripSearch OpenRay(EntityPlayer player) {
+		var search = GripSearch.Open(player, cacheShapes: false);
+		search.InRay = true;
+		return search;
+	}
 
 	public static GripSearch Open(EntityPlayer player, bool cacheShapes) {
 		var search = GripSearch.spare ?? new GripSearch();
@@ -76,6 +83,8 @@ internal sealed partial class GripSearch : IDisposable {
 			return new Shape(block, null, false, false);
 
 		var parts = GripBlocks.Parts(block, world, pos, out bool selection);
+		if (!body && block is (PitonBlock or BlockMicroBlock) && PitonBehavior.At(world, pos) is { } holder)
+			parts = holder.WithPitons(parts);
 		if (parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
 		if (!body && GripBlocks.IsBookshelf(block) && BookshelfShape.At(block, world, pos) is { } boards)
 			return new Shape(block, boards, SelectionOnly: false, GrippableSurface: false);
@@ -110,6 +119,7 @@ internal sealed partial class GripSearch : IDisposable {
 	}
 
 	public void Dispose() {
+		this.InRay = false;
 		this.Player = null!;
 		this.blocks = null!;
 		this.supplier = null;

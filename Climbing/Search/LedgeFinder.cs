@@ -73,7 +73,7 @@ internal static class LedgeFinder {
 				}
 			}
 
-			if (directGrip is not null) continue;
+			if (directGrip is not null || box.Part is Piton) continue;
 			grip = LedgeFinder.FindEdges(search, ray, box, false, ref bestScore) ?? grip;
 			if (box.CanGripUnderside) grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
 		}
@@ -241,11 +241,12 @@ internal static class LedgeFinder {
 		return false;
 	}
 
-	internal static void CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search, List<CollisionBox> boxes, bool body = false) {
+	internal static void CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
+		List<CollisionBox> boxes, bool body = false, double? padding = null) {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
 
-		double margin = GripAim.MaxMargin;
+		double margin = padding ?? GripAim.MaxMargin;
 		double minX = Math.Min(eye.X, end.X) - margin, maxX = Math.Max(eye.X, end.X) + margin;
 		double minY = Math.Min(eye.Y, end.Y) - margin, maxY = Math.Max(eye.Y, end.Y) + margin;
 		double minZ = Math.Min(eye.Z, end.Z) - margin, maxZ = Math.Max(eye.Z, end.Z) + margin;

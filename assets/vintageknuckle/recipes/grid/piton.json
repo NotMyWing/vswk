@@ -1,0 +1,20 @@
+[
+	{
+		"name": "vintageknuckle:piton-wood",
+		"width": 2, "height": 1, "ingredientPattern": "WK",
+		"ingredients": {
+			"W": { "type": "item", "code": "game:firewood" },
+			"K": { "type": "item", "tags": ["tool-knife"], "isTool": true }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-wood", "quantity": 1 }
+	},
+	{
+		"name": "vintageknuckle:piton-bone",
+		"width": 3, "height": 1, "ingredientPattern": "BKB",
+		"ingredients": {
+			"B": { "type": "item", "code": "game:bone" },
+			"K": { "type": "item", "tags": ["tool-knife"], "isTool": true }
+		},
+		"output": { "type": "block", "code": "vintageknuckle:piton-bone", "quantity": 2 }
+	}
+]

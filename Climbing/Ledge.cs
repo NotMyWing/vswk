@@ -11,6 +11,7 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 	public long? SpearId { get; init; }
 	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
 	public bool OnBeam { get; init; }
+	public Piton? Piton { get; init; }
 	public Handhold Handhold { get; init; } = Handhold.Default;
 	public float CollapseDelay { get; init; }
 	public double Top { get; init; } = Y + 1;
@@ -18,7 +19,7 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 	public double EdgeMax { get; init; } = (FaceX == 0 ? X : Z) + 1;
 
 	public Ledge WithHandhold(Block? block) {
-		var handhold = Handhold.For(block);
+		var handhold = this.Piton?.Grip ?? Handhold.For(block);
 		return this.Handhold == handhold ? this : this with { Handhold = handhold };
 	}
 
@@ -36,7 +37,8 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 	public bool SameBlock(Ledge? other) => other != null && this.X == other.X && this.Y == other.Y && this.Z == other.Z &&
 		this.Dimension == other.Dimension && this.BlockId == other.BlockId;
 
-	public bool HasSupport(EntityPlayer player, BlockPos pos, Vec3d point) {
+	public bool HasSupport(EntityPlayer player, BlockPos pos, Vec3d point, out Piton? piton) {
+		piton = null;
 		if (this.SpearId is long id) return SpearGrip.AtPoint(player, id, point) != null;
 
 		var blocks = player.World.BlockAccessor;
@@ -44,6 +46,11 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 		var block = blocks.GetBlock(pos);
 		if (block.Id != this.BlockId) return false;
 		if (this.SailPoint.HasValue) return true;
+		if (this.Piton != null) {
+			piton = this.Piton.Current(blocks, pos);
+			return piton?.ContainsPoint(point.X - this.X, point.Y - this.Y,
+				point.Z - this.Z, CollisionBox.ContactTolerance) == true;
+		}
 
 		var shape = GripSearch.Read(blocks, pos, block);
 		if (shape.Parts == null) return false;
@@ -51,6 +58,7 @@ internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
 		var face = BlockFacing.FromVector(this.FaceX, 0, this.FaceZ);
 		if (face == null) return false;
 		foreach (var part in shape.Parts) {
+			if (part is Piton) continue;
 			if (part.X1 >= part.X2 || part.Y1 >= part.Y2 || part.Z1 >= part.Z2) continue;
 			var box = shape.BoxAt(this.X, this.Y, this.Z, part);
 			if (box.GrippableSurface && box.OnSurface(point, CollisionBox.ContactTolerance)) return true;

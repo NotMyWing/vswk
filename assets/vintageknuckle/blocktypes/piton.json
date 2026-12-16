@@ -1,0 +1,92 @@
+{
+	"code": "piton",
+	"variantgroups": [
+		{ "code": "material", "states": [
+			"wood", "bone", "flint", "obsidian", "copper", "tinbronze", "bismuthbronze",
+			"blackbronze", "brass", "gold", "silver", "iron", "meteoriciron", "steel"
+		] },
+		{ "code": "wrap", "states": ["", "wrapdrygrass", "wrapflaxtwine", "wraplinen", "wrapleather"] }
+	],
+	"class": "VKPiton",
+	"entityClass": "VKPiton",
+	"entityBehaviors": [{ "name": "VKPitons" }],
+	"drawtype": "JSON",
+	"tagsByType": {
+		"*-wrap*": [],
+		"*": ["vk-barepiton"]
+	},
+	"shape": {
+		"base": "vintageknuckle:block/piton",
+		"overlaysByType": { "*-wrap*": [{ "base": "vintageknuckle:block/pitonwrap" }] }
+	},
+	"textures": {
+		"string": { "base": "game:item/resource/fibers" },
+		"metalByType": {
+			"piton-wood*": { "base": "game:block/wood/debarked/oak" },
+			"piton-bone*": { "base": "game:block/creature/bone" },
+			"piton-flint*": { "base": "game:block/stone/flint" },
+			"piton-obsidian*": { "base": "game:block/stone/rock/obsidian1" },
+			"*": { "base": "game:block/metal/ingot/{material}" }
+		},
+		"wrapByType": {
+			"*-wrapdrygrass": { "base": "game:block/hay/bundle" },
+			"*-wrapflaxtwine": { "base": "game:block/cloth/burlap/sides" },
+			"*-wraplinen": { "base": "game:block/cloth/linen/normal1" },
+			"*-wrapleather": { "base": "game:block/leather/plain" }
+		}
+	},
+	"blockmaterialByType": {
+		"piton-wood*": "Wood",
+		"piton-bone*": "Other",
+		"@piton-(flint|obsidian).*": "Stone",
+		"*": "Metal"
+	},
+	"attributes": {
+		"handbookByType": { "*-wrap*": { "exclude": true } },
+		"vintageKnuckleGripByType": {
+			"*-wrapdrygrass": { "strain": 0.9, "jump": 1.05 },
+			"*-wrapflaxtwine": { "strain": 0.8, "jump": 1.1 },
+			"*-wraplinen": { "strain": 0.7, "jump": 1.15 },
+			"*-wrapleather": { "strain": 0.6, "jump": 1.2 }
+		},
+		"arrowMaterialByType": {
+			"piton-brass*": "copper",
+			"*": "{material}"
+		}
+	},
+	"maxStackSize": 32,
+	"storageFlags": 257,
+	"heldRightReadyAnimation": null,
+	"heldLeftReadyAnimation": null,
+	"heldRightTpIdleAnimation": "vkholdpiton",
+	"heldLeftTpIdleAnimation": "vkholdpitonleft",
+	"lightAbsorption": 0,
+	"sideSolid": { "all": false },
+	"sideOpaque": { "all": false },
+	"sideAo": { "all": false },
+	"collisionbox": null,
+	"selectionbox": null,
+	"drops": [],
+	"creativeinventory": { "general": ["*"], "tools": ["*"] },
+	"guiTransform": {
+		"origin": { "x": 0.5, "y": 0.0375, "z": 0.5 },
+		"rotation": { "x": 65, "y": 0, "z": 40 },
+		"scale": 2.25
+	},
+	"groundTransform": {
+		"origin": { "x": 0.5, "y": 0, "z": 0.5 },
+		"scale": 2.25
+	},
+	"tpHandTransform": {
+		"origin": { "x": 0.55, "y": 0.0375, "z": 0.5 },
+		"translation": { "x": -0.651, "y": 0.032, "z": -0.575 },
+		"rotation": { "x": 71, "y": 172, "z": 25 },
+		"scale": 0.87
+	},
+	"tpOffHandTransform": {
+		"origin": { "x": 0.55, "y": 0.0375, "z": 0.5 },
+		"translation": { "x": -0.651, "y": 0.032, "z": -0.575 },
+		"rotation": { "x": -71, "y": -172, "z": 25 },
+		"scale": 0.87
+	}
+}

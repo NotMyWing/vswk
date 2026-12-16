@@ -1,0 +1,876 @@
+[
+	{
+		"op": "addmerge",
+		"file": "game:shapes/entity/humanoid/seraph-faceless.json",
+		"path": "/animations",
+		"value": [
+			{
+				"name": "vkholdpiton",
+				"code": "vkholdpiton",
+				"quantityframes": 105,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 5, "rotationZ": -49}, "LowerArmR": {"rotationX": 2, "rotationY": 3, "rotationZ": -55}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 52, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 5, "rotationZ": -48}, "LowerArmR": {"rotationX": 2, "rotationY": 3, "rotationZ": -55}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 104, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 5, "rotationZ": -49}, "LowerArmR": {"rotationX": 2, "rotationY": 3, "rotationZ": -55}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkholdpiton-fp",
+				"code": "vkholdpiton-fp",
+				"quantityframes": 105,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": 2.5, "rotationY": -4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": -4.05}, "LowerArmR": {"rotationX": -6.5, "rotationY": 3, "rotationZ": -47}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 52, "elements": {"UpperArmR": {"rotationX": 2.5, "rotationY": -4, "rotationZ": -42.5, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": -4.05}, "LowerArmR": {"rotationX": -6.5, "rotationY": 3, "rotationZ": -47}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 104, "elements": {"UpperArmR": {"rotationX": 2.5, "rotationY": -4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": -4.05}, "LowerArmR": {"rotationX": -6.5, "rotationY": 3, "rotationZ": -47}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkholdpitonleft",
+				"code": "vkholdpitonleft",
+				"quantityframes": 105,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -5, "rotationZ": -49}, "LowerArmL": {"rotationX": -2, "rotationY": -3, "rotationZ": -55}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 52, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -5, "rotationZ": -48}, "LowerArmL": {"rotationX": -2, "rotationY": -3, "rotationZ": -55}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 104, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -5, "rotationZ": -49}, "LowerArmL": {"rotationX": -2, "rotationY": -3, "rotationZ": -55}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkholdpitonleft-fp",
+				"code": "vkholdpitonleft-fp",
+				"quantityframes": 105,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": -2.5, "rotationY": 4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": 4.05}, "LowerArmL": {"rotationX": 6.5, "rotationY": -3, "rotationZ": -47}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 52, "elements": {"UpperArmL": {"rotationX": -2.5, "rotationY": 4, "rotationZ": -42.5, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": 4.05}, "LowerArmL": {"rotationX": 6.5, "rotationY": -3, "rotationZ": -47}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 104, "elements": {"UpperArmL": {"rotationX": -2.5, "rotationY": 4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": 4.05}, "LowerArmL": {"rotationX": 6.5, "rotationY": -3, "rotationZ": -47}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkplacepiton",
+				"code": "vkplacepiton",
+				"quantityframes": 25,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 5, "rotationZ": -49}, "LowerArmR": {"rotationX": 2, "rotationY": 3, "rotationZ": -55}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": 1, "rotationY": -4, "rotationZ": -47}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -65}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 6, "elements": {"UpperArmR": {"rotationX": 7, "rotationY": -19, "rotationZ": -48}, "LowerArmR": {"rotationX": -5, "rotationY": 8, "rotationZ": -88}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 9, "elements": {"UpperArmR": {"rotationX": 11, "rotationY": -30, "rotationZ": -53}, "LowerArmR": {"rotationX": -12, "rotationY": 10, "rotationZ": -110}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 12, "elements": {"UpperArmR": {"rotationX": 10, "rotationY": -33, "rotationZ": -60}, "LowerArmR": {"rotationX": -14, "rotationY": 12, "rotationZ": -113}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 13, "elements": {"UpperArmR": {"rotationX": 9, "rotationY": -30, "rotationZ": -63}, "LowerArmR": {"rotationX": -12, "rotationY": 10, "rotationZ": -110}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": 8, "rotationY": -20, "rotationZ": -71}, "LowerArmR": {"rotationX": -5, "rotationY": 5, "rotationZ": -95}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 15, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 6, "rotationZ": -90}, "LowerArmR": {"rotationX": 13, "rotationY": -4, "rotationZ": -57}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 16, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 6, "rotationZ": -89}, "LowerArmR": {"rotationX": 13, "rotationY": -4, "rotationZ": -57}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 18, "elements": {"UpperArmR": {"rotationX": -1, "rotationY": -5, "rotationZ": -80}, "LowerArmR": {"rotationX": 5, "rotationY": 3, "rotationZ": -77}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 20, "elements": {"UpperArmR": {"rotationX": 5, "rotationY": -13, "rotationZ": -63}, "LowerArmR": {"rotationX": -10, "rotationY": 10, "rotationZ": -70}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 22, "elements": {"UpperArmR": {"rotationX": -1, "rotationY": -2, "rotationZ": -53}, "LowerArmR": {"rotationX": -2, "rotationY": 5, "rotationZ": -57}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 24, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 5, "rotationZ": -49}, "LowerArmR": {"rotationX": 2, "rotationY": 3, "rotationZ": -55}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkplacepiton-fp",
+				"code": "vkplacepiton-fp",
+				"quantityframes": 25,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": 2.5, "rotationY": -4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": -4.05}, "LowerArmR": {"rotationX": -6.5, "rotationY": 3, "rotationZ": -47}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": 3, "rotationY": 1, "rotationZ": -44, "offsetX": -0.5, "offsetY": 0.5, "offsetZ": -4}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -65}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 6, "elements": {"UpperArmR": {"rotationX": 4, "rotationY": 8, "rotationZ": -50, "offsetX": -0.6, "offsetY": 1.2, "offsetZ": -4.2}, "LowerArmR": {"rotationX": 2, "rotationY": 9, "rotationZ": -88}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 9, "elements": {"UpperArmR": {"rotationX": 6, "rotationY": 9, "rotationZ": -56, "offsetX": -1.3, "offsetY": 1.5, "offsetZ": -5.6}, "LowerArmR": {"rotationX": 6, "rotationY": 6, "rotationZ": -99}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 11, "elements": {"UpperArmR": {"rotationX": 6, "rotationY": 10, "rotationZ": -59, "offsetX": -1.95, "offsetY": 1.65, "offsetZ": -5.85}, "LowerArmR": {"rotationX": 10, "rotationY": 3, "rotationZ": -102}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 12, "elements": {"UpperArmR": {"rotationX": 5, "rotationY": 10, "rotationZ": -61, "offsetX": -2.15, "offsetY": 1.7, "offsetZ": -5.6}, "LowerArmR": {"rotationX": 12, "rotationY": 1, "rotationZ": -103}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 13, "elements": {"UpperArmR": {"rotationX": -1, "rotationY": 10, "rotationZ": -75, "offsetX": -1.8, "offsetY": 0.4, "offsetZ": -6.4}, "LowerArmR": {"rotationX": 9, "rotationY": 6, "rotationZ": -90}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 13, "rotationZ": -92, "offsetX": 0.3, "offsetY": -2.05, "offsetZ": -5.7}, "LowerArmR": {"rotationX": 9, "rotationY": 7, "rotationZ": -72}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 15, "elements": {"UpperArmR": {"rotationX": -11, "rotationY": 16, "rotationZ": -115, "offsetX": 5, "offsetY": -4.65, "offsetZ": -4.85}, "LowerArmR": {"rotationX": 7, "rotationY": 9, "rotationZ": -42}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 16, "elements": {"UpperArmR": {"rotationX": -11, "rotationY": 16, "rotationZ": -116, "offsetX": 5.2, "offsetY": -4.35, "offsetZ": -4.75}, "LowerArmR": {"rotationX": 7, "rotationY": 9, "rotationZ": -40}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 17, "elements": {"UpperArmR": {"rotationX": -10, "rotationY": 15, "rotationZ": -109, "offsetX": 3.6, "offsetY": -3.85, "offsetZ": -4.65}, "LowerArmR": {"rotationX": 7, "rotationY": 9, "rotationZ": -48}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 18, "elements": {"UpperArmR": {"rotationX": -9, "rotationY": 14, "rotationZ": -103, "offsetX": 2.45, "offsetY": -3.75, "offsetZ": -4.6}, "LowerArmR": {"rotationX": 7, "rotationY": 9, "rotationZ": -54}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 20, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 10, "rotationZ": -79, "offsetX": -0.6, "offsetY": -1.75, "offsetZ": -3.75}, "LowerArmR": {"rotationX": 5, "rotationY": 7, "rotationZ": -65}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 22, "elements": {"UpperArmR": {"rotationX": -1, "rotationY": 2, "rotationZ": -49, "offsetX": -1.1, "offsetY": 0, "offsetZ": -3}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -56}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 24, "elements": {"UpperArmR": {"rotationX": 2.5, "rotationY": -4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": -4.05}, "LowerArmR": {"rotationX": -6.5, "rotationY": 3, "rotationZ": -47}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkplacepitonleft",
+				"code": "vkplacepitonleft",
+				"quantityframes": 25,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -5, "rotationZ": -49}, "LowerArmL": {"rotationX": -2, "rotationY": -3, "rotationZ": -55}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": -1, "rotationY": 4, "rotationZ": -47}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -65}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 6, "elements": {"UpperArmL": {"rotationX": -7, "rotationY": 19, "rotationZ": -48}, "LowerArmL": {"rotationX": 5, "rotationY": -8, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 9, "elements": {"UpperArmL": {"rotationX": -11, "rotationY": 30, "rotationZ": -53}, "LowerArmL": {"rotationX": 12, "rotationY": -10, "rotationZ": -110}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 12, "elements": {"UpperArmL": {"rotationX": -10, "rotationY": 33, "rotationZ": -60}, "LowerArmL": {"rotationX": 14, "rotationY": -12, "rotationZ": -113}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 13, "elements": {"UpperArmL": {"rotationX": -9, "rotationY": 30, "rotationZ": -63}, "LowerArmL": {"rotationX": 12, "rotationY": -10, "rotationZ": -110}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": -8, "rotationY": 20, "rotationZ": -71}, "LowerArmL": {"rotationX": 5, "rotationY": -5, "rotationZ": -95}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 15, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -6, "rotationZ": -90}, "LowerArmL": {"rotationX": -13, "rotationY": 4, "rotationZ": -57}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 16, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -6, "rotationZ": -89}, "LowerArmL": {"rotationX": -13, "rotationY": 4, "rotationZ": -57}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 18, "elements": {"UpperArmL": {"rotationX": 1, "rotationY": 5, "rotationZ": -80}, "LowerArmL": {"rotationX": -5, "rotationY": -3, "rotationZ": -77}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 20, "elements": {"UpperArmL": {"rotationX": -5, "rotationY": 13, "rotationZ": -63}, "LowerArmL": {"rotationX": 10, "rotationY": -10, "rotationZ": -70}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 22, "elements": {"UpperArmL": {"rotationX": 1, "rotationY": 2, "rotationZ": -53}, "LowerArmL": {"rotationX": 2, "rotationY": -5, "rotationZ": -57}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 24, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -5, "rotationZ": -49}, "LowerArmL": {"rotationX": -2, "rotationY": -3, "rotationZ": -55}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkplacepitonleft-fp",
+				"code": "vkplacepitonleft-fp",
+				"quantityframes": 25,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": -2.5, "rotationY": 4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": 4.05}, "LowerArmL": {"rotationX": 6.5, "rotationY": -3, "rotationZ": -47}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": -3, "rotationY": -1, "rotationZ": -44, "offsetX": -0.5, "offsetY": 0.5, "offsetZ": 4}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -65}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 6, "elements": {"UpperArmL": {"rotationX": -4, "rotationY": -8, "rotationZ": -50, "offsetX": -0.6, "offsetY": 1.2, "offsetZ": 4.2}, "LowerArmL": {"rotationX": -2, "rotationY": -9, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 9, "elements": {"UpperArmL": {"rotationX": -6, "rotationY": -9, "rotationZ": -56, "offsetX": -1.3, "offsetY": 1.5, "offsetZ": 5.6}, "LowerArmL": {"rotationX": -6, "rotationY": -6, "rotationZ": -99}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 11, "elements": {"UpperArmL": {"rotationX": -6, "rotationY": -10, "rotationZ": -59, "offsetX": -1.95, "offsetY": 1.65, "offsetZ": 5.85}, "LowerArmL": {"rotationX": -10, "rotationY": -3, "rotationZ": -102}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 12, "elements": {"UpperArmL": {"rotationX": -5, "rotationY": -10, "rotationZ": -61, "offsetX": -2.15, "offsetY": 1.7, "offsetZ": 5.6}, "LowerArmL": {"rotationX": -12, "rotationY": -1, "rotationZ": -103}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 13, "elements": {"UpperArmL": {"rotationX": 1, "rotationY": -10, "rotationZ": -75, "offsetX": -1.8, "offsetY": 0.4, "offsetZ": 6.4}, "LowerArmL": {"rotationX": -9, "rotationY": -6, "rotationZ": -90}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -13, "rotationZ": -92, "offsetX": 0.3, "offsetY": -2.05, "offsetZ": 5.7}, "LowerArmL": {"rotationX": -9, "rotationY": -7, "rotationZ": -72}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 15, "elements": {"UpperArmL": {"rotationX": 11, "rotationY": -16, "rotationZ": -115, "offsetX": 5, "offsetY": -4.65, "offsetZ": 4.85}, "LowerArmL": {"rotationX": -7, "rotationY": -9, "rotationZ": -42}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 16, "elements": {"UpperArmL": {"rotationX": 11, "rotationY": -16, "rotationZ": -116, "offsetX": 5.2, "offsetY": -4.35, "offsetZ": 4.75}, "LowerArmL": {"rotationX": -7, "rotationY": -9, "rotationZ": -40}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 17, "elements": {"UpperArmL": {"rotationX": 10, "rotationY": -15, "rotationZ": -109, "offsetX": 3.6, "offsetY": -3.85, "offsetZ": 4.65}, "LowerArmL": {"rotationX": -7, "rotationY": -9, "rotationZ": -48}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 18, "elements": {"UpperArmL": {"rotationX": 9, "rotationY": -14, "rotationZ": -103, "offsetX": 2.45, "offsetY": -3.75, "offsetZ": 4.6}, "LowerArmL": {"rotationX": -7, "rotationY": -9, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 20, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -10, "rotationZ": -79, "offsetX": -0.6, "offsetY": -1.75, "offsetZ": 3.75}, "LowerArmL": {"rotationX": -5, "rotationY": -7, "rotationZ": -65}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 22, "elements": {"UpperArmL": {"rotationX": 1, "rotationY": -2, "rotationZ": -49, "offsetX": -1.1, "offsetY": 0, "offsetZ": 3}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -56}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}},
+					{"frame": 24, "elements": {"UpperArmL": {"rotationX": -2.5, "rotationY": 4, "rotationZ": -43, "offsetX": -0.05, "offsetY": -0.8, "offsetZ": 4.05}, "LowerArmL": {"rotationX": 6.5, "rotationY": -3, "rotationZ": -47}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 0}}}
+				]
+			},
+			{
+				"name": "vkcarryhammer",
+				"code": "vkcarryhammer",
+				"quantityframes": 93,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -38}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}},
+					{"frame": 46, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -39}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}},
+					{"frame": 92, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -38}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkcarryhammer-fp",
+				"code": "vkcarryhammer-fp",
+				"quantityframes": 93,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}},
+					{"frame": 46, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.88, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}},
+					{"frame": 92, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}}
+				]
+			},
+			{
+				"name": "vkcarryhammerleft",
+				"code": "vkcarryhammerleft",
+				"quantityframes": 93,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -38}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}},
+					{"frame": 46, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -39}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}},
+					{"frame": 92, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -38}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkcarryhammerleft-fp",
+				"code": "vkcarryhammerleft-fp",
+				"quantityframes": 93,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Repeat",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}},
+					{"frame": 46, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.88, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}},
+					{"frame": 92, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}}
+				]
+			},
+			{
+				"name": "vkraisehammer",
+				"code": "vkraisehammer",
+				"quantityframes": 53,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -38}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}},
+					{"frame": 6, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -44}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -61}, "ItemAnchor": {"rotationX": -4, "rotationY": -3, "rotationZ": 26}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 8, "rotationZ": -49}, "LowerArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -72}, "ItemAnchor": {"rotationX": -6, "rotationY": -4, "rotationZ": 29}}},
+					{"frame": 27, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 7, "rotationZ": -51}, "LowerArmR": {"rotationX": -6, "rotationY": 6, "rotationZ": -77}, "ItemAnchor": {"rotationX": -7, "rotationY": -5, "rotationZ": 31}}},
+					{"frame": 40, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 6, "rotationZ": -52}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -82}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 31}}},
+					{"frame": 48, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -55}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -89}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 52, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -54}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}}
+				]
+			},
+			{
+				"name": "vkraisehammer-fp",
+				"code": "vkraisehammer-fp",
+				"quantityframes": 53,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}},
+					{"frame": 6, "elements": {"UpperArmR": {"rotationX": 0.66, "rotationY": 0.01, "rotationZ": -43.63, "offsetX": 0.36, "offsetY": -0.64, "offsetZ": -5.3}, "LowerArmR": {"rotationX": -8.83, "rotationY": 4.84, "rotationZ": -55.3}, "ItemAnchor": {"rotationX": -2.84, "rotationY": -1.84, "rotationZ": 16.34}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -2.6, "rotationY": 4.4, "rotationZ": -48.81, "offsetX": 0.12, "offsetY": -0.34, "offsetZ": -4.69}, "LowerArmR": {"rotationX": -7, "rotationY": 6.41, "rotationZ": -69.07}, "ItemAnchor": {"rotationX": -5.41, "rotationY": -3.41, "rotationZ": 24.03}}},
+					{"frame": 27, "elements": {"UpperArmR": {"rotationX": -5.31, "rotationY": 5.97, "rotationZ": -50.95, "offsetX": -0.15, "offsetY": -0.98, "offsetZ": -4.53}, "LowerArmR": {"rotationX": -6.86, "rotationY": 5.83, "rotationZ": -76.16}, "ItemAnchor": {"rotationX": -6.83, "rotationY": -4.83, "rotationZ": 29.58}}},
+					{"frame": 40, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 6, "rotationZ": -52, "offsetX": -0.25, "offsetY": -1.7, "offsetZ": -4.45}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -82}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 31}}},
+					{"frame": 48, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -55, "offsetX": -0.1, "offsetY": -2.85, "offsetZ": -4.3}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -89}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 52, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -54, "offsetX": -0.15, "offsetY": -2.65, "offsetZ": -4.25}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}}
+				]
+			},
+			{
+				"name": "vkraisehammerleft",
+				"code": "vkraisehammerleft",
+				"quantityframes": 53,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -38}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}},
+					{"frame": 6, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -44}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -61}, "ItemAnchorL": {"rotationX": 4, "rotationY": 3, "rotationZ": 26}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -8, "rotationZ": -49}, "LowerArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -72}, "ItemAnchorL": {"rotationX": 6, "rotationY": 4, "rotationZ": 29}}},
+					{"frame": 27, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -7, "rotationZ": -51}, "LowerArmL": {"rotationX": 6, "rotationY": -6, "rotationZ": -77}, "ItemAnchorL": {"rotationX": 7, "rotationY": 5, "rotationZ": 31}}},
+					{"frame": 40, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -6, "rotationZ": -52}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -82}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 31}}},
+					{"frame": 48, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -55}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -89}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 52, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -54}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}}
+				]
+			},
+			{
+				"name": "vkraisehammerleft-fp",
+				"code": "vkraisehammerleft-fp",
+				"quantityframes": 53,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "Hold",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}},
+					{"frame": 6, "elements": {"UpperArmL": {"rotationX": -0.66, "rotationY": -0.01, "rotationZ": -43.63, "offsetX": 0.36, "offsetY": -0.64, "offsetZ": 5.3}, "LowerArmL": {"rotationX": 8.83, "rotationY": -4.84, "rotationZ": -55.3}, "ItemAnchorL": {"rotationX": 2.84, "rotationY": 1.84, "rotationZ": 16.34}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 2.6, "rotationY": -4.4, "rotationZ": -48.81, "offsetX": 0.12, "offsetY": -0.34, "offsetZ": 4.69}, "LowerArmL": {"rotationX": 7, "rotationY": -6.41, "rotationZ": -69.07}, "ItemAnchorL": {"rotationX": 5.41, "rotationY": 3.41, "rotationZ": 24.03}}},
+					{"frame": 27, "elements": {"UpperArmL": {"rotationX": 5.31, "rotationY": -5.97, "rotationZ": -50.95, "offsetX": -0.15, "offsetY": -0.98, "offsetZ": 4.53}, "LowerArmL": {"rotationX": 6.86, "rotationY": -5.83, "rotationZ": -76.16}, "ItemAnchorL": {"rotationX": 6.83, "rotationY": 4.83, "rotationZ": 29.58}}},
+					{"frame": 40, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -6, "rotationZ": -52, "offsetX": -0.25, "offsetY": -1.7, "offsetZ": 4.45}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -82}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 31}}},
+					{"frame": 48, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -55, "offsetX": -0.1, "offsetY": -2.85, "offsetZ": 4.3}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -89}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 52, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -54, "offsetX": -0.15, "offsetY": -2.65, "offsetZ": 4.25}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}}
+				]
+			},
+			{
+				"name": "vkstrike",
+				"code": "vkstrike",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -45}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -62}, "ItemAnchor": {"rotationX": -4, "rotationY": -3, "rotationZ": 27}}},
+					{"frame": 1, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 9, "rotationZ": -55}, "LowerArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -58}, "ItemAnchor": {"rotationX": -7, "rotationY": -5, "rotationZ": 39}}},
+					{"frame": 2, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 12, "rotationZ": -71}, "LowerArmR": {"rotationX": -4, "rotationY": 8, "rotationZ": -39}, "ItemAnchor": {"rotationX": -6, "rotationY": -4, "rotationZ": 53}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 14, "rotationZ": -81}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -23}, "ItemAnchor": {"rotationX": -3, "rotationY": -2, "rotationZ": 69}}},
+					{"frame": 4, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -82}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -14}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -80}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -13}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 80}}},
+					{"frame": 7, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 13, "rotationZ": -78}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -17}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 12, "rotationZ": -72}, "LowerArmR": {"rotationX": -2, "rotationY": 4, "rotationZ": -24}, "ItemAnchor": {"rotationX": -1, "rotationY": 0, "rotationZ": 75}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 10, "rotationZ": -62}, "LowerArmR": {"rotationX": -2, "rotationY": 5, "rotationZ": -33}, "ItemAnchor": {"rotationX": -2, "rotationY": -1, "rotationZ": 68}}},
+					{"frame": 19, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 8, "rotationZ": -51}, "LowerArmR": {"rotationX": -1, "rotationY": 6, "rotationZ": -43}, "ItemAnchor": {"rotationX": -3, "rotationY": -2, "rotationZ": 54}}},
+					{"frame": 25, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 6, "rotationZ": -43}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -51}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 38}}},
+					{"frame": 32, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -39}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 28}}},
+					{"frame": 39, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -38}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkstrike-fp",
+				"code": "vkstrike-fp",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -45, "offsetX": -0.65, "offsetY": 0.6, "offsetZ": -4.45}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -62}, "ItemAnchor": {"rotationX": -4, "rotationY": -3, "rotationZ": 27}}},
+					{"frame": 1, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 9, "rotationZ": -55, "offsetX": -0.8, "offsetY": 0.1, "offsetZ": -4.2}, "LowerArmR": {"rotationX": -4, "rotationY": 7, "rotationZ": -58}, "ItemAnchor": {"rotationX": -7, "rotationY": -5, "rotationZ": 39}}},
+					{"frame": 2, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 12, "rotationZ": -71, "offsetX": -1.2, "offsetY": 0, "offsetZ": -3.8}, "LowerArmR": {"rotationX": -4, "rotationY": 8, "rotationZ": -39}, "ItemAnchor": {"rotationX": -6, "rotationY": -4, "rotationZ": 53}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 14, "rotationZ": -81, "offsetX": -1, "offsetY": 0.2, "offsetZ": -3.5}, "LowerArmR": {"rotationX": -3, "rotationY": 6, "rotationZ": -23}, "ItemAnchor": {"rotationX": -3, "rotationY": -2, "rotationZ": 69}}},
+					{"frame": 4, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -82, "offsetX": -1.2, "offsetY": 0.4, "offsetZ": -3.6}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -14}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -80, "offsetX": -1, "offsetY": 0.4, "offsetZ": -3.6}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -13}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 80}}},
+					{"frame": 7, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 13, "rotationZ": -78, "offsetX": -0.95, "offsetY": 0.05, "offsetZ": -3.75}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -17}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmR": {"rotationX": -6.31, "rotationY": 10.97, "rotationZ": -71.94, "offsetX": -0.5, "offsetY": -0.18, "offsetZ": -4.17}, "LowerArmR": {"rotationX": -2.86, "rotationY": 3.83, "rotationZ": -23.16}, "ItemAnchor": {"rotationX": -0.83, "rotationY": 0.17, "rotationZ": 73.58}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -3.74, "rotationY": 6.61, "rotationZ": -61.82, "offsetX": 0.09, "offsetY": -0.5, "offsetZ": -4.76}, "LowerArmR": {"rotationX": -4.83, "rotationY": 4.44, "rotationZ": -30.23}, "ItemAnchor": {"rotationX": -1.44, "rotationY": -0.44, "rotationZ": 63.31}}},
+					{"frame": 19, "elements": {"UpperArmR": {"rotationX": -0.82, "rotationY": 1.73, "rotationZ": -50.66, "offsetX": 0.4, "offsetY": -0.81, "offsetZ": -5.26}, "LowerArmR": {"rotationX": -6.23, "rotationY": 4.96, "rotationZ": -37.89}, "ItemAnchor": {"rotationX": -1.96, "rotationY": -0.96, "rotationZ": 45.34}}},
+					{"frame": 25, "elements": {"UpperArmR": {"rotationX": 1.96, "rotationY": -2.94, "rotationZ": -42.52, "offsetX": 0.39, "offsetY": -1.13, "offsetZ": -5.79}, "LowerArmR": {"rotationX": -7.46, "rotationY": 4.52, "rotationZ": -43.71}, "ItemAnchor": {"rotationX": -1.52, "rotationY": -1.52, "rotationZ": 25.65}}},
+					{"frame": 32, "elements": {"UpperArmR": {"rotationX": 3.71, "rotationY": -5.07, "rotationZ": -38.46, "offsetX": 0.25, "offsetY": -1.28, "offsetZ": -6.03}, "LowerArmR": {"rotationX": -8.41, "rotationY": 4.33, "rotationZ": -45.4}, "ItemAnchor": {"rotationX": -1.33, "rotationY": -1.33, "rotationZ": 14.08}}},
+					{"frame": 39, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}}
+				]
+			},
+			{
+				"name": "vkstrikeleft",
+				"code": "vkstrikeleft",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -45}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -62}, "ItemAnchorL": {"rotationX": 4, "rotationY": 3, "rotationZ": 27}}},
+					{"frame": 1, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -9, "rotationZ": -55}, "LowerArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -58}, "ItemAnchorL": {"rotationX": 7, "rotationY": 5, "rotationZ": 39}}},
+					{"frame": 2, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -12, "rotationZ": -71}, "LowerArmL": {"rotationX": 4, "rotationY": -8, "rotationZ": -39}, "ItemAnchorL": {"rotationX": 6, "rotationY": 4, "rotationZ": 53}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -14, "rotationZ": -81}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -23}, "ItemAnchorL": {"rotationX": 3, "rotationY": 2, "rotationZ": 69}}},
+					{"frame": 4, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -82}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -14}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -80}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -13}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 80}}},
+					{"frame": 7, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -13, "rotationZ": -78}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -17}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -12, "rotationZ": -72}, "LowerArmL": {"rotationX": 2, "rotationY": -4, "rotationZ": -24}, "ItemAnchorL": {"rotationX": 1, "rotationY": 0, "rotationZ": 75}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -10, "rotationZ": -62}, "LowerArmL": {"rotationX": 2, "rotationY": -5, "rotationZ": -33}, "ItemAnchorL": {"rotationX": 2, "rotationY": 1, "rotationZ": 68}}},
+					{"frame": 19, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -8, "rotationZ": -51}, "LowerArmL": {"rotationX": 1, "rotationY": -6, "rotationZ": -43}, "ItemAnchorL": {"rotationX": 3, "rotationY": 2, "rotationZ": 54}}},
+					{"frame": 25, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -6, "rotationZ": -43}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -51}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 38}}},
+					{"frame": 32, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -39}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 28}}},
+					{"frame": 39, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -38}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkstrikeleft-fp",
+				"code": "vkstrikeleft-fp",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -45, "offsetX": -0.65, "offsetY": 0.6, "offsetZ": 4.45}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -62}, "ItemAnchorL": {"rotationX": 4, "rotationY": 3, "rotationZ": 27}}},
+					{"frame": 1, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -9, "rotationZ": -55, "offsetX": -0.8, "offsetY": 0.1, "offsetZ": 4.2}, "LowerArmL": {"rotationX": 4, "rotationY": -7, "rotationZ": -58}, "ItemAnchorL": {"rotationX": 7, "rotationY": 5, "rotationZ": 39}}},
+					{"frame": 2, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -12, "rotationZ": -71, "offsetX": -1.2, "offsetY": 0, "offsetZ": 3.8}, "LowerArmL": {"rotationX": 4, "rotationY": -8, "rotationZ": -39}, "ItemAnchorL": {"rotationX": 6, "rotationY": 4, "rotationZ": 53}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -14, "rotationZ": -81, "offsetX": -1, "offsetY": 0.2, "offsetZ": 3.5}, "LowerArmL": {"rotationX": 3, "rotationY": -6, "rotationZ": -23}, "ItemAnchorL": {"rotationX": 3, "rotationY": 2, "rotationZ": 69}}},
+					{"frame": 4, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -82, "offsetX": -1.2, "offsetY": 0.4, "offsetZ": 3.6}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -14}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -80, "offsetX": -1, "offsetY": 0.4, "offsetZ": 3.6}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -13}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 80}}},
+					{"frame": 7, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -13, "rotationZ": -78, "offsetX": -0.95, "offsetY": 0.05, "offsetZ": 3.75}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -17}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmL": {"rotationX": 6.31, "rotationY": -10.97, "rotationZ": -71.94, "offsetX": -0.5, "offsetY": -0.18, "offsetZ": 4.17}, "LowerArmL": {"rotationX": 2.86, "rotationY": -3.83, "rotationZ": -23.16}, "ItemAnchorL": {"rotationX": 0.83, "rotationY": -0.17, "rotationZ": 73.58}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 3.74, "rotationY": -6.61, "rotationZ": -61.82, "offsetX": 0.09, "offsetY": -0.5, "offsetZ": 4.76}, "LowerArmL": {"rotationX": 4.83, "rotationY": -4.44, "rotationZ": -30.23}, "ItemAnchorL": {"rotationX": 1.44, "rotationY": 0.44, "rotationZ": 63.31}}},
+					{"frame": 19, "elements": {"UpperArmL": {"rotationX": 0.82, "rotationY": -1.73, "rotationZ": -50.66, "offsetX": 0.4, "offsetY": -0.81, "offsetZ": 5.26}, "LowerArmL": {"rotationX": 6.23, "rotationY": -4.96, "rotationZ": -37.89}, "ItemAnchorL": {"rotationX": 1.96, "rotationY": 0.96, "rotationZ": 45.34}}},
+					{"frame": 25, "elements": {"UpperArmL": {"rotationX": -1.96, "rotationY": 2.94, "rotationZ": -42.52, "offsetX": 0.39, "offsetY": -1.13, "offsetZ": 5.79}, "LowerArmL": {"rotationX": 7.46, "rotationY": -4.52, "rotationZ": -43.71}, "ItemAnchorL": {"rotationX": 1.52, "rotationY": 1.52, "rotationZ": 25.65}}},
+					{"frame": 32, "elements": {"UpperArmL": {"rotationX": -3.71, "rotationY": 5.07, "rotationZ": -38.46, "offsetX": 0.25, "offsetY": -1.28, "offsetZ": 6.03}, "LowerArmL": {"rotationX": 8.41, "rotationY": -4.33, "rotationZ": -45.4}, "ItemAnchorL": {"rotationX": 1.33, "rotationY": 1.33, "rotationZ": 14.08}}},
+					{"frame": 39, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}}
+				]
+			},
+			{
+				"name": "vkheavystrike",
+				"code": "vkheavystrike",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -54}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 1, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 6, "rotationZ": -57}, "LowerArmR": {"rotationX": -7, "rotationY": 5, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 2, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 8, "rotationZ": -65}, "LowerArmR": {"rotationX": -5, "rotationY": 7, "rotationZ": -79}, "ItemAnchor": {"rotationX": -6, "rotationY": -4, "rotationZ": 34}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 10, "rotationZ": -77}, "LowerArmR": {"rotationX": -3, "rotationY": 7, "rotationZ": -42}, "ItemAnchor": {"rotationX": -4, "rotationY": -3, "rotationZ": 55}}},
+					{"frame": 4, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -82}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -14}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -85}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -10}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 84}}},
+					{"frame": 7, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 13, "rotationZ": -78}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -17}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 12, "rotationZ": -72}, "LowerArmR": {"rotationX": -2, "rotationY": 4, "rotationZ": -24}, "ItemAnchor": {"rotationX": -1, "rotationY": 0, "rotationZ": 75}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 10, "rotationZ": -62}, "LowerArmR": {"rotationX": -2, "rotationY": 5, "rotationZ": -33}, "ItemAnchor": {"rotationX": -2, "rotationY": -1, "rotationZ": 68}}},
+					{"frame": 19, "elements": {"UpperArmR": {"rotationX": -5, "rotationY": 8, "rotationZ": -51}, "LowerArmR": {"rotationX": -1, "rotationY": 6, "rotationZ": -43}, "ItemAnchor": {"rotationX": -3, "rotationY": -2, "rotationZ": 54}}},
+					{"frame": 25, "elements": {"UpperArmR": {"rotationX": -4, "rotationY": 6, "rotationZ": -43}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -51}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 38}}},
+					{"frame": 32, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -39}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 28}}},
+					{"frame": 39, "elements": {"UpperArmR": {"rotationX": -3, "rotationY": 5, "rotationZ": -38}, "LowerArmR": {"rotationX": 0, "rotationY": 6, "rotationZ": -54}, "ItemAnchor": {"rotationX": -3, "rotationY": -3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkheavystrike-fp",
+				"code": "vkheavystrike-fp",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 5, "rotationZ": -54, "offsetX": -0.15, "offsetY": -2.65, "offsetZ": -4.25}, "LowerArmR": {"rotationX": -7, "rotationY": 4, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 1, "elements": {"UpperArmR": {"rotationX": -6, "rotationY": 6, "rotationZ": -57, "offsetX": -0.2, "offsetY": -2.75, "offsetZ": -4.35}, "LowerArmR": {"rotationX": -7, "rotationY": 5, "rotationZ": -88}, "ItemAnchor": {"rotationX": -7, "rotationY": -6, "rotationZ": 29}}},
+					{"frame": 2, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 8, "rotationZ": -65, "offsetX": -0.25, "offsetY": -2.6, "offsetZ": -4.55}, "LowerArmR": {"rotationX": -5, "rotationY": 7, "rotationZ": -79}, "ItemAnchor": {"rotationX": -6, "rotationY": -4, "rotationZ": 34}}},
+					{"frame": 3, "elements": {"UpperArmR": {"rotationX": -7, "rotationY": 10, "rotationZ": -77, "offsetX": -0.6, "offsetY": -0.9, "offsetZ": -4.15}, "LowerArmR": {"rotationX": -3, "rotationY": 7, "rotationZ": -42}, "ItemAnchor": {"rotationX": -4, "rotationY": -3, "rotationZ": 55}}},
+					{"frame": 4, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -82, "offsetX": -1.2, "offsetY": 0.4, "offsetZ": -3.6}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -14}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 14, "rotationZ": -85, "offsetX": -1.1, "offsetY": -0.6, "offsetZ": -3.5}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -10}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 84}}},
+					{"frame": 7, "elements": {"UpperArmR": {"rotationX": -8, "rotationY": 13, "rotationZ": -78, "offsetX": -0.95, "offsetY": 0.05, "offsetZ": -3.75}, "LowerArmR": {"rotationX": -1, "rotationY": 3, "rotationZ": -17}, "ItemAnchor": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmR": {"rotationX": -6.31, "rotationY": 10.97, "rotationZ": -71.94, "offsetX": -0.5, "offsetY": -0.18, "offsetZ": -4.17}, "LowerArmR": {"rotationX": -2.86, "rotationY": 3.83, "rotationZ": -23.16}, "ItemAnchor": {"rotationX": -0.83, "rotationY": 0.17, "rotationZ": 73.58}}},
+					{"frame": 14, "elements": {"UpperArmR": {"rotationX": -3.74, "rotationY": 6.61, "rotationZ": -61.82, "offsetX": 0.09, "offsetY": -0.5, "offsetZ": -4.76}, "LowerArmR": {"rotationX": -4.83, "rotationY": 4.44, "rotationZ": -30.23}, "ItemAnchor": {"rotationX": -1.44, "rotationY": -0.44, "rotationZ": 63.31}}},
+					{"frame": 19, "elements": {"UpperArmR": {"rotationX": -0.82, "rotationY": 1.73, "rotationZ": -50.66, "offsetX": 0.4, "offsetY": -0.81, "offsetZ": -5.26}, "LowerArmR": {"rotationX": -6.23, "rotationY": 4.96, "rotationZ": -37.89}, "ItemAnchor": {"rotationX": -1.96, "rotationY": -0.96, "rotationZ": 45.34}}},
+					{"frame": 25, "elements": {"UpperArmR": {"rotationX": 1.96, "rotationY": -2.94, "rotationZ": -42.52, "offsetX": 0.39, "offsetY": -1.13, "offsetZ": -5.79}, "LowerArmR": {"rotationX": -7.46, "rotationY": 4.52, "rotationZ": -43.71}, "ItemAnchor": {"rotationX": -1.52, "rotationY": -1.52, "rotationZ": 25.65}}},
+					{"frame": 32, "elements": {"UpperArmR": {"rotationX": 3.71, "rotationY": -5.07, "rotationZ": -38.46, "offsetX": 0.25, "offsetY": -1.28, "offsetZ": -6.03}, "LowerArmR": {"rotationX": -8.41, "rotationY": 4.33, "rotationZ": -45.4}, "ItemAnchor": {"rotationX": -1.33, "rotationY": -1.33, "rotationZ": 14.08}}},
+					{"frame": 39, "elements": {"UpperArmR": {"rotationX": 3.85, "rotationY": -5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": -6.1}, "LowerArmR": {"rotationX": -8.58, "rotationY": 4.3, "rotationZ": -45.62}, "ItemAnchor": {"rotationX": -1.3, "rotationY": -1.3, "rotationZ": 10.8}}}
+				]
+			},
+			{
+				"name": "vkheavystrikeleft",
+				"code": "vkheavystrikeleft",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -54}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 1, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -6, "rotationZ": -57}, "LowerArmL": {"rotationX": 7, "rotationY": -5, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 2, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -8, "rotationZ": -65}, "LowerArmL": {"rotationX": 5, "rotationY": -7, "rotationZ": -79}, "ItemAnchorL": {"rotationX": 6, "rotationY": 4, "rotationZ": 34}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -10, "rotationZ": -77}, "LowerArmL": {"rotationX": 3, "rotationY": -7, "rotationZ": -42}, "ItemAnchorL": {"rotationX": 4, "rotationY": 3, "rotationZ": 55}}},
+					{"frame": 4, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -82}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -14}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -85}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -10}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 84}}},
+					{"frame": 7, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -13, "rotationZ": -78}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -17}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -12, "rotationZ": -72}, "LowerArmL": {"rotationX": 2, "rotationY": -4, "rotationZ": -24}, "ItemAnchorL": {"rotationX": 1, "rotationY": 0, "rotationZ": 75}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -10, "rotationZ": -62}, "LowerArmL": {"rotationX": 2, "rotationY": -5, "rotationZ": -33}, "ItemAnchorL": {"rotationX": 2, "rotationY": 1, "rotationZ": 68}}},
+					{"frame": 19, "elements": {"UpperArmL": {"rotationX": 5, "rotationY": -8, "rotationZ": -51}, "LowerArmL": {"rotationX": 1, "rotationY": -6, "rotationZ": -43}, "ItemAnchorL": {"rotationX": 3, "rotationY": 2, "rotationZ": 54}}},
+					{"frame": 25, "elements": {"UpperArmL": {"rotationX": 4, "rotationY": -6, "rotationZ": -43}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -51}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 38}}},
+					{"frame": 32, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -39}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 28}}},
+					{"frame": 39, "elements": {"UpperArmL": {"rotationX": 3, "rotationY": -5, "rotationZ": -38}, "LowerArmL": {"rotationX": 0, "rotationY": -6, "rotationZ": -54}, "ItemAnchorL": {"rotationX": 3, "rotationY": 3, "rotationZ": 25}}}
+				]
+			},
+			{
+				"name": "vkheavystrikeleft-fp",
+				"code": "vkheavystrikeleft-fp",
+				"quantityframes": 40,
+				"onActivityStopped": "EaseOut",
+				"onAnimationEnd": "EaseOut",
+				"keyframes": [
+					{"frame": 0, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -5, "rotationZ": -54, "offsetX": -0.15, "offsetY": -2.65, "offsetZ": 4.25}, "LowerArmL": {"rotationX": 7, "rotationY": -4, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 1, "elements": {"UpperArmL": {"rotationX": 6, "rotationY": -6, "rotationZ": -57, "offsetX": -0.2, "offsetY": -2.75, "offsetZ": 4.35}, "LowerArmL": {"rotationX": 7, "rotationY": -5, "rotationZ": -88}, "ItemAnchorL": {"rotationX": 7, "rotationY": 6, "rotationZ": 29}}},
+					{"frame": 2, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -8, "rotationZ": -65, "offsetX": -0.25, "offsetY": -2.6, "offsetZ": 4.55}, "LowerArmL": {"rotationX": 5, "rotationY": -7, "rotationZ": -79}, "ItemAnchorL": {"rotationX": 6, "rotationY": 4, "rotationZ": 34}}},
+					{"frame": 3, "elements": {"UpperArmL": {"rotationX": 7, "rotationY": -10, "rotationZ": -77, "offsetX": -0.6, "offsetY": -0.9, "offsetZ": 4.15}, "LowerArmL": {"rotationX": 3, "rotationY": -7, "rotationZ": -42}, "ItemAnchorL": {"rotationX": 4, "rotationY": 3, "rotationZ": 55}}},
+					{"frame": 4, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -82, "offsetX": -1.2, "offsetY": 0.4, "offsetZ": 3.6}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -14}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 5, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -14, "rotationZ": -85, "offsetX": -1.1, "offsetY": -0.6, "offsetZ": 3.5}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -10}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 84}}},
+					{"frame": 7, "elements": {"UpperArmL": {"rotationX": 8, "rotationY": -13, "rotationZ": -78, "offsetX": -0.95, "offsetY": 0.05, "offsetZ": 3.75}, "LowerArmL": {"rotationX": 1, "rotationY": -3, "rotationZ": -17}, "ItemAnchorL": {"rotationX": 0, "rotationY": 0, "rotationZ": 78}}},
+					{"frame": 10, "elements": {"UpperArmL": {"rotationX": 6.31, "rotationY": -10.97, "rotationZ": -71.94, "offsetX": -0.5, "offsetY": -0.18, "offsetZ": 4.17}, "LowerArmL": {"rotationX": 2.86, "rotationY": -3.83, "rotationZ": -23.16}, "ItemAnchorL": {"rotationX": 0.83, "rotationY": -0.17, "rotationZ": 73.58}}},
+					{"frame": 14, "elements": {"UpperArmL": {"rotationX": 3.74, "rotationY": -6.61, "rotationZ": -61.82, "offsetX": 0.09, "offsetY": -0.5, "offsetZ": 4.76}, "LowerArmL": {"rotationX": 4.83, "rotationY": -4.44, "rotationZ": -30.23}, "ItemAnchorL": {"rotationX": 1.44, "rotationY": 0.44, "rotationZ": 63.31}}},
+					{"frame": 19, "elements": {"UpperArmL": {"rotationX": 0.82, "rotationY": -1.73, "rotationZ": -50.66, "offsetX": 0.4, "offsetY": -0.81, "offsetZ": 5.26}, "LowerArmL": {"rotationX": 6.23, "rotationY": -4.96, "rotationZ": -37.89}, "ItemAnchorL": {"rotationX": 1.96, "rotationY": 0.96, "rotationZ": 45.34}}},
+					{"frame": 25, "elements": {"UpperArmL": {"rotationX": -1.96, "rotationY": 2.94, "rotationZ": -42.52, "offsetX": 0.39, "offsetY": -1.13, "offsetZ": 5.79}, "LowerArmL": {"rotationX": 7.46, "rotationY": -4.52, "rotationZ": -43.71}, "ItemAnchorL": {"rotationX": 1.52, "rotationY": 1.52, "rotationZ": 25.65}}},
+					{"frame": 32, "elements": {"UpperArmL": {"rotationX": -3.71, "rotationY": 5.07, "rotationZ": -38.46, "offsetX": 0.25, "offsetY": -1.28, "offsetZ": 6.03}, "LowerArmL": {"rotationX": 8.41, "rotationY": -4.33, "rotationZ": -45.4}, "ItemAnchorL": {"rotationX": 1.33, "rotationY": 1.33, "rotationZ": 14.08}}},
+					{"frame": 39, "elements": {"UpperArmL": {"rotationX": -3.85, "rotationY": 5.28, "rotationZ": -37.45, "offsetX": 0.18, "offsetY": -1.32, "offsetZ": 6.1}, "LowerArmL": {"rotationX": 8.58, "rotationY": -4.3, "rotationZ": -45.62}, "ItemAnchorL": {"rotationX": 1.3, "rotationY": 1.3, "rotationZ": 10.8}}}
+				]
+			}
+		]
+	},
+	{
+		"op": "addmerge",
+		"file": "game:entities/humanoid/player.json",
+		"path": "/client/animations",
+		"value": [
+			{
+				"code": "vkholdpiton",
+				"animation": "vkholdpiton",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 40,
+					"LowerArmR": 40,
+					"ItemAnchor": 40
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkholdpiton-fp",
+				"animation": "vkholdpiton-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 40,
+					"LowerArmR": 40,
+					"ItemAnchor": 40
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkholdpitonleft",
+				"animation": "vkholdpitonleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 40,
+					"LowerArmL": 40,
+					"ItemAnchorL": 40
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkholdpitonleft-fp",
+				"animation": "vkholdpitonleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 40,
+					"LowerArmL": 40,
+					"ItemAnchorL": 40
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkplacepiton",
+				"animation": "vkplacepiton",
+				"animationSpeed": 2,
+				"easeInSpeed": 26,
+				"easeOutSpeed": 25,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 1000,
+					"LowerArmR": 1000,
+					"ItemAnchor": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkplacepiton-fp",
+				"animation": "vkplacepiton-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 26,
+				"easeOutSpeed": 25,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 1000,
+					"LowerArmR": 1000,
+					"ItemAnchor": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkplacepitonleft",
+				"animation": "vkplacepitonleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 26,
+				"easeOutSpeed": 25,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 1000,
+					"LowerArmL": 1000,
+					"ItemAnchorL": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkplacepitonleft-fp",
+				"animation": "vkplacepitonleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 26,
+				"easeOutSpeed": 25,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 1000,
+					"LowerArmL": 1000,
+					"ItemAnchorL": 1000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkcarryhammer",
+				"animation": "vkcarryhammer",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 30,
+					"LowerArmR": 30,
+					"ItemAnchor": 30
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkcarryhammer-fp",
+				"animation": "vkcarryhammer-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 30,
+					"LowerArmR": 30,
+					"ItemAnchor": 30
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkcarryhammerleft",
+				"animation": "vkcarryhammerleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 30,
+					"LowerArmL": 30,
+					"ItemAnchorL": 30
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkcarryhammerleft-fp",
+				"animation": "vkcarryhammerleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 16,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 30,
+					"LowerArmL": 30,
+					"ItemAnchorL": 30
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkraisehammer",
+				"animation": "vkraisehammer",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 45,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 700,
+					"LowerArmR": 700,
+					"ItemAnchor": 700
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkraisehammer-fp",
+				"animation": "vkraisehammer-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 45,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 700,
+					"LowerArmR": 700,
+					"ItemAnchor": 700
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkraisehammerleft",
+				"animation": "vkraisehammerleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 45,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 700,
+					"LowerArmL": 700,
+					"ItemAnchorL": 700
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkraisehammerleft-fp",
+				"animation": "vkraisehammerleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 12,
+				"easeOutSpeed": 45,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 700,
+					"LowerArmL": 700,
+					"ItemAnchorL": 700
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkstrike",
+				"animation": "vkstrike",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 2000,
+					"LowerArmR": 2000,
+					"ItemAnchor": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkstrike-fp",
+				"animation": "vkstrike-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 2000,
+					"LowerArmR": 2000,
+					"ItemAnchor": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkstrikeleft",
+				"animation": "vkstrikeleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 2000,
+					"LowerArmL": 2000,
+					"ItemAnchorL": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkstrikeleft-fp",
+				"animation": "vkstrikeleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 2000,
+					"LowerArmL": 2000,
+					"ItemAnchorL": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkheavystrike",
+				"animation": "vkheavystrike",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 2000,
+					"LowerArmR": 2000,
+					"ItemAnchor": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkheavystrike-fp",
+				"animation": "vkheavystrike-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmR": 2000,
+					"LowerArmR": 2000,
+					"ItemAnchor": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmR": "AddAverage",
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
+				}
+			},
+			{
+				"code": "vkheavystrikeleft",
+				"animation": "vkheavystrikeleft",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 2000,
+					"LowerArmL": 2000,
+					"ItemAnchorL": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			},
+			{
+				"code": "vkheavystrikeleft-fp",
+				"animation": "vkheavystrikeleft-fp",
+				"animationSpeed": 2,
+				"easeInSpeed": 38,
+				"easeOutSpeed": 24,
+				"blendMode": "Add",
+				"elementWeight": {
+					"UpperArmL": 2000,
+					"LowerArmL": 2000,
+					"ItemAnchorL": 2000
+				},
+				"elementBlendMode": {
+					"UpperArmL": "AddAverage",
+					"LowerArmL": "AddAverage",
+					"ItemAnchorL": "AddAverage"
+				}
+			}
+		]
+	}
+]

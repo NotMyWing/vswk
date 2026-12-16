@@ -197,6 +197,7 @@ internal static class GripSweep {
 				if (!box.CanGrip) continue;
 				if (box.Y2 < floor) continue;
 				if (box.GrippableSurface) this.surfaces.Add(box);
+				if (box.Part is Piton) continue;
 				bool top = box.Y2 <= ceiling;
 				bool underside = box.Y1 >= floor && box.Y1 <= ceiling && box.CanGripUnderside;
 				foreach (var face in BlockFacing.HORIZONTALS) {

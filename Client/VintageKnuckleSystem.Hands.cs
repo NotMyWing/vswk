@@ -9,6 +9,8 @@ namespace VintageKnuckle;
 public sealed partial class VintageKnuckleSystem {
 	private TagSet meleeWeapons;
 	private bool swallowLeftUp, swallowRightUp;
+	private readonly PitonHammer hammer = new();
+	private readonly PitonPlacement leftPiton = new(true), rightPiton = new(false);
 	private ItemStack? attackingWith;
 	private bool forwardingMouse;
 
@@ -18,25 +20,36 @@ public sealed partial class VintageKnuckleSystem {
 
 		bool left = e.Button == EnumMouseButton.Left;
 		ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
+		var hand = left ? this.left : this.right;
+		if ((!left || this.stance) && hand.Hold == null && this.PressPiton(player, left ? this.leftPiton : this.rightPiton)) {
+			swallow = e.Handled = true;
+			return;
+		}
 		if (!this.stance) {
 			if (left ? this.right.Hold != null : StowedHands.IsStowed(player, false)) swallow = e.Handled = true;
 			return;
 		}
-		if (this.TryUseDoor(ref swallow) || !left && (swallow || this.right.Hold != null)) {
+		if (this.TryUseDoor(ref swallow) || !left && (swallow || hand.Hold != null)) {
 			e.Handled = true;
 			return;
 		}
 
-		if (left && !swallow && this.CanChisel(player)) return;
-		if (left && StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
-			if (!swallow) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
-		} else if (!left && StowedHands.RightHand(player) is { Itemstack: { } stack } slot) {
-			if (!this.UsesAttack(slot, player.Controls.ShiftKey)) return;
+		if (left) {
+			if (!swallow && this.CanChisel(player)) return;
+			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
+				if (!swallow) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
+			} else if (hand.Hold != null || !this.hammer.Press(player, true, this.climbChannel)) {
+				this.PressHand(hand);
+			}
+		} else if (StowedHands.RightHand(player) is { Itemstack: { } stack } slot) {
+			if (!this.hammer.Press(player, false, this.climbChannel, stack.Item is ItemStone ? this.View() : null)) {
+				if (!this.UsesAttack(slot, player.Controls.ShiftKey)) return;
 
-			this.attackingWith = stack;
-			this.ForwardMouse(EnumMouseButton.Left, true);
+				this.attackingWith = stack;
+				this.ForwardMouse(EnumMouseButton.Left, true);
+			}
 		} else {
-			this.PressHand(left ? this.left : this.right);
+			this.PressHand(hand);
 		}
 		swallow = e.Handled = true;
 	}
@@ -50,7 +63,6 @@ public sealed partial class VintageKnuckleSystem {
 			EnumTool.Pickaxe or
 			EnumTool.Shovel  or
 			EnumTool.Axe     or
-			EnumTool.Hammer  or
 			EnumTool.Shears  or
 			EnumTool.Scythe  or
 			EnumTool.Sickle  or
@@ -130,8 +142,12 @@ public sealed partial class VintageKnuckleSystem {
 			if (swallow) e.Handled = true;
 			swallow = false;
 
-			if (this.stance && this.api.World.Player?.Entity is { } player)
-				this.UpdateAim(player, this.CanReach(player), catchAtPose: false);
+			if (this.stance && this.api.World.Player?.Entity is { } player) {
+				bool hasInput = this.CanReach(player);
+				if (hasInput) this.hammer.Release(player, left, this.climbChannel);
+				else this.hammer.LoseInput(player, this.climbChannel);
+				this.UpdateAim(player, hasInput, catchAtPose: false);
+			}
 		}
 		this.SyncGrips();
 	}
@@ -149,5 +165,35 @@ public sealed partial class VintageKnuckleSystem {
 		if (this.attackingWith == null) return;
 		this.attackingWith = null;
 		this.ForwardMouse(EnumMouseButton.Left, false);
+	}
+
+	private void HammerHit(PitonHammer.Hit hit) {
+		if (this.api.World.Player?.Entity is not { Alive: true } player || player.EntityId != hit.EntityId) return;
+
+		this.api.World.AddCameraShake(0.15f * ClimbMotion.WhiteKnuckleScale);
+	}
+
+	private BlockSelection? AimPiton(EntityPlayer player) {
+		if (!this.climbChannel.Connected) return null;
+
+		if (this.right.Hold == null && PitonPlacement.Held(player, false) != null ||
+			this.stance && this.left.Hold == null && PitonPlacement.Held(player, true) != null)
+			return PitonAim.Find(player, this.View());
+		return null;
+	}
+
+	private bool PressPiton(EntityPlayer player, PitonPlacement swing) {
+		if (!this.climbChannel.Connected) return false;
+
+		if (swing.Pending) this.PlacePiton(player, swing, swing == this.rightPiton || this.CanReach(player));
+		return swing.Press(player);
+	}
+
+	private void PlacePiton(EntityPlayer player, PitonPlacement swing, bool active) {
+		if (!swing.Impact(player, active && this.climbChannel.Connected)) return;
+		if (swing.Aim(player, this.View()) is not { } request) return;
+
+		this.api.Network.SendPlayerPositionPacket();
+		this.climbChannel.SendPacket(request);
 	}
 }
