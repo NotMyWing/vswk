@@ -22,7 +22,7 @@ internal static class SurfaceGrip {
 		if (direct) {
 			hit.Set(eye.X + (end.X - eye.X) * at, eye.Y + (end.Y - eye.Y) * at, eye.Z + (end.Z - eye.Z) * at);
 		} else {
-			if (!SurfaceGrip.TryContact(box, ray, GripAim.AimMargin(ray.Range), hit, out _, first: false)) return false;
+			if (box.Damaging || !SurfaceGrip.TryContact(box, ray, GripAim.AimMargin(ray.Range), hit, out _, first: false)) return false;
 			if (!SurfaceGrip.Intersects(box, eye, hit, out at) || at < 0.999999) return false;
 		}
 

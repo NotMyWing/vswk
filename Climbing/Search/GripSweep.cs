@@ -194,7 +194,7 @@ internal static class GripSweep {
 				Math.Min(max.Z, Math.Max(ray.Eye.Z, end.Z) + pad));
 			search.CollectBoxes(min, max, this.boxes);
 			foreach (var box in this.boxes) {
-				if (!box.CanGrip) continue;
+				if (!box.CanGrip || box.Damaging) continue;
 				if (box.Y2 < floor) continue;
 				if (box.GrippableSurface) this.surfaces.Add(box);
 				if (box.Part is Piton) continue;

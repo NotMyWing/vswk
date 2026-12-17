@@ -30,26 +30,26 @@ internal static class LedgeFinder {
 		return LedgeFinder.ReachOrigin(player, from).DistanceSq(x, y, z) <= range * range;
 	}
 
-	internal static Ledge? FindAt(EntityPlayer player, Vector3 view, Vec3d feet, float sailStep, bool specialOnly) {
+	internal static Ledge? FindAt(EntityPlayer player, Vector3 view, Vec3d feet, float sailStep, bool specialOnly, bool onPress = false) {
 		if (view.LengthSquared() is not (> 0 and <= float.MaxValue)) return null;
 
 		using var owned = GripSearch.For(player) is not { InRay: false } ? GripSearch.Open(player, false) : null;
 		var search = GripSearch.For(player)!;
 		search.InRay = true;
 		try {
-			var hit = LedgeFinder.SearchAt(search, view, feet, sailStep, specialOnly);
+			var hit = LedgeFinder.SearchAt(search, view, feet, sailStep, specialOnly, onPress);
 			return Handholds.Contact(player, hit);
 		} finally {
 			search.InRay = false;
 		}
 	}
 
-	private static Ledge? SearchAt(GripSearch search, Vector3 view, Vec3d feet, float sailStep, bool specialOnly) {
+	private static Ledge? SearchAt(GripSearch search, Vector3 view, Vec3d feet, float sailStep, bool specialOnly, bool onPress) {
 		var player = search.Player;
 		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, feet));
 		var look = Vector3.Normalize(view);
 		float range = LedgeFinder.CatchRange(player);
-		var ray = new GripRay(eye, look, range);
+		var ray = new GripRay(eye, look, range) { OnPress = onPress };
 		var end = search.End.Set(eye).Add(look.X * range, look.Y * range, look.Z * range);
 
 		var boxes = search.Boxes;
@@ -61,7 +61,7 @@ internal static class LedgeFinder {
 		int blockCount = specialOnly ? 0 : boxes.Count;
 		for (int i = 0; i < blockCount; i++) {
 			var box = boxes[i];
-			if (!box.CanGrip) continue;
+			if (!box.CanGrip || box.Damaging && !onPress) continue;
 
 			if (SurfaceGrip.TryAim(box, ray, end, search.SightPoint, out float score, out bool direct)) {
 				double distanceSquared = direct ? eye.SquareDistanceTo(search.SightPoint) : double.PositiveInfinity;
@@ -72,14 +72,14 @@ internal static class LedgeFinder {
 				}
 			}
 
-			if (directGrip is not null || box.Part is Piton) continue;
+			if (directGrip is not null || box.Part is Piton || box.Damaging) continue;
 			grip = LedgeFinder.FindEdges(search, ray, box, false, ref bestScore) ?? grip;
 			if (box.CanGripUnderside) grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
 		}
 		if (directGrip is { } directHit) {
 			grip = directHit;
 			bestScore = (float)Math.Sqrt(directDistanceSquared);
-			ray = ray with { DirectOnly = true, Range = bestScore };
+			ray = ray with { DirectOnly = true, RankByDepth = true, Range = bestScore };
 		}
 
 		var nearby = NearbyGrips.Find(player, ray);

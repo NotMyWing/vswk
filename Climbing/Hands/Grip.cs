@@ -5,9 +5,9 @@ namespace VintageKnuckle;
 
 internal sealed class Grip {
 	private volatile Ledge? hold;
-	private Ledge? remembered;
+	private Ledge? remembered, pendingContact, touchPose;
 	private long seenAt;
-	private int seenVersion;
+	private int positionVersion;
 	private readonly BlockPos block = new(0);
 	private readonly Vec3d point = new();
 	private readonly HandStamina stamina = new();
@@ -20,7 +20,7 @@ internal sealed class Grip {
 	public float WarningLevel => this.Hold is null ? 0 : Math.Max(0, 1 - this.Stamina / KnuckleConfig.Local.WarningStamina);
 
 	public void Reset() {
-		this.Release();
+		this.Cancel();
 		this.stamina.Set();
 		this.releasedLocally = false;
 	}
@@ -34,15 +34,15 @@ internal sealed class Grip {
 
 		this.remembered = ledge;
 		this.seenAt = player.World.ElapsedMilliseconds;
-		this.seenVersion = PositionVersion.Read(player);
+		this.positionVersion = PositionVersion.Read(player);
 		return ledge;
 	}
 
-	private Ledge? RecentLip(EntityPlayer player) {
+	public Ledge? RecentLip(EntityPlayer player) {
 		if (this.remembered is not { } lip || lip.Dimension != player.Pos.Dimension) return null;
 		if (player.World.ElapsedMilliseconds - this.seenAt >= KnuckleConfig.Game.GrabMemoryMs) return null;
 
-		return this.seenVersion == PositionVersion.Read(player) ? lip : null;
+		return this.positionVersion == PositionVersion.Read(player) ? lip : null;
 	}
 
 	public Ledge? Recall(EntityPlayer player) {
@@ -50,13 +50,20 @@ internal sealed class Grip {
 
 		var lip = this.RecentLip(player);
 		this.remembered = null;
-		return Grip.ValidateRemembered(player, lip);
+		return lip is null ? null : Grip.ValidateRemembered(player, lip);
 	}
 
-	public static Ledge? ValidateRemembered(EntityPlayer player, Ledge? ledge) =>
-		ledge == null ? null : Handholds.Verify(player, ledge);
+	public static Ledge? ValidateRemembered(EntityPlayer player, Ledge ledge) {
+		var grip = Handholds.Verify(player, ledge);
+		return grip?.Handhold.DamageOnTouch > 0 ? null : grip;
+	}
 
 	public void Press() => this.pressed = true;
+
+	public void Cancel() {
+		this.pendingContact = this.touchPose = null;
+		this.Release();
+	}
 
 	public void Release() {
 		this.remembered = null;
@@ -64,11 +71,40 @@ internal sealed class Grip {
 		if (this.Hold != null) this.LoseSupport();
 	}
 
-	public bool Available => this.Hold == null && this.stamina.Ready;
+	public bool Available => this.Hold == null && this.pendingContact == null && this.stamina.Ready;
 	public bool CanCatch => this.pressed && this.Available;
 
+	public void Touch(EntityPlayer player, Ledge ledge) {
+		if (!this.CanCatch || ledge.Handhold.DamageOnTouch <= 0) return;
+
+		this.remembered = null;
+		this.pendingContact = ledge;
+		this.positionVersion = PositionVersion.Read(player);
+		this.pressed = false;
+	}
+
+	public Ledge? TakeContact(EntityPlayer player) {
+		if (this.pendingContact is not { } contact) return this.Hold;
+
+		this.pendingContact = null;
+		if (contact.Dimension != player.Pos.Dimension ||
+			this.positionVersion != PositionVersion.Read(player)) return null;
+
+		this.touchPose = contact;
+		this.releasedLocally = true;
+		this.stamina.Burn();
+		return contact;
+	}
+
+	public Ledge? TakePose() {
+		if (this.touchPose is not { } pose) return this.Hold;
+
+		this.touchPose = null;
+		return this.Hold ?? pose;
+	}
+
 	public bool Catch(Ledge ledge) {
-		if (!this.CanCatch) return false;
+		if (!this.CanCatch || ledge.Handhold.DamageOnTouch > 0) return false;
 
 		this.remembered = null;
 		this.holdTime = 0;
@@ -119,9 +155,10 @@ internal sealed class Grip {
 		return lip;
 	}
 
-	public void SyncStamina(float amount, float rest, float recoveryDelay, bool released) {
-		if (released && this.releasedLocally) {
-			rest = rest > 0 ? Math.Min(rest, this.stamina.Rest) : this.stamina.Rest;
+	public void SyncStamina(float amount, float rest, float recoveryDelay) {
+		// a late acknowledgment must not restart a locally predicted release timer
+		if (this.releasedLocally) {
+			rest = Math.Min(rest, this.stamina.Rest);
 			recoveryDelay = Math.Min(recoveryDelay, this.stamina.RecoveryDelay);
 		}
 

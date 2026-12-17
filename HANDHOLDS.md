@@ -28,6 +28,26 @@ I've also increased `drag` from 10 to 50, which dampens your swing considerably.
 
 See [Handhold.cs](Climbing/Handhold.cs) for the full list of properties and their defaults.
 
+### What if I'd like the player to let go?
+
+Say you've got a lit torch. For whatever reason, the player would like to hang onto it.
+
+```json
+{
+	"attributes": {
+		"vintageKnuckleGripByType": {
+			"*-lit-*": { "damageOnTouch": 0.5 }
+		}
+	}
+}
+```
+
+They'll take half a point of fire damage, lose 10 stamina in that hand and immediately let go. If they were falling, they're still falling.
+
+Now put the torch out and try again. You should be able to hang onto it just fine. If you got burnt again, you've probably added `damageOnTouch` to *all* of your torches. [Here's how I did it](assets/vintageknuckle/patches/torch-grips.json) for lit torches and filled torch holders.
+
+You do have to click on the torch! If you hold down grab and look past one, you'll be fine.
+
 ## Handhold API
 
 You'll need to reference `VintageKnuckle.dll` with `Private="false"`, add `vintageknuckle` to your dependencies in `modinfo.json` and add `using VintageKnuckle;` to your code.
@@ -54,10 +74,10 @@ var strain = ledge.Handhold.Strain;
 
 Stand within reach of the rope ladder and aim at the top of it. `point` is where your hand would go and `strain` should be 0.5. Now aim at the top edge of the granite block and run the same code again. You should get 1.
 
-This is the same lookup VK does when you press grab. Calling `Find` won't actually grab anything, consume stamina or cause VK to remember the ledge.
+This is what VK looks for while you hold down grab. Calling `Find` won't actually grab anything, consume stamina or cause VK to remember the ledge.
 
 - `feet` lets you override the player's position (`Vec3d`). Keep in mind that VK adds the player's eye height to it. If you pass the position of their eyes, it'll be added twice.
-- `onPress` indicates whether this is the initial click. Currently has no effect.
+- Pass `onPress: true` to see what you'd grab if you clicked right now. Otherwise VK skips damaging handholds. Even with `onPress: true`, aim assist won't help you grab a lit torch.
 - `sailStep` is the amount of time in seconds to look back when checking for windmill sails (max. 0.1).
 
 ### `Handholds.Verify(player, ledge)` => `Ledge?`
@@ -66,7 +86,7 @@ Keep the `ledge` you got from looking at the granite and walk ten blocks away. `
 
 Walk back within reach and look away from the block. You should get the ledge back. VK does this check when you try to grab a ledge you've just looked past. Calling `Verify` yourself won't give you any extra time to grab it.
 
-`Verify` checks the player's current reach, line of sight, dimension and the ledge itself. If you supplied `feet` to `Find`, keep in mind that `Verify` uses the player's actual position.
+`Verify` checks the player's current reach, line of sight, dimension and the ledge itself. If you supplied `feet` to `Find`, keep in mind that `Verify` uses the player's actual position. A lit torch can pass this check. See `ledge.Handhold.DamageOnTouch` before assuming it's safe.
 
 ### `Handholds.HasSupport(player, ledge)` => `bool`
 

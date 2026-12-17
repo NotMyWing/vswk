@@ -37,6 +37,13 @@ internal sealed class HandStamina {
 	public void Jump(Rates rates, float strain, int hands) =>
 		this.Amount = Math.Max(0, this.Amount - rates.JumpCost * strain * (hands == 2 ? HandStamina.TwoHandJumpStrain : 1));
 
+	public void Burn() {
+		var settings = KnuckleConfig.Game;
+		this.Amount = Math.Max(0, this.Amount - 10 * (100f / settings.StaminaCapacity));
+		float rest = this.Amount <= HandStamina.SlipThreshold ? settings.RestSeconds : settings.SlipDelay;
+		this.Release(rest, settings.ReleaseRecoverySeconds);
+	}
+
 	public void Release(float regrabSeconds, float recoverySeconds) {
 		this.Rest = Math.Max(this.Rest, regrabSeconds);
 		this.RecoveryDelay = recoverySeconds;

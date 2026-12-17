@@ -159,10 +159,14 @@ internal sealed class WindmillGrip {
 			if (player.World.BlockAccessor.GetBlockEntity(hub) != mill.rotor.Blockentity || mill.ReadSails() is not { } sails) continue;
 			if (distance > sails.Radius + ray.Range + 0.001f) continue;
 
+			bool damaging = Handhold.For(mill.rotor.Block).DamageOnTouch > 0;
+			if (damaging && !ray.OnPress) continue;
+
+			var aim = damaging ? ray with { DirectOnly = true } : ray;
 			var rotation = mill.Rotation(out var angular);
 			float travel = 0;
 			int steps = 0;
-			if (sweepTime > 0) {
+			if (!damaging && sweepTime > 0) {
 				travel = angular.Length() * Math.Min(sweepTime, 0.1f);
 				steps = Math.Clamp((int)MathF.Ceiling(travel * (distance + ray.Range) / 0.15f), 0, 24);
 			}
@@ -183,13 +187,13 @@ internal sealed class WindmillGrip {
 					if (!face.Aim(localEye, localLook, ray.Range, out var local)) continue;
 
 					var offset = Vector3.Transform(local, pose);
-					float score = ray.Score(offset - fromHub);
+					float score = aim.Score(offset - fromHub);
 					if (score < bestScore && mill.VisibleContact(search, local, offset, rotation, previousPose) is { } hit) {
 						best = hit;
 						bestScore = score;
 						continue;
 					}
-					if (!face.CanImprove(localEye, localLook, ray.Range, local, bestScore) ||
+					if (damaging || !face.CanImprove(localEye, localLook, ray.Range, local, bestScore) ||
 						!face.Alternatives(localEye, localLook, ray.Range, local, alternatives)) continue;
 
 					int count = 0;

@@ -30,9 +30,13 @@ internal sealed partial class GripSearch : IDisposable {
 	internal static float AimLimit => GripSearch.active?.aimLimit ?? KnuckleConfig.Game.AimMargin;
 	internal static float AimGrowth => GripSearch.active?.aimGrowth ?? KnuckleConfig.Game.ConeGrowth;
 
-	internal readonly record struct Shape(Block Block, Cuboidf[]? Parts, bool SelectionOnly, bool GrippableSurface) {
-		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) =>
-			new(x, y, z, this.Block, part, this.SelectionOnly || part is Piton, this.GrippableSurface || part is Piton);
+	internal readonly record struct Shape(Block Block, Cuboidf[]? Parts, bool SelectionOnly, bool GrippableSurface, bool Damaging = false) {
+		public CollisionBox BoxAt(int x, int y, int z, Cuboidf part) {
+			var piton = part as Piton;
+			bool damaging = piton != null ? piton.Grip.DamageOnTouch > 0 : this.Damaging;
+			return new CollisionBox(x, y, z, this.Block, part, this.SelectionOnly || piton != null,
+				this.GrippableSurface || piton != null || damaging) { Damaging = damaging };
+		}
 	}
 
 	public static GripSearch? For(EntityPlayer player) => GripSearch.active?.Player == player ? GripSearch.active : null;
@@ -84,10 +88,12 @@ internal sealed partial class GripSearch : IDisposable {
 		var parts = GripBlocks.Parts(block, world, pos, out bool selection);
 		if (!body && block is (PitonBlock or BlockMicroBlock) && PitonBehavior.At(world, pos) is { } holder)
 			parts = holder.WithPitons(parts);
-		if (parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
-		if (!body && GripBlocks.IsBookshelf(block) && BookshelfShape.At(block, world, pos) is { } boards)
-			return new Shape(block, boards, SelectionOnly: false, GrippableSurface: false);
-		return new Shape(block, parts, selection, GripBlocks.CanGripSurface(block, pos));
+		if (body || parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
+
+		bool damaging = Handhold.For(block).DamageOnTouch > 0;
+		if (GripBlocks.IsBookshelf(block) && BookshelfShape.At(block, world, pos) is { } boards)
+			return new Shape(block, boards, false, false, damaging);
+		return new Shape(block, parts, selection, GripBlocks.CanGripSurface(block, pos), damaging);
 	}
 
 	public List<BeamGrip.Beam> Beams(Vec3d eye, double range) {

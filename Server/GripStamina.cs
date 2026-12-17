@@ -31,7 +31,7 @@ internal sealed class GripStamina {
 		}
 	}
 
-	private enum Action { Tick, Release, Start }
+	private enum Action { Tick, Release, Start, Burn }
 
 	private readonly record struct Step(GripAttempt? Left, GripAttempt? Right, HandStamina.Rates Rates,
 		long Milliseconds = 0, Action Kind = Action.Tick, bool ReleaseLeft = false, bool ReleaseRight = false,
@@ -46,6 +46,10 @@ internal sealed class GripStamina {
 		};
 
 		public void Apply(Balance left, Balance right, bool predict = false) {
+			if (this.Kind == Action.Burn) {
+				(this.ReleaseLeft ? left : right).Stamina.Burn();
+				return;
+			}
 			if (this.Kind == Action.Start) {
 				if (!predict && this.Left != null) this.Left.Eligible = left.Stamina.Ready;
 				if (!predict && this.Right != null) this.Right.Eligible = right.Stamina.Ready;
@@ -105,7 +109,8 @@ internal sealed class GripStamina {
 		if (!stamina.Ready) return false;
 		if (!this.Pending) return true;
 		foreach (var step in this.steps) {
-			if (left ? step.ReleaseLeft : step.ReleaseRight) return false;
+			if (left ? step.ReleaseLeft || step.Left?.Catch.Left?.Touch == true
+			         : step.ReleaseRight || step.Right?.Catch.Right?.Touch == true) return false;
 		}
 		return stamina.Amount - (left ? this.leftCost : this.rightCost) > HandStamina.SlipThreshold + GripStamina.RoundingMargin;
 	}
@@ -124,6 +129,18 @@ internal sealed class GripStamina {
 		return false;
 	}
 
+	public void Burn(GripAttempt grip, bool left) {
+		var burn = new Step(null, null, default, Kind: Action.Burn, ReleaseLeft: left, ReleaseRight: !left);
+		for (int i = 0; i < this.steps.Count; i++) {
+			var step = this.steps[i];
+			if ((left ? step.Left : step.Right) != grip || step.Kind == Action.Start) continue;
+
+			this.steps.Insert(i, burn);
+			return;
+		}
+		this.Record(burn);
+	}
+
 	public void Release(GripAttempt? left, GripAttempt? right, bool releaseLeft, bool releaseRight, bool jump, bool groundJump) {
 		if (!releaseLeft && !releaseRight) return;
 
@@ -136,8 +153,8 @@ internal sealed class GripStamina {
 
 	private void Record(Step step) {
 		if (this.Pending && this.TryMerge(step)) return;
-		if (this.steps.Count == GripStamina.MaxPendingSteps) this.Settle();
-		if (this.steps.Count == GripStamina.MaxPendingSteps) {
+		if (this.steps.Count >= GripStamina.MaxPendingSteps) this.Settle();
+		if (this.steps.Count >= GripStamina.MaxPendingSteps) {
 			foreach (var pending in this.steps) {
 				if (pending.Left is { Valid: null } left) left.Valid = false;
 				if (pending.Right is { Valid: null } right) right.Valid = false;

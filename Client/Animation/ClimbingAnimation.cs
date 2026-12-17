@@ -38,8 +38,8 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 	private ClimberPose? LocalPose(EntityPlayer player) {
 		bool stance = player.Alive && VintageKnuckleSystem.InStance(player);
 		int dimension = player.Pos.Dimension;
-		this.local.Left.Track(player.World, left.Hold, dimension, this.FrameTime);
-		this.local.Right.Track(player.World, right.Hold, dimension, this.FrameTime);
+		this.local.Left.Track(player.World, left.TakePose(), dimension, this.FrameTime);
+		this.local.Right.Track(player.World, right.TakePose(), dimension, this.FrameTime);
 		if (!stance && !this.local.Animating) return null;
 
 		if (this.local.SampleMotion(player, this.FrameTime, out _) is { } dt) this.local.UpdatePose(player, stance, dt);

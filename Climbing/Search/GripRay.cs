@@ -4,7 +4,9 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal readonly record struct GripRay(Vec3d Eye, Vector3 Look, float Range) {
+	public bool OnPress { get; init; }
 	public bool DirectOnly { get; init; }
+	public bool RankByDepth { get; init; }
 
 	public float Score(Vector3 fromEye) {
 		if (!(fromEye.LengthSquared() <= this.Range * this.Range)) return float.PositiveInfinity;
@@ -12,7 +14,9 @@ internal readonly record struct GripRay(Vec3d Eye, Vector3 Look, float Range) {
 
 		const double tolerance = CollisionBox.ContactTolerance;
 		float depth = Vector3.Dot(fromEye, this.Look);
-		return depth > 0 && (fromEye - this.Look * depth).LengthSquared() <= tolerance * tolerance
-			? depth : float.PositiveInfinity;
+		if (depth <= 0 || (fromEye - this.Look * depth).LengthSquared() > tolerance * tolerance)
+			return float.PositiveInfinity;
+
+		return this.RankByDepth ? depth : GripAim.AimScore(fromEye, this.Look);
 	}
 }

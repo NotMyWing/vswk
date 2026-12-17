@@ -29,18 +29,16 @@ public sealed partial class VintageKnuckleSystem {
 			if (left ? this.right.Hold != null : StowedHands.IsStowed(player, false)) swallow = e.Handled = true;
 			return;
 		}
-		if (this.TryUseDoor(ref swallow) || !left && (swallow || hand.Hold != null)) {
+		if (swallow || this.TryUseDoor(ref swallow) || !left && hand.Hold != null) {
 			e.Handled = true;
 			return;
 		}
 
 		if (left) {
-			if (!swallow && this.CanChisel(player)) return;
+			if (this.CanChisel(player)) return;
 			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
-				if (!swallow) this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
-			} else if (hand.Hold != null || !this.hammer.Press(player, true, this.climbChannel)) {
-				this.PressHand(hand);
-			}
+				this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
+			} else if (hand.Hold != null || !this.hammer.Press(player, true, this.climbChannel)) this.PressHand(hand);
 		} else if (StowedHands.RightHand(player) is { Itemstack: { } stack } slot) {
 			if (!this.hammer.Press(player, false, this.climbChannel, stack.Item is ItemStone ? this.View() : null)) {
 				if (!this.UsesAttack(slot, player.Controls.ShiftKey)) return;
@@ -48,9 +46,7 @@ public sealed partial class VintageKnuckleSystem {
 				this.attackingWith = stack;
 				this.ForwardMouse(EnumMouseButton.Left, true);
 			}
-		} else {
-			this.PressHand(hand);
-		}
+		} else this.PressHand(hand);
 		swallow = e.Handled = true;
 	}
 
@@ -101,7 +97,6 @@ public sealed partial class VintageKnuckleSystem {
 
 		var block = selection.Block ?? world.BlockAccessor.GetBlock(selection.Position);
 		if (!GripBlocks.IsDoor(world.BlockAccessor, block, selection.Position)) return false;
-		if (swallow) return true;
 
 		swallow = true;
 		if (player.WorldData.CurrentGameMode == EnumGameMode.Spectator ||
@@ -126,8 +121,11 @@ public sealed partial class VintageKnuckleSystem {
 		var aimed = Handholds.Find(player, this.View(), onPress: true);
 		if ((aimed ?? hand.Recall(player)) is not { } grip) return;
 
-		if (aimed != null) this.ShowReach(player, grip);
-		this.CatchAt(hand, grip);
+		if (grip.Handhold.DamageOnTouch > 0) hand.Touch(player, grip);
+		else {
+			if (aimed != null) this.ShowReach(player, grip);
+			this.CatchAt(hand, grip);
+		}
 		this.SyncGrips();
 	}
 

@@ -7,6 +7,7 @@ internal static class GripValidation {
 	public static Ledge? Verify(EntityPlayer player, GripPoint request, out bool waitForPosition,
 		double retryReach = 3, int graceMs = 200, Vec3d? from = null) {
 		waitForPosition = false;
+		if (request.Touch && request.SweptFrom != null) return null;
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
 		if (request.OnSail && request.SpearId != 0) return null;
 		if (request.OnBeam && (request.OnSail || request.SpearId != 0)) return null;
@@ -15,7 +16,8 @@ internal static class GripValidation {
 		using var search = GripSearch.OpenRay(player);
 		search.Eye.Set(LedgeFinder.ReachOrigin(player, from));
 		var hit = GripValidation.FindContact(search, request, out waitForPosition, retryReach, graceMs, from);
-		return Handholds.Contact(player, hit);
+		var lip = Handholds.Contact(player, hit);
+		return lip != null && request.Touch == (lip.Handhold.DamageOnTouch > 0) ? lip : null;
 	}
 
 	private static Ledge? FindContact(GripSearch search, GripPoint request, out bool waitForPosition,
@@ -64,7 +66,7 @@ internal static class GripValidation {
 				target.SquareDistanceTo(surface.HitX, surface.Top, surface.HitZ) <= tolerance * tolerance) {
 				return surface with { CollapseDelay = BlockCollapse.Delay(player.World, block) };
 			}
-			if (!onEdge) continue;
+			if (!onEdge || box.Damaging) continue;
 
 			foreach (var span in search.Exposed(edge, trimEntities: false)) {
 				if (along < span.Min - tolerance || along > span.Max + tolerance) continue;

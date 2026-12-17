@@ -142,11 +142,11 @@ internal static class GripAim {
 		double miss = slope > 0 ? GripAim.Dot(offset, projected) / slope : 0;
 		double fixedSq = Math.Max(0, GripAim.Dot(offset, offset) - miss * miss);
 		return new AimLine(depth, alignment, miss, slope, fixedSq)
-			.Closest(first, length, out contact, aimedAtFace, ray.DirectOnly);
+			.Closest(first, length, out contact, aimedAtFace, ray.DirectOnly, ray.RankByDepth);
 	}
 
 	private readonly record struct AimLine(double Depth, double Alignment, double MovingMiss, double ViewSlope, double FixedMissSq) {
-		public bool Closest(double start, double length, out Contact contact, bool aimedAtFace, bool directOnly) {
+		public bool Closest(double start, double length, out Contact contact, bool aimedAtFace, bool directOnly, bool rankByDepth) {
 			contact = default;
 			double min = 0, max = length;
 			if (!GripAim.ClipLinear(-this.Depth, -this.Alignment, ref min, ref max)) return false;
@@ -180,7 +180,7 @@ internal static class GripAim {
 				if (contactDepth <= 0) return false;
 			}
 			double miss = this.MovingMiss + this.ViewSlope * at;
-			float score = directOnly ? (float)contactDepth
+			float score = rankByDepth ? (float)contactDepth
 				: (float)(Math.Sqrt(this.FixedMissSq + miss * miss) + KnuckleConfig.Game.DepthWeight * contactDepth);
 			contact = new Contact(start + at, start + min, start + max, score);
 			return float.IsFinite(score);

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 
@@ -6,7 +7,9 @@ namespace VintageKnuckle;
 public sealed record Handhold {
 	public const float MaxStrain = 1, MaxJumpStrain = 1;
 	public static readonly Handhold Default = new();
+	private static readonly ConditionalWeakTable<JsonObject, Handhold> Profiles = new();
 
+	public float DamageOnTouch { get; init; }
 	public float Drag { get; init; } = 10;
 	public float Strain { get; init; } = 1;
 	public float Jump { get; init; } = 1;
@@ -20,6 +23,7 @@ public sealed record Handhold {
 	public float Carry { get; init; } = 1;
 
 	internal bool Valid => this is {
+		DamageOnTouch: >= 0 and <= float.MaxValue,
 		Drag: >= 0 and <= float.MaxValue,
 		Strain: >= 0 and <= Handhold.MaxStrain,
 		Jump: >= 0 and <= float.MaxValue,
@@ -34,8 +38,13 @@ public sealed record Handhold {
 	public static Handhold For(Block? block) {
 		if (block?.Attributes is not { } attributes || !attributes.KeyExists("vintageKnuckleGrip")) return Handhold.Default;
 
+		return Handhold.Profiles.GetValue(attributes, Handhold.Read);
+	}
+
+	private static Handhold Read(JsonObject attributes) {
 		var grip = attributes["vintageKnuckleGrip"];
 		return new Handhold {
+			DamageOnTouch = Handhold.Value(grip, "damageOnTouch", 0),
 			Drag = Handhold.Value(grip, "drag", Handhold.Default.Drag),
 			Strain = Handhold.Value(grip, "strain", 1, max: Handhold.MaxStrain),
 			Jump = Handhold.Value(grip, "jump", 1),

@@ -16,7 +16,7 @@ public static class Handholds {
 		feet ??= LedgeFinder.Feet(player.Pos);
 		if (!double.IsFinite(feet.X + feet.Y + feet.Z) || !float.IsFinite(sailStep)) return null;
 
-		return LedgeFinder.FindAt(player, new Vector3(view.X, view.Y, view.Z), feet, sailStep, specialOnly: false);
+		return LedgeFinder.FindAt(player, new Vector3(view.X, view.Y, view.Z), feet, sailStep, specialOnly: false, onPress);
 	}
 
 	internal static Ledge? Contact(EntityPlayer player, Ledge? hold) {

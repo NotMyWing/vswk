@@ -266,8 +266,11 @@ public sealed class VintageKnuckleServer : ModSystem {
 		long now = this.api.World.ElapsedMilliseconds;
 
 		if (hand.Waiting is { } previous) {
-			if (request is null && now >= previous.Starts) this.RememberRelease(climber, hand, previous, left);
-			else previous.Valid = false;
+			bool touch = (left ? previous.Catch.Left : previous.Catch.Right)?.Touch == true;
+			if (now >= previous.Starts && (request == null || touch)) {
+				this.RememberRelease(climber, hand, previous, left);
+				if (touch) hand.GrabAfter = previous.Starts + VintageKnuckleServer.RegrabDelay(previous, KnuckleConfig.Game, false, false);
+			} else previous.Valid = false;
 		}
 		hand.Revision = change.Revision;
 		if (request is null || !change.Stance || !climber.CanCatch(hand)) {
@@ -345,7 +348,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		supportedNow = true;
 		waiting = true;
 		var grip = from != null || live ? GripValidation.Verify(player, point, out waiting, attempt.RetryReach, grace, from) : null;
-		if (!released && from != null && grip != null) {
+		if (!released && from != null && grip is { Handhold.DamageOnTouch: <= 0 }) {
 			if (point.OnSail) {
 				var sail = WindmillGrip.Resolve(player.World, grip, out _, out var angular);
 				supportedNow = sail != null && WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace);
@@ -414,6 +417,17 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 			attempt.Contact = grip;
 			if (attempt.Eligible != true || !supportedNow) continue;
+			if (grip.Handhold.DamageOnTouch > 0) {
+				attempt.Valid = false;
+				climber.Stamina.Burn(attempt, left);
+				if (!releasedCatch || hand.Active == null && hand.Released[^1] == attempt)
+					hand.GrabAfter = attempt.Starts + VintageKnuckleServer.RegrabDelay(attempt, KnuckleConfig.Game, false, false);
+				climber.Entity.ReceiveDamage(new DamageSource {
+					Source = EnumDamageSource.Block, Type = EnumDamageType.Fire, KnockbackStrength = 0
+				}, grip.Handhold.DamageOnTouch);
+				continue;
+			}
+
 			bool alreadyHolding = wasHolding || climber.Holding;
 			attempt.Valid = true;
 			climber.Stamina.Settle();

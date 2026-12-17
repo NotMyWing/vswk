@@ -23,6 +23,7 @@ internal sealed class GripPoint {
 	[ProtoMember(14)] public bool OnBeam;
 	[ProtoMember(15)] public Vec3f? SweptFrom;
 	[ProtoMember(16)] public PitonTarget? Target;
+	[ProtoMember(17)] public bool Touch;
 
 	[ProtoContract]
 	internal sealed class PitonTarget {
@@ -39,6 +40,7 @@ internal sealed class GripPoint {
 
 	public static GripPoint ForCatch(Ledge lip) {
 		var point = GripPoint.FromLedge(lip);
+		point.Touch = lip.Handhold.DamageOnTouch > 0;
 		if (lip.Piton is { } piton) {
 			point.Target = new PitonTarget {
 				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index, Clipped = piton.Clipped

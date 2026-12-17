@@ -6,6 +6,7 @@ namespace VintageKnuckle;
 internal readonly record struct CollisionBox(int X, int Y, int Z, Block Block, Cuboidf Part,
 	bool SelectionOnly = false, bool GrippableSurface = false) {
 	public const double ContactTolerance = 0.0001;
+	public bool Damaging { get; init; }
 	public bool CanGrip => this.Part is not BookshelfShape.Panel && GripBlocks.CanGrip(this.Block);
 	public bool CanGripUnderside {
 		get {

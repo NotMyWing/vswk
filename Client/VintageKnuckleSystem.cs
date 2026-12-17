@@ -19,6 +19,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private static readonly AssetLocation StretchSound = new("game", "sounds/effect/ropestretch.ogg");
 	private static readonly AssetLocation SlipSound = new("game", "sounds/effect/roperip.ogg");
+	private static readonly AssetLocation BurnSound = new("game", "sounds/sizzle.ogg");
 	private ILoadedSound? strainSound;
 
 	private IClientNetworkChannel climbChannel = null!;
@@ -150,12 +151,12 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void SyncGrips(bool jump = false) {
-		var left = this.left.Hold;
-		var right = this.right.Hold;
 		if (!this.stance && !this.sentStance && !this.SentGrips && this.stowed == default && this.sentStowed == default) return;
 		if (this.api.World.Player?.Entity is not { } player || !this.climbChannel.Connected) return;
 
-		if (this.pendingGripJump is { } pending) (left, right) = pending.Remaining(this.left, this.right);
+		// send the jump release before a later catch so the server charges the original hands
+		var (left, right) = this.pendingGripJump is { } pending ? pending.Remaining(this.left, this.right) :
+			(this.left.TakeContact(player), this.right.TakeContact(player));
 
 		var hands = this.stance ? this.ResolvePockets(player) :
 			new StowedHands(left is null ? 0 : this.stowed.Left, right is null ? 0 : this.stowed.Right).InHands(player);
@@ -179,12 +180,17 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		}
 		if (change.Left != null || change.Right != null) this.api.Network.SendPlayerPositionPacket();
 
-		this.sentLeft = left;
-		this.sentRight = right;
+		this.sentLeft = change.Left?.Touch == true ? null : left;
+		this.sentRight = change.Right?.Touch == true ? null : right;
 		this.sentStance = this.stance;
 		this.sentStowed = hands;
 		this.sentDimension = change.Dimension;
 		this.climbChannel.SendPacket(change);
+
+		if (change.Left?.Touch == true || change.Right?.Touch == true) {
+			this.api.World.PlaySoundAt(VintageKnuckleSystem.BurnSound, player, null, 1.5f, 12, 0.6f);
+			this.api.World.AddCameraShake(0.12f);
+		}
 	}
 
 	private void UpdateGrips(GripState state) {
@@ -208,7 +214,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		float rest = left ? state.LeftRest : state.RightRest;
 		float recoveryDelay = left ? state.LeftRecoveryDelay : state.RightRecoveryDelay;
 		bool pending = left ? state.LeftPending : state.RightPending;
-		if (!pending) hand.SyncStamina(amount, rest, recoveryDelay, released: sent == null);
+		if (!pending) hand.SyncStamina(amount, rest, recoveryDelay);
 
 		int released = left ? state.ReleaseLeft : state.ReleaseRight;
 		if (sent == null || released != revision || hand.Hold != sent) return null;
@@ -320,22 +326,40 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		(this.left.Available && HandCompat.CanGrip(player, true)) || (this.right.Available && HandCompat.CanGrip(player, false));
 
 	private void UpdateAim(EntityPlayer player, bool hasInput, bool catchAtPose = true) {
-		var lip = hasInput && this.HasFreeHand(player) ? Handholds.Find(player, this.View()) : null;
-		if (catchAtPose && lip != null) {
-			var (left, right) = this.Reaching(player);
-			this.ReachForGrips(left, right, lip);
+		if (!hasInput || !this.HasFreeHand(player)) {
+			this.ShowReach(player, null, hasInput);
+			return;
 		}
-		this.ShowReach(player, lip, hasInput);
+
+		var view = this.View();
+		var feet = LedgeFinder.Feet(player.Pos);
+		var lip = Handholds.Find(player, view, feet, onPress: true);
+		if (lip == null) {
+			this.ShowReach(player, null);
+			return;
+		}
+
+		bool burns = lip.Handhold.DamageOnTouch > 0;
+		var (left, right) = catchAtPose ? this.Reaching(player) : default;
+		if (left || right) this.ReachForGrips(left, right, burns ? Handholds.Find(player, view, feet) : lip);
+		this.ShowReach(player, burns ? null : lip, hide: burns);
 	}
 
-	private void ShowReach(EntityPlayer player, Ledge? lip, bool hasInput = true) {
+	private void ShowAfterSweep(EntityPlayer player, Ledge? lip) {
+		if (lip != null || this.left.RecentLip(player) != null || this.right.RecentLip(player) != null)
+			this.UpdateAim(player, true, catchAtPose: false);
+		else this.ShowReach(player, null);
+		this.checkedAim = true;
+	}
+
+	private void ShowReach(EntityPlayer player, Ledge? lip, bool hasInput = true, bool hide = false) {
 		var left = this.left.Remember(player, lip, hasInput && HandCompat.CanGrip(player, true));
 		var right = this.right.Remember(player, lip, hasInput && HandCompat.CanGrip(player, false));
 		if (this.hud is not { } hud) return;
 
-		bool leftInReach = left is not null && (lip is not null || Grip.ValidateRemembered(player, left) is not null);
+		bool leftInReach = !hide && left is not null && (lip is not null || Grip.ValidateRemembered(player, left) is not null);
 		bool rightInReach = object.ReferenceEquals(left, right) ? leftInReach :
-			right is not null && (lip is not null || Grip.ValidateRemembered(player, right) is not null);
+			!hide && right is not null && (lip is not null || Grip.ValidateRemembered(player, right) is not null);
 		hud.InReach = (leftInReach, rightInReach);
 	}
 
@@ -409,8 +433,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.stowAfterUse = null;
 		this.stepStarted = false;
 		this.sweepLeft = this.sweepRight = false;
-		if (!keepGrips || this.left.Hold == null) this.left.Release();
-		if (!keepGrips || this.right.Hold == null) this.right.Release();
+		if (!keepGrips || this.left.Hold == null) this.left.Cancel();
+		if (!keepGrips || this.right.Hold == null) this.right.Cancel();
 
 		if (this.hud != null) {
 			this.hud.ShowFreeHands = false;

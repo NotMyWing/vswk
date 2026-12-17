@@ -54,13 +54,13 @@ internal sealed partial class ClimbingAnimation {
 				(float)(pos.Z - lip.HitZ));
 		}
 
-		public float Load => this.Contact is null ? 0 :
+		public float Load => this.Contact is not { Handhold.DamageOnTouch: 0 } ? 0 :
 			GameMath.SmoothStep((float)Math.Clamp((this.lastHeld - this.caughtAt) / 0.12, 0, 1)) * (1 - this.Return);
 
 		public Vector3 WallDirection => this.Contact is { OnBeam: false, SailPoint: null, SpearId: null } lip
 			? new Vector3(-lip.FaceX, 0, -lip.FaceZ) : Vector3.Zero;
 
-		public Vector3? BodyTarget(FastVec3d origin, Matrix4x4 toModel) => this.Contact is { } lip
+		public Vector3? BodyTarget(FastVec3d origin, Matrix4x4 toModel) => this.Contact is { Handhold.DamageOnTouch: 0 } lip
 			? Vector3.Transform(ClimbingAnimation.Relative(origin, new FastVec3d(lip.HitX, lip.Top, lip.HitZ)), toModel) : null;
 
 		public void Track(IWorldAccessor world, Ledge? grip, int dimension, double frame, EntityPlayer? observed = null) {
@@ -74,7 +74,7 @@ internal sealed partial class ClimbingAnimation {
 				this.heading = default;
 				this.lastPalm = null;
 			}
-			this.anchor = grip;
+			this.anchor = grip?.Handhold.DamageOnTouch > 0 ? null : grip;
 
 			if (grip?.Dimension != dimension || Handholds.Resolve(world, grip, out var carry) is not { } lip) {
 				if (this.Contact is not { } contact) return;
@@ -117,7 +117,12 @@ internal sealed partial class ClimbingAnimation {
 				(Player: player, Left: this.Left));
 
 		public Palm PlacePalm(EntityPlayer player, HangingArm arm, Ledge lip, float shared, float size, double frame) {
-			if (this.Return > 0 && this.lastPalm is { } last) return last;
+			if (this.Return > 0 && this.lastPalm is { } last) {
+				if (lip.Handhold.DamageOnTouch == 0) return last;
+
+				double shake = 0.055 * size * Math.Sin((frame - this.lastHeld) * 96);
+				return last with { Position = last.Position.AddCopy(lip.FaceZ * shake, 0, -lip.FaceX * shake) };
+			}
 
 			float spread = shared * (this.Left ? -0.55f : 0.55f) * arm.Width * size;
 			double x = lip.FaceZ == 0 ? lip.HitX : Math.Clamp(lip.HitX + lip.FaceZ * spread, lip.EdgeMin, lip.EdgeMax);

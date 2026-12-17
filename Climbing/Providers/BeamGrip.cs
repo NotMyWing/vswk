@@ -113,11 +113,16 @@ internal static class BeamGrip {
 	public static Ledge? Find(GripSearch search, GripRay ray, ref float bestScore) {
 		Ledge? best = null;
 		foreach (var beam in search.Beams(ray.Eye, ray.Range)) {
+			var block = search.Player.World.BlockAccessor.GetBlock(beam.BlockId);
+			bool damaging = Handhold.For(block).DamageOnTouch > 0;
+			if (damaging && !ray.OnPress) continue;
+
+			var aim = damaging ? ray with { DirectOnly = true } : ray;
 			var pos = beam.Anchor;
 			var origin = new Vector3((float)(pos.X - ray.Eye.X), (float)(pos.Y - ray.Eye.Y), (float)(pos.Z - ray.Eye.Z));
 			foreach (var section in beam.Sections) {
 				var segment = new GripSegment(origin + section.Start, origin + section.End);
-				if (segment.Find(search, ray, ref bestScore, anchor: pos, targetBlockId: beam.BlockId) is { } point)
+				if (segment.Find(search, aim, ref bestScore, anchor: pos, targetBlockId: beam.BlockId) is { } point)
 					best = Ledge.OnSupportBeam(pos, beam.BlockId, point);
 			}
 		}

@@ -1,0 +1,14 @@
+[
+	{
+		"op": "add",
+		"file": "game:blocktypes/wood/torch.json",
+		"path": "/attributes/vintageKnuckleGripByType",
+		"value": { "*-lit-*": { "damageOnTouch": 0.5 } }
+	},
+	{
+		"op": "add",
+		"file": "game:blocktypes/metal/torchholder.json",
+		"path": "/attributes/vintageKnuckleGripByType",
+		"value": { "*-filled-*": { "damageOnTouch": 0.5 } }
+	}
+]
