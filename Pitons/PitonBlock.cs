@@ -116,21 +116,30 @@ public sealed partial class PitonBlock : Block {
 		var entity = player.Entity;
 		var world = entity.World;
 		if (world.Side != EnumAppSide.Server || slot.Itemstack?.Block != this) return false;
-		if (!PitonAim.Mount(player, selection, blockId, out var owner, out var anchor) || !PitonAim.Clear(entity, selection)) return false;
 
 		var carabiner = Carabiner.WornBy(player);
-		var blocks = world.BlockAccessor;
-		bool create = blocks.GetBlock(owner).Id == 0;
-		if (create) blocks.SetBlock(this.Id, owner);
-		if (PitonBehavior.At(blocks, owner)?.Place(anchor, selection.Face, this, carabiner != null) != true) {
-			if (create) blocks.SetBlock(0, owner);
-			return false;
+		if (selection is PitonAim.MovingSelection moving) {
+			if (MovingPitons.For(world) is not { } pins) return false;
+			var pos = moving.Position;
+			var point = new Vec3d(pos.X, pos.Y, pos.Z).Add(moving.HitPosition);
+			if (!pins.Place(moving.Anchor, this, carabiner != null, point)) return false;
+		} else {
+			if (!PitonAim.Mount(player, selection, blockId, out var owner, out var anchor)) return false;
+			if (!PitonAim.Clear(entity, selection)) return false;
+
+			var blocks = world.BlockAccessor;
+			bool create = blocks.GetBlock(owner).Id == 0;
+			if (create) blocks.SetBlock(this.Id, owner);
+			if (PitonBehavior.At(blocks, owner)?.Place(anchor, selection.Face, this, carabiner != null) != true) {
+				if (create) blocks.SetBlock(0, owner);
+				return false;
+			}
 		}
 
 		if (player.WorldData.CurrentGameMode != EnumGameMode.Creative) {
-			if (carabiner != null) Carabiner.Use(entity, carabiner);
 			slot.TakeOut(1);
 			slot.MarkDirty();
+			if (carabiner != null) Carabiner.Use(entity, carabiner);
 		}
 		world.PlaySoundAt(PitonBlock.Tap, selection.Position, 0, null, true, 12, 0.35f);
 		return true;

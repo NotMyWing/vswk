@@ -62,11 +62,11 @@ internal sealed class GripPositions {
 			if (sample.Time < since || sample.Entered > until) continue;
 			if (live && sample.X == pos.X && sample.Y == pos.Y && sample.Z == pos.Z) return null;
 			(from ??= new Vec3d()).Set(sample.X, sample.Y, sample.Z);
-			if (first || request.OnSail) return from;
+			if (first || request.OnSail || request.Moving?.Provider == BeamGrip.Code) return from;
 
 			if (target == null && request.Moving is { } anchor) {
 				// several position packets can arrive between two grip checks
-				if (i == this.Latest || !anchor.Resolve(player.World, pos.Dimension, out var surface)) return from;
+				if (i == this.Latest || !anchor.Resolve(player.World, pos.Dimension, out var surface, out _)) return from;
 				target = surface.World(anchor.Offset);
 			}
 			if (LedgeFinder.CatchInReach(player, target ??= request.Position, KnuckleConfig.Game.CatchAllowance, from)) return from;

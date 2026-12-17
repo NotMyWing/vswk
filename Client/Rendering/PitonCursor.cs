@@ -1,3 +1,4 @@
+using System.Numerics;
 using OpenTK.Graphics.OpenGL;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -48,14 +49,15 @@ internal sealed class PitonCursor : IRenderer {
 		var camera = player.CameraPos;
 		var pos = selection.Position;
 		var hit = selection.HitPosition;
-		var n = selection.Face.Normali;
+		var face = selection.Face.Normali;
+		var n = selection is PitonAim.MovingSelection moving ? moving.Normal : new Vector3(face.X, face.Y, face.Z);
 		float radius = 0.09472f * LedgeFinder.ModelScale(player);
 		const float offset = 0.0082f;
 		this.model.Set(render.CameraMatrixOriginf)
 			.Translate(pos.X + hit.X - camera.X + n.X * offset, pos.InternalY + hit.Y - camera.Y + n.Y * offset,
 				pos.Z + hit.Z - camera.Z + n.Z * offset);
-		if (n.Y == 0) this.model.RotateY(MathF.Atan2(n.X, n.Z));
-		else this.model.RotateX(-n.Y * MathF.PI / 2);
+		if (n.X != 0 || n.Z != 0) this.model.RotateY(MathF.Atan2(n.X, n.Z));
+		if (n.Y != 0) this.model.RotateX(-MathF.Asin(Math.Clamp(n.Y, -1, 1)));
 		this.model.Scale(radius, radius, radius);
 
 		var previous = render.CurrentActiveShader;

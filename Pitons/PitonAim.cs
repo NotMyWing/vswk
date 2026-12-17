@@ -6,12 +6,18 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal static class PitonAim {
-	internal static GripRay Trace(GripSearch search, Vec3f view, float range, double padding, bool pick = false) {
+	internal sealed class MovingSelection(HandholdPoint anchor, Vector3 normal) : BlockSelection {
+		internal HandholdPoint Anchor => anchor;
+		internal Vector3 Normal => normal;
+	}
+
+	internal static GripRay? Trace(GripSearch search, Vec3f view, float range, double padding, bool pick = false) {
 		var player = search.Player;
 		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, null));
 		if (pick) range = PitonAim.SelectionRange(player, eye, range);
 		var end = search.End.Set(eye).Add(view.X * (double)range, view.Y * (double)range, view.Z * (double)range);
-		search.CollectBoxes(eye, end, padding: padding);
+		if (!search.CollectBoxes(eye, end, padding: padding, geometryOnly: true)) return null;
+
 		return new GripRay(eye, new Vector3(view.X, view.Y, view.Z), range);
 	}
 
@@ -30,27 +36,68 @@ internal static class PitonAim {
 	internal static BlockSelection? Find(EntityPlayer player, Vec3f view) {
 		using var search = GripSearch.OpenRay(player);
 		var selection = PitonAim.FirstHit(search, view, pick: false);
+		if (selection is MovingSelection) return selection;
 		if (selection == null || !PitonAim.Mount(player.Player, selection, selection.Block.Id, out _, out _)) return null;
 
-		var point = PitonAim.Outside(selection, search.End);
-		return PitonAim.Visible(search, point) ? selection : null;
+		return PitonAim.Clear(player, selection, search) ? selection : null;
 	}
 
-	internal static bool Clear(EntityPlayer player, BlockSelection selection, Piton? target = null) {
+	internal static bool Clear(EntityPlayer player, BlockSelection selection, GripSearch? search = null) {
+		using var owned = search == null ? GripSearch.OpenRay(player) : null;
+		var query = search ?? owned!;
+		var eye = query.Eye;
+		var outside = PitonAim.Outside(selection, query.End);
+		if (owned != null) {
+			eye.Set(LedgeFinder.ReachOrigin(player, null));
+			if (!PitonAim.GatherPlacement(query, outside)) return false;
+		}
+		if (PitonAim.PinBlocks(query, eye, outside) || !query.Visible(eye, outside)) return false;
+		if (query.Moving is not { } moving) return true;
+
+		var pos = selection.Position;
+		var point = query.SightPoint.Set(pos.X, pos.Y, pos.Z).Add(selection.HitPosition);
+		return new MovingShaft(point, selection.Face, Quaternion.Identity).Fits(moving);
+	}
+
+	private static bool GatherPlacement(GripSearch search, Vec3d point) {
+		if (!search.CollectBoxes(search.Eye, point, geometryOnly: true)) return false;
+
+		var ray = new GripRay(search.Eye, default, PitonBlock.Reach(search.Player));
+		search.Moving?.Gather(ray, Piton.CornerRadius, placing: true);
+		return true;
+	}
+
+	internal static GripRay MovingRay(EntityPlayer player, Vec3d eye) {
+		var view = player.Pos.GetViewVector();
+		return new GripRay(eye, new Vector3(view.X, view.Y, view.Z), PitonBlock.Reach(player));
+	}
+
+	internal static Piton? MovingPiton(EntityPlayer player) {
+		if (MovingPitons.For(player.World) is not { HasPins: true }) return null;
+
 		using var search = GripSearch.OpenRay(player);
+		if (search.Moving is not { } moving) return null;
+
 		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, null));
-		var point = PitonAim.Outside(selection, search.End);
-		search.CollectBoxes(eye, point, padding: 0);
-		return PitonAim.Visible(search, point, target);
+		var ray = PitonAim.MovingRay(player, eye);
+		moving.Gather(ray);
+		if (moving.First(ray, out var local, pry: true) is not { Piton: { } piton } target) return null;
+
+		var point = search.SightPoint.Set(target.Surface.WorldPoint(local));
+		if (!search.CollectBoxes(eye, point, padding: 0, geometryOnly: true)) return null;
+
+		return PitonAim.Visible(search, eye, point, target.Surface) ? piton : null;
 	}
 
-	internal static bool Visible(GripSearch search, Vec3d point, Piton? target = null) {
-		var eye = search.Eye;
+	private static bool Visible(GripSearch search, Vec3d eye, Vec3d point, in HandholdSurface surface) =>
+		!PitonAim.PinBlocks(search, eye, point) && MovingGrip.Visible(search, eye, point, surface);
+
+	internal static bool PinBlocks(GripSearch search, Vec3d eye, Vec3d point, Piton? target = null) {
 		foreach (var box in search.Boxes) {
 			if (box.Part is Piton pin && pin != target && box.Intersect(eye, point, out double near, out double far) &&
-				near is > 0 and < 1 && near < far) return false;
+				near is > 0 and < 1 && near < far) return true;
 		}
-		return search.Visible(eye, point);
+		return false;
 	}
 
 	internal static bool CanPick(EntityPlayer player) {
@@ -74,7 +121,8 @@ internal static class PitonAim {
 
 	private static BlockSelection? FirstHit(GripSearch search, Vec3f view, bool pick) {
 		var player = search.Player;
-		var ray = PitonAim.Trace(search, view, PitonBlock.Reach(player), pick ? 0 : 1d / 32 + 0.001, pick);
+		if (PitonAim.Trace(search, view, PitonBlock.Reach(player), pick ? 0 : 1d / 32 + 0.001, pick) is not { } ray) return null;
+
 		CollisionBox first = default;
 		double nearest = 1;
 		foreach (var box in search.Boxes) {
@@ -83,6 +131,19 @@ internal static class PitonAim {
 				enter < 0 || enter > nearest || exit <= enter || !pick && enter == 0 && box.Part is Piton) continue;
 			nearest = enter;
 			first = box;
+		}
+		if (!pick && search.Moving is { } query) {
+			query.Gather(ray, Piton.CornerRadius, placing: true);
+			if (query.First(ray, out var local) is { } target) {
+				var point = search.SightPoint.Set(target.Surface.WorldPoint(local));
+				double limit = nearest * ray.Range;
+				if (ray.Eye.SquareDistanceTo(point) < limit * limit) {
+					if (target.Piton != null || !target.Surface.AllowPitons || target.Surface.Obstacle ||
+						target.Contact(player.Pos.Dimension, local, ray.Eye) is not { } anchor) return null;
+
+					return PitonAim.MountMoving(search, anchor, target.Surface, point);
+				}
+			}
 		}
 		if (first.Part == null || (first.Part is Piton) != pick) return null;
 
@@ -98,7 +159,44 @@ internal static class PitonAim {
 		var hit = new Vec3d(ray.Eye.X - pos.X + view.X * distance, ray.Eye.Y - pos.Y + view.Y * distance,
 			ray.Eye.Z - pos.Z + view.Z * distance);
 		var face = PitonAim.Face(first, ray.Eye, search.End);
-		return new BlockSelection { Position = pos, Face = face, HitPosition = hit, Block = first.Block, SelectionBoxIndex = index };
+		var selection = new BlockSelection { Position = pos, Face = face, HitPosition = hit, Block = first.Block, SelectionBoxIndex = index };
+		if (pick && search.Moving != null && MovingGrip.Blocked(search, ray.Eye, PitonAim.Outside(selection, search.End))) return null;
+		return selection;
+	}
+
+	internal static MovingSelection? Resolve(EntityPlayer player, HandholdPoint anchor) {
+		if (!anchor.HasOwner || anchor.Pin != 0 || anchor.Provider == BeamGrip.Code ||
+			anchor.Entity != 0 && anchor.Entity == player.EntityId) return null;
+		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface, out _) || !surface.AllowPitons) return null;
+
+		using var search = GripSearch.OpenRay(player);
+		search.Eye.Set(LedgeFinder.ReachOrigin(player, null));
+		var point = search.SightPoint.Set(surface.WorldPoint(anchor.Offset));
+		return PitonAim.MountMoving(search, anchor, surface, point, gather: true);
+	}
+
+	private static MovingSelection? MountMoving(GripSearch search, HandholdPoint anchor, in HandholdSurface surface,
+		Vec3d point, bool gather = false) {
+		var player = search.Player;
+		var eye = search.Eye;
+		var face = BlockFacing.ALLFACES[anchor.Face];
+		var n = face.Normali;
+		var normal = Vector3.Transform(new Vector3(n.X, n.Y, n.Z), surface.Rotation);
+		double reach = PitonBlock.Reach(player);
+		if (!anchor.HasOwner || eye.SquareDistanceTo(point) > reach * reach || Vector3.Dot(normal, GripSegment.Offset(eye, point)) <= 0 ||
+			MovingPitons.For(player.World) == null || search.Moving is not { } moving) return null;
+
+		if (gather && !PitonAim.GatherPlacement(search, point)) return null;
+		if (!PitonAim.Visible(search, eye, point, surface)) return null;
+
+		var shaft = new MovingShaft(point, face, surface.Rotation);
+		if (moving.BlockingIndex(eye, point, padding: 0, exposed: anchor) >= 0 || !shaft.Fits(moving) ||
+			!shaft.Allowed(player.Player, surface.Id.Owner, placing: true)) return null;
+
+		var pos = MovingPitons.Position(point, anchor.Dimension);
+		return new MovingSelection(anchor, normal) {
+			Position = pos, Face = face, HitPosition = new Vec3d(point.X - pos.X, point.Y - pos.Y, point.Z - pos.Z)
+		};
 	}
 
 	private static BlockFacing Face(CollisionBox box, Vec3d eye, Vec3d end) {

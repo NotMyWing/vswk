@@ -9,18 +9,23 @@ internal sealed class Piton : Cuboidf {
 	internal const float InitialSecurity = 0.05f;
 	internal const float Strike = 0.35f;
 	private const float SlipPerSecond = 0.115f;
-	private const float Radius = 0.1f, Scale = 0.8f;
+	internal const float Radius = 0.1f;
+	private const float Scale = 0.8f;
 	private const float WallX = 10f, RimX = -0.564f;
-	private const float FullLength = (Piton.WallX - Piton.RimX) * Piton.Scale / 16;
+	internal const float FullLength = (Piton.WallX - Piton.RimX) * Piton.Scale / 16;
+	internal static readonly float CornerRadius = MathF.Sqrt(Piton.FullLength * Piton.FullLength + 2 * Piton.Radius * Piton.Radius);
 	private long lastLoad = -1;
 	private BlockPos[]? neighbors;
-	public readonly PitonBehavior Owner;
+	private readonly PitonBehavior? owner;
+	private PitonBehavior Owner => this.owner ?? throw new InvalidOperationException("A moving piton has no block owner.");
+	internal MovingPitons.Pin? Mount { get; init; }
 	public readonly PitonBlock Block;
 	public readonly Vec3f Anchor;
 	public readonly BlockFacing Face;
 	public bool Clipped { get; init; }
 	internal Handhold Grip => this.Clipped ? this.Block.ClippedGrip : this.Block.Grip;
-	internal BlockPos Position => this.Owner.Pos;
+	internal BlockPos Position => this.Mount?.LastPosition ?? this.Owner.Pos;
+	internal static float StartingSecurity(bool clipped) => clipped ? 0.7f : Piton.InitialSecurity;
 	public float Security { get; private set; }
 	public int Depth => this.Security switch {
 		>= 1 => 3,
@@ -30,8 +35,8 @@ internal sealed class Piton : Cuboidf {
 	};
 	private float Inset => 0.4f * ClimbMotion.WhiteKnuckleScale * this.Depth / 3;
 
-	public Piton(PitonBehavior owner, Vec3f anchor, BlockFacing face, PitonBlock block, float security = Piton.InitialSecurity) {
-		this.Owner = owner;
+	public Piton(PitonBehavior? owner, Vec3f anchor, BlockFacing face, PitonBlock block, float security = Piton.InitialSecurity) {
+		this.owner = owner;
 		this.Block = block;
 		this.Anchor = anchor;
 		this.Face = face;
@@ -156,6 +161,7 @@ internal sealed class Piton : Cuboidf {
 		z >= this.Z1 - margin && z <= this.Z2 + margin;
 
 	public bool SameAnchor(Piton other) =>
+		this.Mount != null || other.Mount != null ? this.Mount?.Id == other.Mount?.Id :
 		this.Face == other.Face && this.Anchor.Equals(other.Anchor) && this.Owner.Pos == other.Owner.Pos;
 
 	public Piton? Current(IBlockAccessor blocks, BlockPos pos) {
@@ -179,37 +185,48 @@ internal sealed class Piton : Cuboidf {
 
 		int depth = this.Depth;
 		if (depth <= 1) {
-			this.Owner.Drop(this, byPlayer: player);
+			this.Drop(canBreak: true, player);
 			return;
 		}
 
 		this.Security = Piton.InitialSecurity + (depth - 1) * Piton.Strike;
 		this.UpdateDepth();
-		this.Owner.PlayPrySound();
+		PitonBehavior.PlayPrySound(player.Entity.World, this.Position);
+	}
+
+	private void Drop(bool canBreak, IPlayer? player = null) {
+		if (this.Mount != null) this.Mount.Drop(canBreak, player);
+		else this.Owner.Drop(this, canBreak, player);
 	}
 
 	public void UpdateDepth() {
 		this.Resize();
-		this.Owner.Blockentity.MarkDirty(true);
+		if (this.Mount != null) this.Mount.Changed();
+		else this.Owner.Blockentity.MarkDirty(true);
 	}
 
 	internal bool CanModify(IPlayer player, bool silent = false) {
+		if (this.Mount != null) return this.Mount.CanModify(player, silent);
+
 		var world = player.Entity.World;
 		if (!PitonAim.Allowed(world, player, this.Owner.Pos, silent)) return false;
-		foreach (var pos in this.Neighbors) {
-			if (!PitonAim.Allowed(world, player, pos, silent)) return false;
+		foreach (var neighbor in this.Neighbors) {
+			if (!PitonAim.Allowed(world, player, neighbor, silent)) return false;
 		}
 		return true;
 	}
 
-	public bool Load(IPlayer player, long tick, float dt) {
-		if (this.Security >= 1 || this.lastLoad == tick || !this.CanModify(player, silent: true)) return false;
+	public bool Load(IPlayer player, long tick, float dt, in HandholdSurface surface) {
+		if (this.Security >= 1 || this.lastLoad == tick) return false;
+		bool allowed = this.Mount?.Allowed(player, surface, silent: true) ?? this.CanModify(player, silent: true);
+		if (!allowed) return false;
 
 		this.lastLoad = tick;
 		int depth = this.Depth;
 		this.Security -= Piton.SlipPerSecond * dt * (this.Block.BlockMaterial == EnumBlockMaterial.Wood ? 3 : 1);
-		if (this.Security <= 0) this.Owner.Drop(this, canBreak: false);
+		if (this.Security <= 0) this.Drop(canBreak: false);
 		else if (this.Depth != depth) return true;
+		else if (this.Mount != null) this.Mount.SaveSecurity();
 		else this.Owner.Api.World.BlockAccessor.GetChunkAtBlockPos(this.Owner.Pos)?.MarkModified();
 		return false;
 	}
@@ -252,7 +269,7 @@ internal sealed class Piton : Cuboidf {
 		mesh.Translate(this.Inset / Piton.Scale - Piton.WallX / 16, -0.6f / 16, -0.5f);
 		mesh.Scale(origin, Piton.Scale, Piton.Scale, Piton.Scale);
 		mesh.Rotate(origin, 0, n.Y == 0 ? MathF.Atan2(n.Z, -n.X) : 0, -n.Y * MathF.PI / 2);
-		mesh.Translate(this.Anchor.X, this.Anchor.Y, this.Anchor.Z);
+		if (this.Mount == null) mesh.Translate(this.Anchor.X, this.Anchor.Y, this.Anchor.Z);
 		return mesh;
 	}
 }

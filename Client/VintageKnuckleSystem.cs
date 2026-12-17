@@ -392,8 +392,9 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		var moving = lip.Moving;
 		if (lip.SpearId.HasValue) return null;
+		if (moving != null && lip.Piton is { } pin) return pin.Block.Sounds?.Break;
 		if (moving is { Provider: BeamGrip.Code })
-			return moving.Resolve(world, lip.Dimension, out var beam) ? beam.Beam?.Sounds?.Break : null;
+			return moving.Resolve(world, lip.Dimension, out var beam, out _) ? beam.Beam?.Sounds?.Break : null;
 		if (moving is { Owner: null }) return VintageKnuckleSystem.GripEffect(CollisionScene.GripSound(world, moving.Entity));
 
 		var owner = lip.SurfaceId?.Owner;

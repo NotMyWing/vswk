@@ -73,9 +73,15 @@ public sealed class PitonSystem : ModSystem {
 	}
 
 	private static void OnHammerHit(EntityAgent byEntity, ref EnumHandling handling) {
-		if (byEntity is not EntityPlayer { Player: IServerPlayer player, EntitySelection: null, BlockSelection: { } selection } entity) return;
+		if (byEntity is not EntityPlayer { Player: IServerPlayer player } entity) return;
 		if (HandCompat.Tool(StowedHands.RightHand(entity)) != EnumTool.Hammer || CarryOn.HandsFull(entity)) return;
-		if (PitonSystem.Target(entity, selection) is not { } piton || !PitonSystem.CanReachPiton(player, selection, piton)) return;
+
+		var piton = PitonAim.MovingPiton(entity);
+		if (piton == null) {
+			if (entity.EntitySelection != null || entity.BlockSelection is not { } selection) return;
+			piton = PitonSystem.Target(entity, selection);
+			if (piton == null || !PitonSystem.CanReachPiton(player, selection, piton)) return;
+		}
 
 		if (PitonSystem.StrikePiton(player, piton, Piton.Strike)) handling = EnumHandling.PreventDefault;
 	}
@@ -83,8 +89,16 @@ public sealed class PitonSystem : ModSystem {
 	private static Piton? Target(EntityAgent entity, BlockSelection selection) =>
 		PitonBehavior.At(entity.World.BlockAccessor, selection.Position)?.Target(selection.HitPosition);
 
-	private static bool CanReachPiton(IPlayer player, BlockSelection selection, Piton piton) =>
-		PitonBlock.CanReach(player, selection) && PitonAim.Clear(player.Entity, selection, piton);
+	private static bool CanReachPiton(IPlayer player, BlockSelection selection, Piton piton) {
+		if (!PitonBlock.CanReach(player, selection)) return false;
+
+		using var search = GripSearch.OpenRay(player.Entity);
+		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player.Entity, null));
+		var point = PitonAim.Outside(selection, search.End);
+		return search.CollectBoxes(eye, point, padding: 0, geometryOnly: true) &&
+			!PitonAim.PinBlocks(search, eye, point, piton) &&
+			search.Visible(eye, point) && !MovingGrip.Blocked(search, eye, point);
+	}
 
 	internal static bool StrikePiton(IServerPlayer player, Piton piton, float strength) {
 		var world = player.Entity.World;

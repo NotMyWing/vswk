@@ -47,8 +47,10 @@ internal sealed partial class GripSearch : IDisposable {
 	internal static GripSearch? For(IWorldAccessor world, int dimension) =>
 		GripSearch.active is { } search && search.Player.World == world && search.pos.dimension == dimension ? search : null;
 
-	internal bool CollectBoxes(Vec3d start, Vec3d end, List<CollisionBox>? boxes = null, double? padding = null) =>
-		LedgeFinder.CollectBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes, padding: padding);
+	internal bool CollectBoxes(Vec3d start, Vec3d end, List<CollisionBox>? boxes = null, double? padding = null,
+		bool geometryOnly = false) =>
+		LedgeFinder.CollectBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes,
+			padding: padding, geometryOnly: geometryOnly);
 
 	internal static GripSearch OpenRay(EntityPlayer player) {
 		var search = GripSearch.Open(player, cacheShapes: false);
@@ -78,7 +80,8 @@ internal sealed partial class GripSearch : IDisposable {
 		return search;
 	}
 
-	public Shape Read(int x, int y, int z) {
+	public Shape Read(int x, int y, int z, bool geometryOnly = false) {
+		if (geometryOnly) return GripSearch.Read(this.blocks, this.pos.Set(x, y, z), geometryOnly: true);
 		if (this.cacheShapes && this.shapes.TryGetValue((x, y, z), out var shape)) return shape;
 		this.pos.Set(x, y, z);
 		shape = GripSearch.Read(this.blocks, this.pos);
@@ -86,7 +89,7 @@ internal sealed partial class GripSearch : IDisposable {
 		return shape;
 	}
 
-	internal static Shape Read(IBlockAccessor world, BlockPos pos, Block? block = null, bool body = false) {
+	internal static Shape Read(IBlockAccessor world, BlockPos pos, Block? block = null, bool body = false, bool geometryOnly = false) {
 		block ??= world.GetBlock(pos);
 
 		if (GripBlocks.IgnoreBoxes(block, body))
@@ -97,10 +100,10 @@ internal sealed partial class GripSearch : IDisposable {
 			parts = holder.WithPitons(parts);
 		if (body || parts is not { Length: > 0 }) return new Shape(block, parts, selection, false);
 
-		bool damaging = Handhold.For(block).DamageOnTouch > 0;
+		bool damaging = !geometryOnly && Handhold.For(block).DamageOnTouch > 0;
 		if (GripBlocks.IsBookshelf(block) && BookshelfShape.At(block, world, pos) is { } boards)
 			return new Shape(block, boards, false, false, damaging);
-		return new Shape(block, parts, selection, GripBlocks.CanGripSurface(block, pos), damaging);
+		return new Shape(block, parts, selection, !geometryOnly && GripBlocks.CanGripSurface(block, pos), damaging);
 	}
 
 	internal List<WindmillGrip> Windmills(GripRay ray) {

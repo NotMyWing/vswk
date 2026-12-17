@@ -46,21 +46,27 @@ internal sealed class PitonPlacement(bool left) {
 		[ProtoMember(8)] public int Face;
 		[ProtoMember(9)] public Vec3f? Hit;
 		[ProtoMember(10)] public int PositionVersion;
+		[ProtoMember(11)] public HandholdPoint? Moving;
 
 		internal void Apply(IPlayer player, Climber? climber, Cooldown hand) {
 			var entity = player.Entity;
 			if (entity is not { Alive: true } || !new PositionVersion(this.Dimension, this.PositionVersion).Matches(entity)) return;
-			if (this.Hit == null || (uint)this.Face >= BlockFacing.ALLFACES.Length) return;
 			if (climber != null && (climber.Entity != entity || (this.Left ? climber.Left : climber.Right).Hold != null)) return;
 			if (PitonPlacement.Held(entity, this.Left) is not { Itemstack.Block: PitonBlock piton } slot ||
 				this.Item != StowedHands.ItemKey(entity, this.Left)) return;
 
-			var selection = new BlockSelection {
+			if (this.Resolve(entity) is not { } selection || !piton.Place(player, slot, selection, this.BlockId)) return;
+			hand.Ready = entity.World.ElapsedMilliseconds + PitonPlacement.ReadyMs;
+		}
+
+		private BlockSelection? Resolve(EntityPlayer player) {
+			if (this.Moving != null) return this.Hit == null && this.BlockId == 0 ? PitonAim.Resolve(player, this.Moving) : null;
+			if (this.Hit == null || (uint)this.Face >= BlockFacing.ALLFACES.Length) return null;
+
+			return new BlockSelection {
 				Position = new BlockPos(this.X, this.Y, this.Z, this.Dimension),
 				Face = BlockFacing.ALLFACES[this.Face], HitPosition = this.Hit.ToVec3d()
 			};
-
-			if (piton.Place(player, slot, selection, this.BlockId)) hand.Ready = entity.World.ElapsedMilliseconds + PitonPlacement.ReadyMs;
 		}
 	}
 
@@ -117,13 +123,20 @@ internal sealed class PitonPlacement(bool left) {
 
 	internal Request? Aim(EntityPlayer player, Vec3f view) {
 		if (PitonAim.Find(player, view) is not { } selection) return null;
-
-		var pos = selection.Position;
-		return new Request {
+		var request = new Request {
 			Left = left, Item = StowedHands.ItemKey(player, left),
-			X = pos.X, Y = pos.Y, Z = pos.Z, Dimension = this.position.Dimension,
-			BlockId = selection.Block.Id, Face = selection.Face.Index, Hit = selection.HitPosition.ToVec3f(),
-			PositionVersion = this.position.Number
+			Dimension = this.position.Dimension, PositionVersion = this.position.Number
 		};
+		if (selection is PitonAim.MovingSelection moving) {
+			request.Moving = moving.Anchor;
+		} else {
+			request.X = selection.Position.X;
+			request.Y = selection.Position.Y;
+			request.Z = selection.Position.Z;
+			request.BlockId = selection.Block.Id;
+			request.Face = selection.Face.Index;
+			request.Hit = selection.HitPosition.ToVec3f();
+		}
+		return request;
 	}
 }

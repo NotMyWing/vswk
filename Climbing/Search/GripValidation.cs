@@ -18,7 +18,8 @@ internal static class GripValidation {
 			? MovingGrip.Verify(search, anchor, out waitForPosition, retryReach, from)
 			: GripValidation.FindContact(search, request, out waitForPosition, retryReach, graceMs, from);
 		if (hit == null) return null;
-		if (MovingGrip.Blocked(search, hit)) {
+		var point = search.SightPoint.Set(hit.HitX, hit.Top, hit.HitZ);
+		if (MovingGrip.Blocked(search, search.Eye, point, hit.Moving)) {
 			waitForPosition = true;
 			return null;
 		}

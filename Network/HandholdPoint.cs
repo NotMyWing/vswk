@@ -14,9 +14,11 @@ internal sealed class HandholdPoint {
 	[ProtoMember(5)] public Vec3i? Owner;
 	[ProtoMember(6)] public Vec3f? Local;
 	[ProtoMember(7)] public int Face;
+	[ProtoMember(8)] public long Pin;
 	[ProtoMember(9)] public int Dimension;
 
-	private bool ValidContact => (uint)this.Face < BlockFacing.ALLFACES.Length &&
+	internal bool HasOwner => this.Entity > 0 || this.Owner != null;
+	internal bool ValidContact => (uint)this.Face < BlockFacing.ALLFACES.Length &&
 		this.Local != null && float.IsFinite(this.Offset.LengthSquared());
 	internal Vector3 Offset => new(this.Local!.X, this.Local.Y, this.Local.Z);
 	internal Ledge? LastContact;
@@ -33,22 +35,25 @@ internal sealed class HandholdPoint {
 		}
 	}
 
-	internal static HandholdPoint At(string provider, HandholdId id, int dimension, Vector3 point, int face) => new() {
+	internal static HandholdPoint At(string provider, HandholdId id, int dimension, Vector3 point, int face, long pin = 0) => new() {
 		Provider = provider, Part = id.Part, Index = id.Index, Entity = id.EntityId, Dimension = dimension,
 		Owner = id.Owner is { } pos ? new Vec3i(pos.X, pos.Y, pos.Z) : null,
-		Local = new Vec3f(point.X, point.Y, point.Z), Face = face
+		Local = new Vec3f(point.X, point.Y, point.Z), Face = face, Pin = pin
 	};
 
-	internal bool Resolve(IWorldAccessor world, int dimension, out HandholdSurface surface, CollisionScene.Batch? batch = null) {
+	internal bool Resolve(IWorldAccessor world, int dimension, out HandholdSurface surface, out Piton? piton,
+		CollisionScene.Batch? batch = null) {
 		surface = default;
-		return dimension == this.Dimension && this.ValidContact &&
-			Handholds.Lookup(world, dimension, this.Provider, this.Id, out surface, batch) && this.OnFace(surface);
-	}
+		piton = null;
+		if (dimension != this.Dimension || !this.ValidContact || this.Pin < 0 ||
+			this.Pin != 0 && (!this.HasOwner || this.Provider == BeamGrip.Code) ||
+			!Handholds.Lookup(world, dimension, this.Provider, this.Id, out surface, batch)) return false;
 
-	internal bool Exposed(in HandholdSurface surface, Vec3d eye) {
-		var n = BlockFacing.ALLFACES[this.Face].Normali;
-		var normal = new Vector3(n.X, n.Y, n.Z);
-		return Vector3.Dot(normal, surface.Local(eye) - normal * surface.HalfSize) > 0;
+		if (this.Pin == 0) return this.OnFace(surface);
+
+		piton = MovingPitons.For(world)?.Find(this.Pin, this.Provider, surface, dimension);
+		var local = this.Offset;
+		return piton != null && piton.ContainsPoint(local.X, local.Y, local.Z, CollisionBox.ContactTolerance);
 	}
 
 	internal bool OnFace(in HandholdSurface surface) {

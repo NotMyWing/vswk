@@ -5,28 +5,24 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal static class MovingGrip {
-	internal readonly struct Target(string provider, HandholdSurface surface) {
+	internal readonly struct Target(string provider, HandholdSurface surface, Piton? piton = null) {
 		internal readonly string Provider = provider;
 		internal readonly HandholdSurface Surface = surface;
+		internal readonly Piton? Piton = piton;
 
-		internal bool SameFace(HandholdPoint anchor, Vec3d eye, Vec3d point) {
-			if (!this.Surface.Obstacle) return this.Provider == anchor.Provider && this.Surface.Id == anchor.Id;
-
-			// a provider can supply a handhold on an anonymous collider
-			return this.Surface.WorldPoint(anchor.Offset).DistanceSq(point.X, point.Y, point.Z) < 1e-12 &&
-				anchor.OnFace(this.Surface) && anchor.Exposed(this.Surface, eye);
-		}
+		private Vector3 Min => this.Piton is { } pin ? new Vector3(pin.X1, pin.Y1, pin.Z1) : -this.Surface.HalfSize;
+		private Vector3 Max => this.Piton is { } pin ? new Vector3(pin.X2, pin.Y2, pin.Z2) : this.Surface.HalfSize;
 
 		internal bool Contains(Vec3d eye, double margin) {
 			var point = this.Surface.Local(eye);
-			var gap = this.Surface.HalfSize - Vector3.Abs(point);
+			var gap = Vector3.Min(point - this.Min, this.Max - point);
 			return gap.X > margin && gap.Y > margin && gap.Z > margin;
 		}
 
 		internal void Corners(Vec3d origin, Span<Vector3> corners) {
 			var center = GripSegment.Offset(this.Surface.Center, origin);
-			var min = -this.Surface.HalfSize;
-			var max = this.Surface.HalfSize;
+			var min = this.Min;
+			var max = this.Max;
 			for (int i = 0; i < 8; i++) {
 				var corner = new Vector3((i & 1) == 0 ? min.X : max.X, (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z);
 				corners[i] = center + Vector3.Transform(corner, this.Surface.Rotation);
@@ -35,11 +31,16 @@ internal static class MovingGrip {
 
 		internal readonly record struct Hit(Vector3 Eye, Vector3 Look, double At);
 
+		internal bool Blocks(GripRay ray, double padding) =>
+			this.Intersect(ray, padding, out var hit) && (hit.At > 0 || this.Piton == null);
+
+		internal Vector3 Point(in Hit hit) => Vector3.Clamp(hit.Eye + (float)hit.At * hit.Look, this.Min, this.Max);
+
 		internal bool Intersect(GripRay ray, double pad, out Hit hit) {
 			var local = this.Surface.Local(ray.Eye);
 			var look = Vector3.Transform(ray.Look, Quaternion.Conjugate(this.Surface.Rotation));
-			var a = -this.Surface.HalfSize;
-			var b = this.Surface.HalfSize;
+			var a = this.Min;
+			var b = this.Max;
 			double at = 0, far = ray.Range;
 			hit = default;
 			if (!CollisionBox.Clip(local.X, look.X, a.X - pad, b.X + pad, ref at, ref far) ||
@@ -50,32 +51,48 @@ internal static class MovingGrip {
 			return true;
 		}
 
-		internal HandholdPoint? Contact(int dimension, Vector3 point, Vector3 eye) {
-			var half = this.Surface.HalfSize;
-			float nearest = float.PositiveInfinity;
+		internal HandholdPoint? Contact(int dimension, Vector3 hit, Vec3d eye) {
+			var local = this.Surface.Local(eye);
+			var min = this.Min;
+			var max = this.Max;
+			double nearest = double.PositiveInfinity;
 			BlockFacing? face = null;
 			foreach (var side in BlockFacing.ALLFACES) {
-				var n = side.Normali;
-				if (half.Z == 0 && n.Z == 0) continue;
-
-				var normal = new Vector3(n.X, n.Y, n.Z);
-				var edge = normal * half;
-				if (Vector3.Dot(normal, eye - edge) <= 0) continue;
-
-				float distance = Math.Abs(Vector3.Dot(normal, point - edge));
+				if (max.Z == 0 && this.Piton == null && side.Normali.Z == 0) continue;
+				double distance = Target.FaceGap(local, hit, min, max, side);
 				if (distance >= nearest) continue;
 				nearest = distance;
 				face = side;
 			}
 			if (face == null || nearest > CollisionBox.ContactTolerance) return null;
 
-			return HandholdPoint.At(this.Provider, this.Surface.Id, dimension, point, face.Index);
+			return HandholdPoint.At(this.Provider, this.Surface.Id, dimension, hit, face.Index, this.Piton?.Mount?.Id ?? 0);
+		}
+
+		internal bool SameFace(HandholdPoint anchor, Vec3d eye, Vec3d point) {
+			if (!this.Surface.Obstacle) return this.Provider == anchor.Provider && this.Surface.Id == anchor.Id &&
+				(this.Piton?.Mount?.Id ?? 0) == anchor.Pin;
+
+			// a provider can expose the same anonymous box under its own ID
+			return anchor.Pin == 0 && this.Surface.WorldPoint(anchor.Offset).DistanceSq(point.X, point.Y, point.Z) < 1e-12 &&
+				anchor.OnFace(this.Surface) && this.Exposed(eye, anchor);
+		}
+
+		internal bool Exposed(Vec3d eye, HandholdPoint anchor) =>
+			Target.FaceGap(this.Surface.Local(eye), anchor.Offset, this.Min, this.Max, BlockFacing.ALLFACES[anchor.Face]) <= CollisionBox.ContactTolerance;
+
+		private static float FaceGap(Vector3 eye, Vector3 hit, Vector3 min, Vector3 max, BlockFacing side) {
+			var n = side.Normali;
+			var normal = new Vector3(n.X, n.Y, n.Z);
+			var edge = n.X + n.Y + n.Z > 0 ? max : min;
+			return Vector3.Dot(normal, eye - edge) > 0 ? Math.Abs(Vector3.Dot(normal, hit - edge)) : float.PositiveInfinity;
 		}
 	}
 
 	internal sealed class Search(GripSearch search) {
 		private readonly Cuboidd bounds = new();
 		private CollisionScene.Batch? supports;
+		private MovingPitons? pins;
 		private bool placing;
 		internal CollisionScene.Batch Supports => this.supports ??= new();
 		private readonly List<HandholdSurface> surfaces = [];
@@ -84,6 +101,7 @@ internal static class MovingGrip {
 
 		internal void Clear() {
 			this.supports?.Dispose();
+			this.pins = null;
 			this.surfaces.Clear();
 			this.Targets.Clear();
 			this.Segments.Clear();
@@ -93,7 +111,10 @@ internal static class MovingGrip {
 		internal void Gather(GripRay ray, double extra = 0, bool placing = false) {
 			// exact probes in a sweep share the same scene snapshot
 			var eye = ray.Eye;
+			this.pins ??= MovingPitons.For(search.Player.World);
+			var pins = this.pins is { HasPins: true } ? this.pins : null;
 			double radius = ray.Range + extra;
+			if (pins != null) radius += Piton.CornerRadius;
 			if (this.placing == placing &&
 				eye.X - radius >= this.bounds.X1 && eye.X + radius <= this.bounds.X2 &&
 				eye.Y - radius >= this.bounds.Y1 && eye.Y + radius <= this.bounds.Y2 &&
@@ -107,14 +128,14 @@ internal static class MovingGrip {
 			bool inRay = search.InRay;
 			search.InRay = true;
 			try {
-				this.Collect();
+				this.Collect(pins);
 			} finally {
 				search.InRay = inRay;
 				this.surfaces.Clear();
 			}
 		}
 
-		private void Collect() {
+		private void Collect(MovingPitons? pins) {
 			var player = search.Player;
 			var world = player.World;
 			int dimension = player.Pos.Dimension;
@@ -127,25 +148,55 @@ internal static class MovingGrip {
 						surface.Id.EntityId != 0 && surface.Id.EntityId == player.EntityId) continue;
 					var targets = surface.IsSegment ? this.Segments : this.Targets;
 					targets.Add(new Target(code, surface));
+					if (surface.AllowPitons) pins?.Collect(code, dimension, surface, this.Targets);
 				}
 			}
+		}
+
+		internal Target? First(GripRay ray, out Vector3 point, bool pry = false) {
+			int nearest = -1;
+			Target.Hit hit = default;
+			double distance = double.PositiveInfinity;
+			point = default;
+			var targets = CollectionsMarshal.AsSpan(this.Targets);
+			for (int i = 0; i < targets.Length; i++) {
+				ref readonly var target = ref targets[i];
+				if (!target.Intersect(ray, 0, out var contact)) continue;
+				if (contact.At <= 0) {
+					if (target.Piton == null) return null;
+					if (!pry) continue;
+				}
+
+				// a provider can give an anonymous scene collider a grip on the same face
+				double at = contact.At + (target.Surface.Obstacle ? CollisionBox.ContactTolerance : 0);
+				if (at >= distance) continue;
+
+				distance = at;
+				nearest = i;
+				hit = contact;
+			}
+			if (nearest < 0) return null;
+
+			point = targets[nearest].Point(hit);
+			return targets[nearest];
 		}
 
 		internal int BlockingIndex(Vec3d eye, Vec3d point, int only = -1, double padding = CollisionBox.ContactTolerance,
 			HandholdPoint? exposed = null) {
 			if (this.Targets.Count == 0) return -1;
+			return this.BlockingIndex(MovingGrip.SightRay(eye, point), point, only, padding, exposed);
+		}
 
-			var delta = GripSegment.Offset(point, eye);
-			float length = delta.Length();
-			if (length <= CollisionBox.ContactTolerance) return -1;
+		internal int BlockingIndex(GripRay ray, Vec3d point, int only, double padding, HandholdPoint? exposed) {
+			if (ray.Range <= 0) return -1;
 
-			var ray = new GripRay(eye, delta / length, length - (float)CollisionBox.ContactTolerance);
 			var targets = CollectionsMarshal.AsSpan(this.Targets);
-			if (only >= 0) return targets[only].Intersect(ray, padding, out _) ? only : -1;
+			if (only >= 0) return targets[only].Blocks(ray, padding) ? only : -1;
 			for (int i = 0; i < targets.Length; i++) {
 				ref readonly var target = ref targets[i];
-				if (!target.Intersect(ray, padding, out _)) continue;
-				if (exposed == null || !target.SameFace(exposed, eye, point)) return i;
+				if (!target.Blocks(ray, padding)) continue;
+				// a grazing ray can re-enter its own face after the world-space round trip
+				if (exposed == null || !target.SameFace(exposed, ray.Eye, point)) return i;
 			}
 			return -1;
 		}
@@ -170,7 +221,7 @@ internal static class MovingGrip {
 			float x = Math.Clamp(surface.Local(hit).X, -surface.HalfSize.X, surface.HalfSize.X);
 			var local = new Vector3(x, 0, 0);
 			var anchor = HandholdPoint.At(target.Provider, surface.Id, player.Pos.Dimension, local, BlockFacing.NORTH.Index);
-			best = MovingGrip.At(anchor, surface.WorldPoint(local), surface.Profile);
+			best = MovingGrip.At(anchor, surface.WorldPoint(local), surface.Profile(null), null);
 		}
 		return best;
 	}
@@ -178,44 +229,28 @@ internal static class MovingGrip {
 	internal static Ledge? Find(GripSearch search, GripRay ray, double before) {
 		var player = search.Player;
 		if (search.Moving is not { Targets.Count: > 0 } moving) return null;
+		if (moving.First(ray, out var hit) is not { } target || target.Surface.Obstacle) return null;
+		var profile = target.Surface.Profile(target.Piton);
+		if (!ray.OnPress && profile.DamageOnTouch > 0) return null;
 
-		int nearest = -1;
-		Target.Hit hit = default;
-		var targets = CollectionsMarshal.AsSpan(moving.Targets);
-		for (int i = 0; i < targets.Length; i++) {
-			if (!targets[i].Intersect(ray, 0, out var contact)) continue;
-			if (contact.At <= 0) return null;
-			double at = contact.At + (targets[i].Surface.Obstacle ? CollisionBox.ContactTolerance : 0);
-			if (at * at >= before) continue;
+		var point = target.Surface.WorldPoint(hit);
+		if (point.DistanceSq(ray.Eye.X, ray.Eye.Y, ray.Eye.Z) >= before ||
+			!MovingGrip.Visible(search, ray.Eye, search.SightPoint.Set(point), target.Surface)) return null;
 
-			nearest = i;
-			before = at * at;
-			hit = contact;
-		}
-		if (nearest < 0) return null;
-
-		ref readonly var target = ref targets[nearest];
-		ref readonly var surface = ref target.Surface;
-		if (surface.Obstacle || !ray.OnPress && surface.Profile.DamageOnTouch > 0) return null;
-
-		var local = Vector3.Clamp(hit.Eye + (float)hit.At * hit.Look, -surface.HalfSize, surface.HalfSize);
-		var point = surface.WorldPoint(local);
-		if (!MovingGrip.Visible(search, search.SightPoint.Set(point), surface)) return null;
-		if (target.Contact(player.Pos.Dimension, local, hit.Eye) is not { } anchor) return null;
-
-		return MovingGrip.At(anchor, point, surface.Profile);
+		if (target.Contact(player.Pos.Dimension, hit, ray.Eye) is not { } grip) return null;
+		return MovingGrip.At(grip, point, profile, target.Piton);
 	}
 
-	private static bool Visible(GripSearch search, Vec3d point, in HandholdSurface surface) {
-		var owner = surface.Id.EntityId == 0 ? null : search.Player.World.GetEntityById(surface.Id.EntityId);
-		return search.Visible(search.Eye, point, search.Boxes, out _, owner,
-			surface.Beam != null ? surface.Id.Owner : null, surface.Beam?.Id ?? 0, checkMoving: false);
+	internal static bool Visible(GripSearch search, Vec3d eye, Vec3d point, in HandholdSurface surface) {
+		var owner = surface.Id.EntityId != 0 ? search.Player.World.GetEntityById(surface.Id.EntityId) : null;
+		return search.Visible(eye, point, search.Boxes, out _, owner, surface.Beam != null ? surface.Id.Owner : null,
+			surface.Beam?.Id ?? 0, checkMoving: false);
 	}
 
-	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile) =>
+	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile, Piton? pin) =>
 		new((int)Math.Floor(point.X), (int)Math.Floor(point.Y), (int)Math.Floor(point.Z),
 			anchor.Dimension, 0, 0, 1, point.X, point.Z) {
-			Moving = anchor, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X, Handhold = profile
+			Moving = anchor, Piton = pin, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X, Handhold = profile
 		};
 
 	internal static Ledge? Verify(GripSearch search, HandholdPoint anchor, out bool wait, double retryReach, Vec3d? from) {
@@ -227,26 +262,35 @@ internal static class MovingGrip {
 				BeamGrip.SearchRadius + Math.Max(retryReach, KnuckleConfig.Game.CatchAllowance), from)) return null;
 
 		var batch = anchor.Owner == null ? null : search.Moving?.Supports;
-		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface, batch)) return null;
+		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface, out var piton, batch)) return null;
 
 		var point = surface.WorldPoint(anchor.Offset);
 		wait = LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, retryReach, from);
 		if (!LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.CatchAllowance, from)) return null;
 
-		if (!surface.IsSegment && !anchor.Exposed(surface, search.Eye)) return null;
+		var target = new Target(anchor.Provider, surface, piton);
+		if (!surface.IsSegment && !target.Exposed(search.Eye, anchor)) return null;
 
 		var hit = search.SightPoint.Set(point);
-		if (!search.CollectBoxes(search.Eye, hit) || !MovingGrip.Visible(search, hit, surface)) return null;
+		if (!search.CollectBoxes(search.Eye, hit) || !MovingGrip.Visible(search, search.Eye, hit, surface)) return null;
 
 		wait = false;
-		return MovingGrip.At(anchor, point, surface.Profile);
+		return MovingGrip.At(anchor, point, surface.Profile(piton), piton);
 	}
 
-	internal static bool Blocked(GripSearch search, Ledge hold) {
+	private static GripRay SightRay(Vec3d eye, Vec3d point) {
+		var delta = GripSegment.Offset(point, eye);
+		float length = delta.Length();
+		const float clearance = (float)CollisionBox.ContactTolerance;
+		return length <= clearance ? default : new GripRay(eye, delta / length, length - clearance);
+	}
+
+	internal static bool Blocked(GripSearch search, Vec3d eye, Vec3d point, HandholdPoint? exposed = null) {
 		if (search.Moving is not { } query) return false;
 
-		var point = search.SightPoint.Set(hold.HitX, hold.Top, hold.HitZ);
-		query.Gather(new GripRay(search.Eye, default, (float)search.Eye.DistanceTo(point)));
-		return query.BlockingIndex(search.Eye, point, padding: 0, exposed: hold.Moving) >= 0;
+		var ray = MovingGrip.SightRay(eye, point);
+		if (ray.Range <= 0) return false;
+		query.Gather(ray);
+		return query.BlockingIndex(ray, point, only: -1, padding: 0, exposed) >= 0;
 	}
 }

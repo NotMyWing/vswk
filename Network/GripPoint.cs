@@ -40,7 +40,7 @@ internal sealed class GripPoint {
 	public static GripPoint ForCatch(Ledge lip) {
 		var point = GripPoint.FromLedge(lip);
 		point.Touch = lip.Handhold.DamageOnTouch > 0;
-		if (lip.Piton is { } piton) {
+		if (lip.Moving == null && lip.Piton is { } piton) {
 			point.Target = new PitonTarget {
 				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index, Clipped = piton.Clipped
 			};

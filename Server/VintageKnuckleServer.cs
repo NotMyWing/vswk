@@ -557,9 +557,9 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var hand = left ? climber.Left : climber.Right;
 		if (hand.Hold is not { } hold) return;
 		var player = climber.Entity;
-		bool supported = VintageKnuckleServer.Supported(climber, hand, out var piton, this.gripSupports);
-		if (supported && piton != null) {
-			if (piton.Load(climber.Owner, this.pitonTick, dt)) this.slipping.Add(piton);
+		bool supported = VintageKnuckleServer.Supported(climber, hand, out var contact, this.gripSupports);
+		if (supported && contact.Piton is { } piton) {
+			if (piton.Load(climber.Owner, this.pitonTick, dt, contact.Surface)) this.slipping.Add(piton);
 			supported = piton.Security > 0;
 		}
 		if (supported && hand.CollapseAt != 0 && this.api.World.ElapsedMilliseconds >= hand.CollapseAt && climber.Stamina.CanCover(left)) {
@@ -575,15 +575,16 @@ public sealed class VintageKnuckleServer : ModSystem {
 		revision = hand.Revision;
 	}
 
-	private static bool Supported(Climber climber, Climber.Hand hand, out Piton? piton, CollisionScene.Batch? batch = null) {
-		piton = null;
+	private static bool Supported(Climber climber, Climber.Hand hand, out (Piton? Piton, HandholdSurface Surface) contact,
+		CollisionScene.Batch? batch = null) {
+		contact = default;
 		var player = climber.Entity;
 		if (hand.Hold is not { } hold || player.Pos.Dimension != hold.Dimension || !climber.CanClimb || !climber.CanCatch(hand)) return false;
 
 		if (hold.Moving is { } anchor) {
-			if (!anchor.Resolve(player.World, hold.Dimension, out var surface, batch)) return false;
+			if (!anchor.Resolve(player.World, hold.Dimension, out contact.Surface, out contact.Piton, batch)) return false;
 
-			var point = surface.WorldPoint(anchor.Offset);
+			var point = contact.Surface.WorldPoint(anchor.Offset);
 			return LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.HoldAllowance);
 		}
 		if (hold.SailPoint.HasValue) {
@@ -596,7 +597,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 			return now - hand.LastSailReach <= grace;
 		}
 		return LedgeFinder.InHoldReach(player, hold.HitX, hold.Top, hold.HitZ, KnuckleConfig.Game.HoldAllowance) &&
-			hold.HasSupport(player, hand.Block, hand.Point, out piton);
+			hold.HasSupport(player, hand.Block, hand.Point, out contact.Piton);
 	}
 
 	private Climber Track(IServerPlayer player) {

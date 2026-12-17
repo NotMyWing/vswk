@@ -50,7 +50,7 @@ public readonly record struct HandholdSurface(HandholdId Id, FastVec3d Center, V
 		return new GripSegment(center - offset, center + offset);
 	}
 
-	internal Handhold Profile => this.Grip ?? Handhold.Default;
+	internal Handhold Profile(Piton? pin) => pin?.Grip ?? this.Grip ?? Handhold.Default;
 
 	internal bool Valid =>
 		double.IsFinite(this.Center.X + this.Center.Y + this.Center.Z)  &&

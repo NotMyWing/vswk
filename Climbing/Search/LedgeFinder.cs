@@ -172,7 +172,7 @@ internal static class LedgeFinder {
 	private static bool CanScan(double min, double max) => min >= int.MinValue + 1 && max < int.MaxValue - 1;
 
 	internal static bool CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
-		List<CollisionBox> boxes, bool body = false, double? padding = null) {
+		List<CollisionBox> boxes, bool body = false, double? padding = null, bool geometryOnly = false) {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
 
@@ -187,7 +187,8 @@ internal static class LedgeFinder {
 		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
 		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)
 		for (int x = (int)Math.Floor(minX) - 1; x <= (int)Math.Floor(maxX) + 1; x++) {
-			var shape = search != null ? search.Read(x, y, z) : GripSearch.Read(world, pos!.Set(x, y, z), body: body);
+			var shape = search != null ? search.Read(x, y, z, geometryOnly) :
+				GripSearch.Read(world, pos!.Set(x, y, z), body: body, geometryOnly: geometryOnly);
 			if (shape.Parts == null) continue;
 
 			foreach (var part in shape.Parts) {

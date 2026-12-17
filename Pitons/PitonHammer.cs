@@ -1,3 +1,5 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
 using ProtoBuf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -60,8 +62,11 @@ internal sealed class PitonHammer {
 
 	internal bool Press(EntityPlayer player, bool left, IClientNetworkChannel channel, Vec3f? view = null) {
 		if (PitonHammer.Held(player, left) is not { } stack || !channel.Connected) return false;
-		if (!left && stack.Item is ItemStone && (player.EntitySelection != null || view == null ||
-			PitonHammer.Aim(player, view, this.FollowUp(player.World.ElapsedMilliseconds)) == null)) return false;
+		if (!left && stack.Item is ItemStone) {
+			if (view == null || PitonHammer.Aim(player, view, this.FollowUp(player.World.ElapsedMilliseconds)) is not { } pin) return false;
+			if (player.EntitySelection is { } selection &&
+				(pin.Mount?.Anchor.Entity is not > 0 || pin.Mount.Anchor.Entity != selection.Entity?.EntityId)) return false;
+		}
 
 		if (!this.charging && this.Begin(player, left, stack)) channel.SendPacket(this.Message());
 		return true;
@@ -206,7 +211,9 @@ internal sealed class PitonHammer {
 		using var search = GripSearch.OpenRay(player);
 		float range = PitonBlock.Reach(player);
 		double radius = 0.1 * range / PitonBlock.BaseReach;
-		var ray = PitonAim.Trace(search, look, range, followUp ? 2 * radius : radius);
+		if (PitonAim.Trace(search, look, range, followUp ? 2 * radius : radius) is not { } ray) return null;
+
+		search.Moving?.Gather(ray);
 		var hit = PitonHammer.Contact(search, ray, radius);
 		return hit == null && followUp ? PitonHammer.Contact(search, ray, 2 * radius) : hit;
 	}
@@ -218,9 +225,29 @@ internal sealed class PitonHammer {
 		foreach (var box in search.Boxes) {
 			if (box.Part is not Piton piton || !SurfaceGrip.TryContact(box, ray, radius, point, out double at, first: true) ||
 				at >= nearest || ray.Eye.SquareDistanceTo(point) > (double)ray.Range * ray.Range                            ||
-				!PitonAim.Visible(search, point, piton)) continue;
+				PitonAim.PinBlocks(search, ray.Eye, point, piton) || !search.Visible(ray.Eye, point)) continue;
 
 			target = piton;
+			nearest = at;
+		}
+		if (search.Moving is not { } query) return target;
+
+		foreach (ref readonly var moving in CollectionsMarshal.AsSpan(query.Targets)) {
+			if (moving.Piton is not { } pin) continue;
+			ref readonly var surface = ref moving.Surface;
+			var local = surface.Local(ray.Eye);
+			var look = Vector3.Transform(ray.Look, Quaternion.Conjugate(surface.Rotation));
+			var trace = new GripRay(search.End.Set(local.X, local.Y, local.Z), look, ray.Range);
+			var box = new CollisionBox(0, 0, 0, pin.Block, pin);
+			if (!SurfaceGrip.TryContact(box, trace, radius, point, out double at, first: true) || at >= nearest) continue;
+
+			var hit = point.Set(surface.WorldPoint(new Vector3((float)point.X, (float)point.Y, (float)point.Z)));
+			if (ray.Eye.SquareDistanceTo(hit) > (double)ray.Range * ray.Range ||
+				PitonAim.PinBlocks(search, ray.Eye, hit) ||
+				!MovingGrip.Visible(search, ray.Eye, hit, surface) ||
+				query.BlockingIndex(ray.Eye, hit, padding: 0) >= 0) continue;
+
+			target = pin;
 			nearest = at;
 		}
 		return target;

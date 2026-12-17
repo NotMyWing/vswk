@@ -21,7 +21,8 @@ public sealed partial class VintageKnuckleSystem {
 		bool left = e.Button == EnumMouseButton.Left;
 		ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
 		var hand = left ? this.left : this.right;
-		if ((!left || this.stance) && hand.Hold == null && this.PressPiton(player, left ? this.leftPiton : this.rightPiton)) {
+		if (hand.Hold == null && (!left && MovingPitons.For(player.World)?.TryPry(player, this.api.Network) == true ||
+			(!left || this.stance) && this.PressPiton(player, left ? this.leftPiton : this.rightPiton))) {
 			swallow = e.Handled = true;
 			return;
 		}

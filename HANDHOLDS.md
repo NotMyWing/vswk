@@ -145,7 +145,7 @@ I'm placing the center of the handrail one block above the lift's position and m
 - `Velocity` is the velocity at the center of the box in blocks per second. VS gives you motion in blocks per tick, hence the 60 below.
 - `AngularVelocity` is in radians per second in world space. We can leave it at zero.
 - `Grip` lets you override the climbing properties of the surface. Remember the rope ladder? `new Handhold { Strain = 0.5f }`.
-- `AllowPitons` is reserved for pitons on moving surfaces. Can't be set to `true` for lines.
+- `AllowPitons` lets you hammer pitons into it. Defaults to `false`. Can't be set to `true` for lines.
 
 You can also make a flat surface by setting `HalfSize.Z` to 0, or a line by setting both Y and Z to 0. X must always be positive. See [what I did for spears](Climbing/Providers/SpearGrip.cs) for an example of the latter.
 
@@ -231,6 +231,18 @@ If their hand stays downstairs, check what your `TryResolve` returns while the l
 You can try this yourself with the `ledge` you got from `Find`. Check that `ledge.Provider == "example:rail"` and `ledge.SurfaceId == id`. Now move the lift and call `Handholds.Resolve(world, ledge, out var velocity)` on the **same** ledge.
 
 When the lift unloads, call `registration.Dispose()`. `TryResolve` should now return `false` and `Resolve` should return `null`.
+
+### What happens to the pitons when the lift unloads?
+
+What pitons? We haven't allowed any.
+
+Go back to `LiftRail.TryResolve` and add `AllowPitons = true` next to `Velocity`. Hammer a piton into the eastern end of the handrail, send the lift upstairs and leave the world.
+
+When you come back, the piton should be upstairs. It's saved with the lift. You don't have to save anything yourself. You do have to give the handrail the same ID when the lift loads again.
+
+Now remove the handrail and leave the lift where it is. Give it about five seconds and the piton will fall off. Returning `false` from `TryResolve` just because nobody's looking at the lift will do the same thing. :P
+
+For a block, supply `Owner` instead of an entity ID. VK saves those pitons with the world and leaves them alone while the chunk is unloaded. If you supply neither, you can still grab the handrail, but you can't put a piton in it.
 
 ### What if I have two lifts?
 

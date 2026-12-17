@@ -49,16 +49,18 @@ public static class Handholds {
 		if (hold?.Moving is not { } anchor) return WindmillGrip.Resolve(world, hold, out velocity, out _);
 
 		velocity = default;
-		if (!anchor.Resolve(world, hold.Dimension, out var surface, batch)) return null;
+		if (!anchor.Resolve(world, hold.Dimension, out var surface, out var piton, batch)) return null;
 
 		var point = surface.WorldPoint(anchor.Offset);
 		velocity = surface.MotionAt(point);
 		if (!float.IsFinite(velocity.LengthSquared())) return null;
 
+		var profile = surface.Profile(piton);
 		var last = anchor.LastContact ?? hold;
-		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z && last.Handhold == surface.Profile) return last;
+		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z &&
+			last.Piton == piton && last.Handhold == profile) return last;
 
-		return anchor.LastContact = MovingGrip.At(anchor, point, surface.Profile);
+		return anchor.LastContact = MovingGrip.At(anchor, point, profile, piton);
 	}
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {

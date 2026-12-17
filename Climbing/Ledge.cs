@@ -48,7 +48,7 @@ public sealed record Ledge {
 	internal bool HasSupport(EntityPlayer player, BlockPos? pos, Vec3d? point, out Piton? piton, CollisionScene.Batch? batch = null) {
 		piton = null;
 		if (this.Dimension != player.Pos.Dimension) return false;
-		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _, batch);
+		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _, out piton, batch);
 
 		pos ??= new BlockPos(this.X, this.Y, this.Z, this.Dimension);
 		if (this.SailPoint is { } local) return WindmillGrip.Support(player.World, this, pos, local) != null;

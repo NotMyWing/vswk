@@ -114,13 +114,14 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 	internal bool Place(Vec3f anchor, BlockFacing face, PitonBlock block, bool clipped) {
 		if (!this.CanPlace(anchor, face)) return false;
 
-		var piton = new Piton(this, anchor, face, block, clipped ? 0.7f : Piton.InitialSecurity) { Clipped = clipped };
+		var piton = new Piton(this, anchor, face, block, Piton.StartingSecurity(clipped)) { Clipped = clipped };
 		this.Set([.. this.Pitons, piton]);
 		this.Blockentity.MarkDirty(true);
 		return true;
 	}
 
-	internal void PlayPrySound() => this.Api.World.PlaySoundAt(PitonBehavior.Pry, this.Pos, 0, null, true, 12, 0.5f);
+	internal static void PlayPrySound(IWorldAccessor world, BlockPos pos) =>
+		world.PlaySoundAt(PitonBehavior.Pry, pos, 0, null, true, 12, 0.5f);
 
 	internal void Drop(Piton piton, bool canBreak = true, IPlayer? byPlayer = null) {
 		if (this.Api.Side != EnumAppSide.Server) return;
@@ -134,19 +135,22 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 	}
 
 	private void DropItem(Piton piton, bool canBreak, IPlayer? byPlayer = null) {
-		var world = this.Api.World;
+		var at = this.Pos.ToVec3d().Add(piton.MidX, piton.MidY, piton.MidZ);
+		PitonBehavior.GiveOrDrop(this.Api.World, this.Pos, at, piton, canBreak, byPlayer);
+	}
+
+	internal static void GiveOrDrop(IWorldAccessor world, BlockPos pos, Vec3d at, Piton piton, bool canBreak, IPlayer? byPlayer) {
 		if (canBreak && world.Rand.NextDouble() < piton.Block.BreakChance) {
-			world.PlaySoundAt(PitonBehavior.Snap, this.Pos, 0, null, true, 12, 0.5f);
+			world.PlaySoundAt(PitonBehavior.Snap, pos, 0, null, true, 12, 0.5f);
 			return;
 		}
 
 		var stack = new ItemStack(piton.Block);
 		if (byPlayer != null) {
-			this.PlayPrySound();
+			PitonBehavior.PlayPrySound(world, pos);
 			if (byPlayer.InventoryManager.TryGiveItemstack(stack)) return;
 		}
 
-		var at = this.Pos.ToVec3d().Add(piton.MidX, piton.MidY, piton.MidZ);
 		world.SpawnItemEntity(stack, at);
 	}
 

@@ -178,10 +178,11 @@ internal static class GripSweep {
 				double padding = movement + ray.Range * angle + GripSweep.Roundoff;
 				foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Targets)) {
 					if (target.Contains(ray.Eye, movement)) {
+						if (target.Piton != null) continue;
 						this.moving.Clear();
 						return;
 					}
-					if (target.Surface.Obstacle || target.Surface.Grip is { DamageOnTouch: > 0 }) continue;
+					if (target.Surface.Obstacle || target.Surface.Profile(target.Piton).DamageOnTouch > 0) continue;
 					if (target.Intersect(ray, padding, out _)) this.moving.Add(target);
 				}
 				foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Segments)) {
@@ -342,7 +343,7 @@ internal static class GripSweep {
 
 			Span<Vector3> local = stackalloc Vector3[8];
 			foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Targets)) {
-				if (!target.Surface.Obstacle && target.Surface.Grip is not { DamageOnTouch: > 0 }) continue;
+				if (target.Piton != null || !target.Surface.Obstacle && target.Surface.Grip is not { DamageOnTouch: > 0 }) continue;
 
 				ref readonly var surface = ref target.Surface;
 				var center = GripSegment.Offset(surface.Center, origin);
