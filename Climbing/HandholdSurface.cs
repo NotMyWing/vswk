@@ -22,26 +22,38 @@ public readonly record struct HandholdSurface(HandholdId Id, FastVec3d Center, V
 	public bool AllowPitons { get; init; }
 
 	public Vector3 Local(Vec3d point) =>
-		Vector3.Transform(this.Offset(point), Quaternion.Conjugate(this.Rotation));
+		Vector3.Transform(-GripSegment.Offset(this.Center, point), Quaternion.Conjugate(this.Rotation));
 
-	public Vec3d World(Vector3 point) {
+	public Vec3d World(Vector3 point) => this.WorldPoint(point).ToVec3d();
+
+	internal FastVec3d WorldPoint(Vector3 point) {
 		var offset = Vector3.Transform(point, this.Rotation);
-		return new Vec3d(this.Center.X + offset.X, this.Center.Y + offset.Y, this.Center.Z + offset.Z);
+		return this.Center.AddCopy(offset.X, offset.Y, offset.Z);
 	}
 
-	public Vector3 Motion(Vec3d point) => this.Velocity + Vector3.Cross(this.AngularVelocity, this.Offset(point));
+	public Vector3 Motion(Vec3d point) => this.MotionAt(new FastVec3d(point.X, point.Y, point.Z));
 
-	private Vector3 Offset(Vec3d point) =>
-		new((float)(point.X - this.Center.X), (float)(point.Y - this.Center.Y), (float)(point.Z - this.Center.Z));
+	internal Vector3 MotionAt(FastVec3d point) =>
+		this.Velocity + Vector3.Cross(this.AngularVelocity, GripSegment.Offset(point, this.Center));
+
+	internal bool IsSegment => this.HalfSize.Y == 0;
+
+	internal GripSegment Segment(Vec3d eye) {
+		var center = GripSegment.Offset(this.Center, eye);
+		var offset = Vector3.Transform(this.HalfSize, this.Rotation);
+		return new GripSegment(center - offset, center + offset);
+	}
+
+	internal Handhold Profile => this.Grip ?? Handhold.Default;
 
 	internal bool Valid =>
-		double.IsFinite(this.Center.X + this.Center.Y + this.Center.Z)     &&
-		this.HalfSize is { X: > 0, Y: >= 0, Z: >= 0 }                      &&
-		(this.HalfSize.Y > 0 || this.HalfSize.Z == 0 && !this.AllowPitons) &&
-		float.IsFinite(this.HalfSize.LengthSquared())                      &&
-		Math.Abs(this.Rotation.LengthSquared() - 1) < 0.0001f              &&
-		float.IsFinite(this.Velocity.LengthSquared())                      &&
-		float.IsFinite(this.AngularVelocity.LengthSquared())               &&
+		double.IsFinite(this.Center.X + this.Center.Y + this.Center.Z)  &&
+		this.HalfSize is { X: > 0, Y: >= 0, Z: >= 0 }                   &&
+		(!this.IsSegment || this.HalfSize.Z == 0 && !this.AllowPitons) &&
+		float.IsFinite(this.HalfSize.LengthSquared())                   &&
+		Math.Abs(this.Rotation.LengthSquared() - 1) < 0.0001f           &&
+		float.IsFinite(this.Velocity.LengthSquared())                   &&
+		float.IsFinite(this.AngularVelocity.LengthSquared())            &&
 		this.Grip is not { Valid: false };
 }
 

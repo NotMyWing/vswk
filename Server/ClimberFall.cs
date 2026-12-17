@@ -3,7 +3,7 @@ using Vintagestory.API.Common;
 namespace VintageKnuckle;
 
 internal sealed class ClimberFall {
-	private (int Dimension, int Version)? position;
+	private PositionVersion? position;
 	private double peakY;
 	private double? supportY;
 	public double MotionY { get; private set; }
@@ -13,7 +13,7 @@ internal sealed class ClimberFall {
 		var pos = player.Pos;
 		if (!double.IsFinite(pos.Y) || !double.IsFinite(pos.Motion.Y)) return;
 
-		var key = (pos.Dimension, player.WatchedAttributes.GetInt("positionVersionNumber"));
+		var key = PositionVersion.At(player);
 		if (this.position != key) {
 			bool moved = this.position.HasValue;
 			this.position = key;

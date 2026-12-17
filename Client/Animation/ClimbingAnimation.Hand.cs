@@ -57,7 +57,7 @@ internal sealed partial class ClimbingAnimation {
 		public float Load => this.Contact is not { Handhold.DamageOnTouch: 0 } ? 0 :
 			GameMath.SmoothStep((float)Math.Clamp((this.lastHeld - this.caughtAt) / 0.12, 0, 1)) * (1 - this.Return);
 
-		public Vector3 WallDirection => this.Contact is { OnBeam: false, SailPoint: null, SpearId: null } lip
+		public Vector3 WallDirection => this.Contact is { Moving: null, OnBeam: false, SailPoint: null } lip
 			? new Vector3(-lip.FaceX, 0, -lip.FaceZ) : Vector3.Zero;
 
 		public Vector3? BodyTarget(FastVec3d origin, Matrix4x4 toModel) => this.Contact is { Handhold.DamageOnTouch: 0 } lip
@@ -135,7 +135,7 @@ internal sealed partial class ClimbingAnimation {
 			if (distance > 0) toward /= distance;
 
 			var flat = new Vector3(toward.X, 0, toward.Z);
-			bool block = lip is { OnBeam: false, SailPoint: null, SpearId: null };
+			bool block = lip is { Moving: null, OnBeam: false, SailPoint: null };
 			var facing = new Vector3(lip.FaceX, 0, lip.FaceZ);
 			const float minRun = 0.55f;
 			if (block) {

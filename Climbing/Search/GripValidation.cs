@@ -9,13 +9,22 @@ internal static class GripValidation {
 		waitForPosition = false;
 		if (request.Touch && request.SweptFrom != null) return null;
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
-		if (request.OnSail && request.SpearId != 0) return null;
-		if (request.OnBeam && (request.OnSail || request.SpearId != 0)) return null;
-		if (request.Target != null && (request.OnBeam || request.OnSail || request.SpearId != 0)) return null;
+		if (request.OnBeam && request.OnSail) return null;
+		if (request.Target != null && (request.OnBeam || request.OnSail)) return null;
+		if (request.Moving != null &&
+			(request.OnBeam || request.OnSail || request.Target != null || request.BlockId != 0)) return null;
 
 		using var search = GripSearch.OpenRay(player);
 		search.Eye.Set(LedgeFinder.ReachOrigin(player, from));
-		var hit = GripValidation.FindContact(search, request, out waitForPosition, retryReach, graceMs, from);
+		var hit = request.Moving is { } anchor
+			? MovingGrip.Verify(search, anchor, out waitForPosition, retryReach, from)
+			: GripValidation.FindContact(search, request, out waitForPosition, retryReach, graceMs, from);
+		if (hit == null) return null;
+		if (MovingGrip.Blocked(search, hit)) {
+			waitForPosition = true;
+			return null;
+		}
+
 		var lip = Handholds.Contact(player, hit);
 		return lip != null && request.Touch == (lip.Handhold.DamageOnTouch > 0) ? lip : null;
 	}
@@ -33,7 +42,6 @@ internal static class GripValidation {
 		}
 
 		if (request.OnBeam) return BeamGrip.CheckGrip(search, request, target, out waitForPosition);
-		if (request.SpearId != 0) return SpearGrip.CheckGrip(search, target, request.SpearId, out waitForPosition);
 		if ((uint)request.Face >= BlockFacing.HORIZONTALS.Length) return null;
 
 		var pos = new BlockPos(request.X, request.Y, request.Z, player.Pos.Dimension);

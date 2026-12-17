@@ -11,8 +11,10 @@ internal readonly struct SightBlocker {
 	private readonly Vector3 fromAnchor;
 	private readonly Vector4 bounds;
 	private readonly Entity? model;
+	private readonly MovingGrip.Search? moving;
 	private readonly int selection;
 
+	public SightBlocker(MovingGrip.Search moving, int index) => (this.moving, this.selection) = (moving, index);
 	public SightBlocker(Entity model, int selection) => (this.model, this.selection) = (model, selection);
 	public SightBlocker(CollisionBox terrain) => this.terrain = terrain;
 	public SightBlocker(Cuboidd entity) => this.entity = entity;
@@ -25,6 +27,7 @@ internal readonly struct SightBlocker {
 		}
 		var eye = sight.Eye;
 		var point = sight.PointAt(at);
+		if (this.moving != null) return this.moving.BlockingIndex(eye, point, this.selection) >= 0;
 		if (this.terrain is { } box) return box.BlocksSight(eye, point);
 		if (this.entity is { } entity) return GripSearch.EntityShadow.Crosses(entity, eye, point);
 		return this.beam.BlocksSight(this.fromAnchor, GripSegment.Offset(point, eye), this.bounds);
@@ -49,6 +52,7 @@ internal readonly struct SightBlocker {
 		}
 		if (this.Blocks(sight, end)) return end;
 
+		// the shadow of one convex shape covers a single interval on the line
 		while (Math.Abs(end - blocked) > 0.000001) {
 			double middle = (blocked + end) / 2;
 			if (this.Blocks(sight, middle)) blocked = middle;

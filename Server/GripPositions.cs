@@ -6,7 +6,8 @@ namespace VintageKnuckle;
 
 internal sealed class GripPositions {
 	private readonly Sample[] samples = new Sample[128];
-	private int next, count, dimension, version;
+	private int next, count;
+	private PositionVersion position;
 	private readonly record struct Sample(double X, double Y, double Z, double Speed, long Entered, long Time);
 	public long Latest { get; private set; }
 	public int Generation { get; private set; }
@@ -22,15 +23,13 @@ internal sealed class GripPositions {
 		this.PathGeneration++;
 	}
 
-	public bool Matches(EntityPlayer player) => this.dimension == player.Pos.Dimension &&
-		this.version == player.WatchedAttributes.GetInt("positionVersionNumber");
+	public bool Matches(EntityPlayer player) => this.position.Matches(player);
 
 	public bool Record(EntityPlayer player, long now) {
 		var pos = player.Pos;
-		int version = player.WatchedAttributes.GetInt("positionVersionNumber");
-		if (this.dimension != pos.Dimension || this.version != version) this.Clear();
-		this.dimension = pos.Dimension;
-		this.version = version;
+		var position = PositionVersion.At(player);
+		if (this.position != position) this.Clear();
+		this.position = position;
 
 		var sample = new Sample(pos.X, pos.Y, pos.Z, pos.Motion.Length(), now, now);
 		if (this.count > 0) {
@@ -63,7 +62,14 @@ internal sealed class GripPositions {
 			if (sample.Time < since || sample.Entered > until) continue;
 			if (live && sample.X == pos.X && sample.Y == pos.Y && sample.Z == pos.Z) return null;
 			(from ??= new Vec3d()).Set(sample.X, sample.Y, sample.Z);
-			if (first || request.OnSail || LedgeFinder.CatchInReach(player, target ??= request.Position, KnuckleConfig.Game.CatchAllowance, from)) return from;
+			if (first || request.OnSail) return from;
+
+			if (target == null && request.Moving is { } anchor) {
+				// several position packets can arrive between two grip checks
+				if (i == this.Latest || !anchor.Resolve(player.World, pos.Dimension, out var surface)) return from;
+				target = surface.World(anchor.Offset);
+			}
+			if (LedgeFinder.CatchInReach(player, target ??= request.Position, KnuckleConfig.Game.CatchAllowance, from)) return from;
 		}
 		return null;
 	}

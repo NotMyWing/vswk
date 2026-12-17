@@ -38,19 +38,34 @@ internal sealed class Climber {
 	public bool Holding => this.Left.Hold != null || this.Right.Hold != null;
 	public bool Climbing => this.Stance || this.Holding || this.Left.Pending || this.Right.Pending;
 	public bool StanceBlocked => KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar) || CarryOn.HandsFull(this.Entity);
-	public bool CanClimb => this.Entity is { Alive: true, MountedOn: null } && !this.Entity.Controls.Gliding &&
-		!this.Owner.WorldData.FreeMove && !this.Owner.WorldData.NoClip && this.Owner.WorldData.CurrentGameMode != EnumGameMode.Spectator &&
+	public bool CanClimb =>
+		this.Entity is { Alive: true, MountedOn: null }                &&
+		!this.Entity.Controls.Gliding                                  &&
+		!this.Owner.WorldData.FreeMove                                 &&
+		!this.Owner.WorldData.NoClip                                   &&
+		this.Owner.WorldData.CurrentGameMode != EnumGameMode.Spectator &&
 		!this.StanceBlocked;
 	public bool Rested => this.Left.Stamina.Rested && this.Right.Stamina.Rested;
 
 	public bool FinishedPending => !this.Stamina.Pending && ((this.LastSent?.LeftPending == true && !this.Left.Pending) ||
 		(this.LastSent?.RightPending == true && !this.Right.Pending));
-	public bool NeedsSync => this.LastSent?.Revision != this.Revision || this.LastSent.LeftStamina != this.Left.Stamina.Amount ||
-		this.LastSent.RightStamina != this.Right.Stamina.Amount || this.LastSent.LeftRest != this.Left.Stamina.Rest ||
-		this.LastSent.RightRest != this.Right.Stamina.Rest || this.LastSent.LeftRecoveryDelay != this.Left.Stamina.RecoveryDelay ||
+	public bool NeedsSync =>
+		this.LastSent?.Revision != this.Revision                           ||
+		this.LastSent.LeftStamina != this.Left.Stamina.Amount              ||
+		this.LastSent.RightStamina != this.Right.Stamina.Amount            ||
+		this.LastSent.LeftRest != this.Left.Stamina.Rest                   ||
+		this.LastSent.RightRest != this.Right.Stamina.Rest                 ||
+		this.LastSent.LeftRecoveryDelay != this.Left.Stamina.RecoveryDelay ||
 		this.LastSent.RightRecoveryDelay != this.Right.Stamina.RecoveryDelay;
 
 	public bool CanCatch(Hand hand) => HandCompat.CanGrip(this.Entity, hand == this.Left);
+
+	public void SetStance(bool stance) {
+		if (this.Stance == stance) return;
+
+		this.Stance = stance;
+		this.Entity.WatchedAttributes.SetBool(ObservedGrip.StanceKey, stance);
+	}
 
 	public void SetStowed(StowedHands hands) {
 		if (this.Stowed == hands) return;
@@ -206,7 +221,7 @@ internal sealed class Climber {
 	public void Stop() {
 		this.CancelTools();
 		this.Positions.Clear();
-		this.Stance = false;
+		this.SetStance(false);
 		this.SetStowed(default);
 		this.LastGroundMs = null;
 		this.Left.CancelPending();

@@ -12,6 +12,9 @@ public static class Handholds {
 		internal volatile Dictionary<string, IHandholdProvider> Active = new();
 	}
 
+	internal static Dictionary<string, IHandholdProvider>? For(IWorldAccessor world) =>
+		Handholds.Providers.TryGetValue(world, out var registry) && registry.Active is { Count: > 0 } active ? active : null;
+
 	public static Ledge? Find(EntityPlayer player, Vec3f view, Vec3d? feet = null, bool onPress = false, float sailStep = 0) {
 		feet ??= LedgeFinder.Feet(player.Pos);
 		if (!double.IsFinite(feet.X + feet.Y + feet.Z) || !float.IsFinite(sailStep)) return null;
@@ -20,7 +23,7 @@ public static class Handholds {
 	}
 
 	internal static Ledge? Contact(EntityPlayer player, Ledge? hold) {
-		if (hold == null || hold.SpearId.HasValue) return hold;
+		if (hold == null || hold.Moving != null) return hold;
 
 		var grip = hold.Piton?.Grip ?? Handhold.For(player.World.BlockAccessor.GetBlock(hold.BlockId));
 		return hold.Handhold == grip ? hold : hold with { Handhold = grip };
@@ -29,7 +32,8 @@ public static class Handholds {
 	public static Ledge? Verify(EntityPlayer player, Ledge hold) {
 		if (hold.Dimension != player.Pos.Dimension) return null;
 		if ((hold.FaceX, hold.FaceZ) is not ((0, 1 or -1) or (1 or -1, 0))) return null;
-		if (hold.SailPoint == null && !LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
+		if (hold.Moving == null && hold.SailPoint == null &&
+			!LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
 
 		var live = GripValidation.Verify(player, GripPoint.ForCatch(hold), out _, graceMs: 0);
 		return live != null && LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, allowance: 0) ? live : null;
@@ -38,19 +42,37 @@ public static class Handholds {
 	public static bool HasSupport(EntityPlayer player, Ledge hold) =>
 		hold.HasSupport(player, null, null, out _);
 
-	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) =>
-		WindmillGrip.Resolve(world, hold, out velocity, out _);
+	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) {
+		if (hold?.Moving is not { } anchor) return WindmillGrip.Resolve(world, hold, out velocity, out _);
+
+		velocity = default;
+		if (!anchor.Resolve(world, hold.Dimension, out var surface)) return null;
+
+		var point = surface.WorldPoint(anchor.Offset);
+		velocity = surface.MotionAt(point);
+		if (!float.IsFinite(velocity.LengthSquared())) return null;
+
+		var last = anchor.LastContact ?? hold;
+		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z && last.Handhold == surface.Profile) return last;
+
+		return anchor.LastContact = MovingGrip.At(anchor, point, surface.Profile);
+	}
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
+		if (!Handholds.Lookup(world, dimension, code, id, out surface)) return false;
+		if (id.Owner != null) surface = surface with { Id = id.Copy() };
+		return true;
+	}
+
+	internal static bool Lookup(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
 		surface = default;
 		if (code is not { Length: > 0 and <= 128 } || !id.Valid(dimension) ||
-			!Handholds.Providers.TryGetValue(world, out var registry)      ||
-			!registry.Active.TryGetValue(code, out var provider)) return false;
+			Handholds.For(world)?.GetValueOrDefault(code) is not { } provider) return false;
 
 		if (!provider.TryResolve(world, dimension, id.Copy(), out var found) ||
 			found.Id != id || !found.Valid) return false;
 
-		surface = id.Owner == null ? found : found with { Id = id.Copy() };
+		surface = found;
 		return true;
 	}
 

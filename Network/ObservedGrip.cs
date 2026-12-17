@@ -6,6 +6,7 @@ namespace VintageKnuckle;
 
 [ProtoContract]
 internal sealed class ObservedGrip {
+	internal const string StanceKey = "vintageknuckle-stance";
 	private const int ObserverRange = 64;
 
 	[ProtoMember(1)] public long EntityId;

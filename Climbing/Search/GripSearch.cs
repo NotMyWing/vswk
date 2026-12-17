@@ -13,6 +13,9 @@ internal sealed partial class GripSearch : IDisposable {
 	private float aimRadius, aimLimit, aimGrowth;
 
 	private GripSweep.Candidates? candidates;
+	private MovingGrip.Search? moving;
+	internal Dictionary<string, IHandholdProvider>? Providers { get; private set; }
+	internal MovingGrip.Search? Moving => this.Providers == null ? null : this.moving ??= new(this);
 	private readonly Dictionary<(int X, int Y, int Z), Shape> shapes = new();
 	private readonly BlockPos pos = new(0);
 	private readonly Vec3d beamCenter = new();
@@ -41,6 +44,9 @@ internal sealed partial class GripSearch : IDisposable {
 
 	public static GripSearch? For(EntityPlayer player) => GripSearch.active?.Player == player ? GripSearch.active : null;
 
+	internal static GripSearch? For(IWorldAccessor world, int dimension) =>
+		GripSearch.active is { } search && search.Player.World == world && search.pos.dimension == dimension ? search : null;
+
 	internal bool CollectBoxes(Vec3d start, Vec3d end, List<CollisionBox>? boxes = null, double? padding = null) =>
 		LedgeFinder.CollectBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes, padding: padding);
 
@@ -52,7 +58,8 @@ internal sealed partial class GripSearch : IDisposable {
 
 	public static GripSearch Open(EntityPlayer player, bool cacheShapes) {
 		var search = GripSearch.spare ?? new GripSearch();
-		GripSearch.spare = null;
+		GripSearch.spare = search.previous;
+		search.Providers = Handholds.For(player.World);
 		search.Player = player;
 		search.blocks = player.World.BlockAccessor;
 		search.supplier = player.World as IWorldIntersectionSupplier;
@@ -130,6 +137,8 @@ internal sealed partial class GripSearch : IDisposable {
 		this.supplier = null;
 		this.shapes.Clear();
 		this.candidates?.Clear();
+		this.Providers = null;
+		this.moving?.Clear();
 		this.customEntities.Clear();
 		if (this.intersection != null) this.intersection.bsTester = null;
 		this.nativeBoxes.Clear();
@@ -144,7 +153,7 @@ internal sealed partial class GripSearch : IDisposable {
 		this.beamHolders.Clear();
 		this.beamRadius = 0;
 		GripSearch.active = this.previous;
-		this.previous = null;
+		this.previous = GripSearch.spare;
 		GripSearch.spare = this;
 	}
 }

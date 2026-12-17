@@ -8,41 +8,32 @@ using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
-internal static class SpearGrip {
+internal sealed class SpearGrip : IHandholdProvider {
+	internal const string Code = "vintageknuckle:spear";
 	private static readonly ConditionalWeakTable<ICoreAPI, ConcurrentDictionary<CompositeShape, GripSegment?>> Shafts = new();
 
 	internal static bool IsSpear(Entity entity) => entity is EntityProjectileBase projectile &&
 		(projectile.ProjectileStack?.Collectible?.Tool == EnumTool.Spear || projectile.Code?.FirstCodePart() == "spear");
 
-	public static Ledge? Find(GripSearch search, GripRay ray, float bestScore) {
-		var spears = search.Spears;
-		Ledge? bestGrip = null;
-		for (int i = 0; i < spears.Count; i++) {
-			var spear = spears[i];
-			if (SpearGrip.ShaftAt(spear, ray.Eye) is not { } segment) continue;
-			if (segment.Find(search, ray, ref bestScore, spear) is { } hit)
-				bestGrip = Ledge.OnSpear(spear.EntityId, search.Player.Pos.Dimension, hit.X, hit.Y, hit.Z);
+	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) {
+		if (GripSearch.For(world, dimension) is not { } search) return;
+
+		foreach (var spear in search.Spears) {
+			if (SpearGrip.Surface(spear) is { } surface) results.Add(surface);
 		}
-		return bestGrip;
 	}
 
-	public static Ledge? CheckGrip(GripSearch search, Vec3d point, long id, out bool waitForPosition) {
-		var player = search.Player;
-		waitForPosition = false;
-		var spear = SpearGrip.AtPoint(player, id, point);
-		if (spear == null) return null;
-		waitForPosition = !search.VisibleAt(point, spear);
-		return waitForPosition ? null : Ledge.OnSpear(id, player.Pos.Dimension, point.X, point.Y, point.Z);
+	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) {
+		surface = default;
+		if (id is not { EntityId: > 0, Part: "shaft", Index: 0, Owner: null } ||
+			world.GetEntityById(id.EntityId) is not EntityProjectileBase { Alive: true, Stuck: true } spear ||
+			spear.Pos.Dimension != dimension || !SpearGrip.IsSpear(spear) || SpearGrip.Surface(spear) is not { } shaft) return false;
+
+		surface = shaft;
+		return true;
 	}
 
-	public static EntityProjectileBase? AtPoint(EntityPlayer player, long id, Vec3d point) {
-		if (player.World.GetEntityById(id) is not EntityProjectileBase { Alive: true, Stuck: true } spear ||
-			spear.Pos.Dimension != player.Pos.Dimension || !SpearGrip.IsSpear(spear)) return null;
-		const float positionAllowance = 0.035f;
-		return SpearGrip.ShaftAt(spear, point) is { } shaft && shaft.Contains(Vector3.Zero, positionAllowance) ? spear : null;
-	}
-
-	public static GripSegment? ShaftAt(Entity spear, Vec3d origin) {
+	private static HandholdSurface? Surface(Entity spear) {
 		var client = spear.Properties?.Client;
 		if (client?.Shape?.Base == null) return null;
 		var shapes = SpearGrip.Shafts.GetOrCreateValue(spear.Api);
@@ -52,13 +43,14 @@ internal static class SpearGrip {
 		var pos = spear.Pos;
 		var shape = client.Shape;
 		float degrees = GameMath.DEG2RAD;
-		var rotation = Matrix4x4.CreateRotationZ(pos.Roll + shape.rotateZ * degrees) *
-			Matrix4x4.CreateRotationY(pos.Yaw + MathF.PI / 2 + shape.rotateY * degrees) *
-			Matrix4x4.CreateRotationX(pos.Pitch + shape.rotateX * degrees);
+		var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, pos.Pitch + shape.rotateX * degrees) *
+			Quaternion.CreateFromAxisAngle(Vector3.UnitY, pos.Yaw + MathF.PI / 2 + shape.rotateY * degrees) *
+			Quaternion.CreateFromAxisAngle(Vector3.UnitZ, pos.Roll + shape.rotateZ * degrees);
 		var pivot = Vector3.UnitY * ((spear.SelectionBox?.Y2 ?? 0) / 2);
-		var fromOrigin = new Vector3((float)(pos.X - origin.X), (float)(pos.Y - origin.Y), (float)(pos.Z - origin.Z)) + pivot;
-		return new GripSegment(fromOrigin + Vector3.TransformNormal(local.Start * client.Size - pivot, rotation),
-			fromOrigin + Vector3.TransformNormal(local.End * client.Size - pivot, rotation));
+		var offset = pivot + Vector3.Transform((local.Start + local.End) * (client.Size / 2) - pivot, rotation);
+		var center = new FastVec3d(pos.X + offset.X, pos.Y + offset.Y, pos.Z + offset.Z);
+		var half = (local.End - local.Start) * (client.Size / 2);
+		return new HandholdSurface(new HandholdId(spear.EntityId, "shaft"), center, half, rotation);
 	}
 
 	private static GripSegment? ReadShaft(CompositeShape shape, ICoreAPI api) {

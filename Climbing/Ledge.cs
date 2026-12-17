@@ -6,8 +6,9 @@ namespace VintageKnuckle;
 
 public sealed record Ledge {
 	internal Vec3d? CaughtFrom { get; init; }
+	internal HandholdPoint? Moving { get; init; }
 	internal Vector3? SailPoint { get; init; }
-	internal long? SpearId { get; init; }
+	internal long? SpearId => this.Moving is { Provider: SpearGrip.Code } shaft ? shaft.Entity : null;
 	internal Piton? Piton { get; init; }
 	internal float CollapseDelay { get; init; }
 
@@ -20,6 +21,8 @@ public sealed record Ledge {
 	public int FaceZ { get; }
 	public double HitX { get; }
 	public double HitZ { get; }
+	public string? Provider => this.Moving?.Provider;
+	public HandholdId? SurfaceId => this.Moving?.Id.Copy();
 	public bool OnPiton => this.Piton != null;
 	public bool OnBeam { get; internal init; }
 	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
@@ -39,12 +42,6 @@ public sealed record Ledge {
 		this.EdgeMax = this.EdgeMin + 1;
 	}
 
-	internal static Ledge OnSpear(long spearId, int dimension, double x, double y, double z) =>
-		new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z), dimension,
-			blockId: 0, faceX: 0, faceZ: 1, hitX: x, hitZ: z) {
-			SpearId = spearId, Top = y, EdgeMin = x, EdgeMax = x
-		};
-
 	internal static Ledge OnSupportBeam(BlockPos anchor, int blockId, Vec3d point) =>
 		new(anchor.X, anchor.Y, anchor.Z, anchor.dimension, blockId, 0, 1, point.X, point.Z) {
 			OnBeam = true, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X
@@ -56,7 +53,7 @@ public sealed record Ledge {
 	internal bool HasSupport(EntityPlayer player, BlockPos? pos, Vec3d? point, out Piton? piton) {
 		piton = null;
 		if (this.Dimension != player.Pos.Dimension) return false;
-		if (this.SpearId is long id) return SpearGrip.AtPoint(player, id, point ?? this.Position) != null;
+		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _);
 
 		pos ??= new BlockPos(this.X, this.Y, this.Z, this.Dimension);
 		if (this.SailPoint is { } local) return WindmillGrip.Support(player.World, this, pos, local) != null;

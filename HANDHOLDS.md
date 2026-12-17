@@ -100,15 +100,13 @@ Say you've grabbed the tip of a windmill sail. Half a revolution later, where's 
 
 `Resolve` returns the updated ledge and the velocity at that particular point in blocks per second (`Vector3`). If the sail is gone, returns `null`.
 
-Try it on the block of granite you've just mined. You'll get the original ledge back and a velocity of zero. `Resolve` only updates windmill sails. Use `HasSupport` to check if there's still anything to hold onto.
+Try it on the block of granite you've just mined. You'll get the original ledge back and a velocity of zero. `Resolve` only updates windmill sails and handholds supplied by providers. Use `HasSupport` to check if there's still anything to hold onto.
 
 ## Handhold providers
 
 Can I make my lift climbable?
 
-Not yet. You can register a provider and look up a particular handhold as the lift moves, but VK doesn't call `Collect` when looking for something to grab.
-
-Let's give the lift a handrail and follow one end of it upstairs. I'm assuming you already have a working lift, that the lift itself is an entity and that it doesn't rotate.
+Yes. Let's give it a handrail and follow one end of it upstairs. I'm assuming you already have a working lift, that the lift itself is an entity and that it doesn't rotate.
 
 ### `HandholdId`
 
@@ -132,7 +130,7 @@ I'm placing the center of the handrail one block above the lift's position and m
 - `Grip` lets you override the climbing properties of the surface. Remember the rope ladder? `new Handhold { Strain = 0.5f }`.
 - `AllowPitons` is reserved for pitons on moving surfaces. Can't be set to `true` for lines.
 
-You can also make a flat surface by setting `HalfSize.Z` to 0, or a line by setting both Y and Z to 0. X must always be positive.
+You can also make a flat surface by setting `HalfSize.Z` to 0, or a line by setting both Y and Z to 0. X must always be positive. See [what I did for spears](Climbing/Providers/SpearGrip.cs) for an example of the latter.
 
 ### `IHandholdProvider`
 
@@ -205,7 +203,17 @@ Now send the lift up five blocks and run just the above snippet again. Same ID, 
 
 If `TryResolve` returns `false`, check the world, dimension, provider code and ID. Even if your provider returns `true`, VK will discard a surface with a different ID or [invalid dimensions, rotation, motion or grip](Climbing/HandholdSurface.cs).
 
-When the lift unloads, call `registration.Dispose()`. Try the lookup once more. It should now return `false`.
+### Do I have to send a packet every time the lift moves?
+
+No. Have a friend grab the eastern end of the handrail and send them upstairs.
+
+When they grab it, VK tells the server which bit of which handrail they've grabbed. The server calls `TryResolve` on its end, checks whether your friend can actually reach that bit and tells you where to put their hand. From then on, your copy of the lift is responsible for taking the hand upstairs.
+
+If their hand stays downstairs, check what your `TryResolve` returns while the lift is moving. If they let go almost immediately, check the server's.
+
+You can try this yourself with the `ledge` you got from `Find`. Check that `ledge.Provider == "example:rail"` and `ledge.SurfaceId == id`. Now move the lift and call `Handholds.Resolve(world, ledge, out var velocity)` on the **same** ledge.
+
+When the lift unloads, call `registration.Dispose()`. `TryResolve` should now return `false` and `Resolve` should return `null`.
 
 ### What if I have two lifts?
 

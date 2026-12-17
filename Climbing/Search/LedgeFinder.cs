@@ -55,6 +55,7 @@ internal static class LedgeFinder {
 		var boxes = search.Boxes;
 		if (!search.CollectBoxes(eye, end)) return null;
 		search.Entities(ray);
+		search.Moving?.Gather(ray);
 		float bestScore = float.PositiveInfinity;
 		double directDistanceSquared = double.PositiveInfinity;
 		Ledge? grip = null, directGrip = null;
@@ -76,6 +77,10 @@ internal static class LedgeFinder {
 			grip = LedgeFinder.FindEdges(search, ray, box, false, ref bestScore) ?? grip;
 			if (box.CanGripUnderside) grip = LedgeFinder.FindEdges(search, ray, box, true, ref bestScore) ?? grip;
 		}
+		if (MovingGrip.Find(search, ray, directDistanceSquared) is { } moving) {
+			directGrip = moving;
+			directDistanceSquared = eye.SquareDistanceTo(moving.HitX, moving.Top, moving.HitZ);
+		}
 		if (directGrip is { } directHit) {
 			grip = directHit;
 			bestScore = (float)Math.Sqrt(directDistanceSquared);
@@ -85,7 +90,7 @@ internal static class LedgeFinder {
 		var nearby = NearbyGrips.Find(player, ray);
 		grip = WindmillGrip.Find(search, ray, nearby.Windmills, sailStep, ref bestScore) ?? grip;
 		grip = BeamGrip.Find(search, ray, ref bestScore) ?? grip;
-		return SpearGrip.Find(search, ray, bestScore) ?? grip;
+		return MovingGrip.FindSegment(search, ray, bestScore) ?? grip;
 	}
 
 	private static Ledge? FindEdges(GripSearch search, GripRay ray, CollisionBox box, bool underside, ref float bestScore) {

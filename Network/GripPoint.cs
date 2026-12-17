@@ -15,7 +15,6 @@ internal sealed class GripPoint {
 	[ProtoMember(6)] public float AcrossZ;
 	[ProtoMember(7)] public int Face;
 	[ProtoMember(8)] public int BlockId;
-	[ProtoMember(9)] public long SpearId;
 	[ProtoMember(10)] public float EdgeStart;
 	[ProtoMember(11)] public float EdgeEnd;
 	[ProtoMember(12)] public int Dimension;
@@ -24,6 +23,7 @@ internal sealed class GripPoint {
 	[ProtoMember(15)] public Vec3f? SweptFrom;
 	[ProtoMember(16)] public PitonTarget? Target;
 	[ProtoMember(17)] public bool Touch;
+	[ProtoMember(18)] public HandholdPoint? Moving;
 
 	[ProtoContract]
 	internal sealed class PitonTarget {
@@ -72,7 +72,7 @@ internal sealed class GripPoint {
 			return point;
 		}
 
-		point.SpearId = lip.SpearId ?? 0;
+		point.Moving = lip.Moving;
 		point.OnBeam = lip.OnBeam;
 		point.AcrossX = (float)(lip.HitX - lip.X);
 		point.Height = (float)(lip.Top - lip.Y);
@@ -90,11 +90,10 @@ internal sealed class GripPoint {
 
 		var point = this.Position;
 		if (this.OnBeam) return Ledge.OnSupportBeam(new BlockPos(this.X, this.Y, this.Z, dimension), this.BlockId, point);
-		if (this.SpearId != 0) return Ledge.OnSpear(this.SpearId, dimension, point.X, point.Y, point.Z);
 		var n = BlockFacing.ALLFACES[this.Face].Normali;
 		var along = n.X == 0 ? this.X : this.Z;
 		return new Ledge(this.X, this.Y, this.Z, dimension, this.BlockId, n.X, n.Z, point.X, point.Z) {
-			Top = point.Y, EdgeMin = along + (double)this.EdgeStart, EdgeMax = along + (double)this.EdgeEnd
+			Moving = this.Moving, Top = point.Y, EdgeMin = along + (double)this.EdgeStart, EdgeMax = along + (double)this.EdgeEnd
 		};
 	}
 }

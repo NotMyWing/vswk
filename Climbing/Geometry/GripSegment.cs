@@ -8,6 +8,12 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 	public static Vector3 Offset(Vec3d point, Vec3d origin) =>
 		GripSegment.Offset(point.X, point.Y, point.Z, origin);
 
+	public static Vector3 Offset(FastVec3d point, FastVec3d origin) =>
+		new((float)(point.X - origin.X), (float)(point.Y - origin.Y), (float)(point.Z - origin.Z));
+
+	public static Vector3 Offset(FastVec3d point, Vec3d origin) =>
+		GripSegment.Offset(point.X, point.Y, point.Z, origin);
+
 	public static Vector3 Offset(double x, double y, double z, Vec3d origin) =>
 		new((float)(x - origin.X), (float)(y - origin.Y), (float)(z - origin.Z));
 

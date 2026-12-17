@@ -213,7 +213,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		}
 
 		bool entering = change.Stance && !climber.Stance;
-		climber.Stance = change.Stance;
+		climber.SetStance(change.Stance);
 		if (!change.Stance) climber.CancelTools();
 		var hands = change.Stance ? change.Stowed : default;
 		if ((climber.Left.Hold != null || climber.Left.Waiting != null) && !(change.ChangeLeft && change.Left == null))
@@ -236,11 +236,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		bool settled = this.ResolvePending(climber, ref left, ref right, wasHolding);
 		if (change.ChangeLeft && climber.Left.Waiting != null) this.SetHold(climber, climber.Left, null);
 		if (change.ChangeRight && climber.Right.Waiting != null) this.SetHold(climber, climber.Right, null);
-		climber.SettleStamina(ref left, ref right);
-		if (entering || change.Jump || settled || climber.Stowed != change.Stowed || climber.FinishedPending ||
-			left != 0 || right != 0 || climber.Stamina.CorrectionRequired)
-			this.SendState(climber, left, right);
-		climber.UpdateHunger(climber.Holding && !climber.Grounded);
+		this.FinishGrips(climber, left, right, settled || entering || change.Jump || climber.Stowed != change.Stowed);
 	}
 
 	private void ApplyImpact(Climber climber, GripChange change, bool wasHolding) {
@@ -356,7 +352,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		}
 		if (from != null && grip == null) waiting = true;
 		if (grip != null || !waiting || point.SweptFrom == null || point.OnSail) return grip;
-		if (!released) {
+		if (!released && point.Moving == null) {
 			var target = point.Position;
 			if (!LedgeFinder.InHoldReach(player, target.X, target.Y, target.Z, KnuckleConfig.Game.HoldAllowance)) return null;
 		}
@@ -366,7 +362,11 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var swept = climber.Positions.OnPath(player, point, since, attempt.WaitUntil, ref attempt.SweptPosition);
 		if (swept == null) return null;
 		grip = GripValidation.Verify(player, point, out _, attempt.RetryReach, grace, swept);
-		if (grip != null) waiting = false;
+		if (grip != null) {
+			waiting = false;
+			if (!released && grip.Moving != null)
+				supportedNow = LedgeFinder.InHoldReach(player, grip.HitX, grip.Top, grip.HitZ, KnuckleConfig.Game.HoldAllowance);
+		}
 		return grip;
 	}
 
@@ -538,9 +538,13 @@ public sealed class VintageKnuckleServer : ModSystem {
 			this.CheckSupport(climber, true, dt, ref left);
 			this.CheckSupport(climber, false, dt, ref right);
 		}
+		this.FinishGrips(climber, left, right, settled, periodic: true);
+	}
+
+	private void FinishGrips(Climber climber, int left, int right, bool sync, bool periodic = false) {
 		climber.SettleStamina(ref left, ref right);
-		bool syncDue = climber.NeedsSync && this.api.World.ElapsedMilliseconds >= climber.NextSync;
-		if (settled || climber.FinishedPending || left != 0 || right != 0 || syncDue || climber.Stamina.CorrectionRequired) {
+		bool syncDue = periodic && this.api.World.ElapsedMilliseconds >= climber.NextSync && climber.NeedsSync;
+		if (sync || syncDue || climber.FinishedPending || left != 0 || right != 0 || climber.Stamina.CorrectionRequired) {
 			this.SendState(climber, left, right);
 		}
 
@@ -574,6 +578,12 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var player = climber.Entity;
 		if (hand.Hold is not { } hold || player.Pos.Dimension != hold.Dimension || !climber.CanClimb || !climber.CanCatch(hand)) return false;
 
+		if (hold.Moving is { } anchor) {
+			if (!anchor.Resolve(player.World, hold.Dimension, out var surface)) return false;
+
+			var point = surface.WorldPoint(anchor.Offset);
+			return LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.HoldAllowance);
+		}
 		if (hold.SailPoint.HasValue) {
 			var sail = WindmillGrip.Resolve(player.World, hold, out _, out var angular);
 			if (sail == null) return false;
@@ -595,6 +605,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 	private void Join(IServerPlayer player) {
 		this.Disconnect(player);
+		if (player.Entity.WatchedAttributes.GetBool(ObservedGrip.StanceKey))
+			player.Entity.WatchedAttributes.SetBool(ObservedGrip.StanceKey, false);
 		default(StowedHands).Publish(player.Entity);
 		foreach (var key in new[] { GripPoint.LeftKey, GripPoint.RightKey }) {
 			if (player.Entity.WatchedAttributes.GetBytes(key) is { Length: > 0 }) ObservedGrip.Publish(player.Entity, key, []);

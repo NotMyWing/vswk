@@ -20,19 +20,20 @@ internal sealed partial class GripSearch {
 		this.Visible(eye, point, this.Boxes, out _);
 
 	internal bool Visible(Vec3d eye, Vec3d point, List<CollisionBox> boxes, out SightBlocker? blocker,
-		Entity? ignore = null, BlockPos? anchor = null, int blockId = 0) {
+		Entity? ignore = null, BlockPos? anchor = null, int blockId = 0, bool checkMoving = true) {
 		foreach (var box in boxes) {
 			if (anchor != null && box.Block is BlockSupportBeam && box.X == anchor.X && box.Y == anchor.Y && box.Z == anchor.Z) continue;
 			if (!box.BlocksSight(eye, point)) continue;
 			blocker = new SightBlocker(box);
 			return false;
 		}
-		return !this.Blocked(eye, point, out blocker, ignore, anchor, blockId);
+		return !this.Blocked(eye, point, out blocker, ignore, anchor, blockId, checkMoving);
 	}
 
 	internal bool Blocked(Vec3d eye, Vec3d point, out SightBlocker? blocker, Entity? ignore = null,
-		BlockPos? anchor = null, int blockId = 0) {
-		blocker = BeamGrip.Blocker(this, eye, point, anchor, blockId);
+		BlockPos? anchor = null, int blockId = 0, bool checkMoving = true) {
+		blocker = checkMoving ? this.MovingBlocker(eye, point) : null;
+		blocker ??= BeamGrip.Blocker(this, eye, point, anchor, blockId);
 		if (blocker != null) return true;
 
 		this.Entities(new GripRay(eye, default, (float)eye.DistanceTo(point)));
@@ -42,6 +43,12 @@ internal sealed partial class GripSearch {
 			return true;
 		}
 		return this.HasCustomRay && this.CustomBlocks(eye, point, ignore, out blocker);
+	}
+
+	private SightBlocker? MovingBlocker(Vec3d eye, Vec3d point) {
+		if (this.moving == null) return null;
+		int index = this.moving.BlockingIndex(eye, point);
+		return index < 0 ? null : new SightBlocker(this.moving, index);
 	}
 
 	public void CacheSight(FastVec3d? eye) {
@@ -68,7 +75,7 @@ internal sealed partial class GripSearch {
 
 	internal bool EdgeBlocked(Vec3d eye, BlockEdge edge, double at, out SightBlocker? blocker) {
 		var point = edge.SightPoint(at, this.SightPoint);
-		blocker = BeamGrip.Blocker(this, eye, point);
+		blocker = this.MovingBlocker(eye, point) ?? BeamGrip.Blocker(this, eye, point);
 		return blocker != null || this.HasCustomRay && this.CustomBlocks(eye, point, null, out blocker);
 	}
 

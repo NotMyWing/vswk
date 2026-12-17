@@ -382,7 +382,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.attackingWith = null;
 			this.ForwardMouse(EnumMouseButton.Left, false);
 		}
-		if (lip.SpearId.HasValue) return;
+		if (lip.Moving != null) return;
 
 		var world = this.api.World;
 		var block = lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId);

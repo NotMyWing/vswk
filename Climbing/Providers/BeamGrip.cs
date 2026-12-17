@@ -102,11 +102,11 @@ internal static class BeamGrip {
 		return false;
 	}
 
-	public static void CollectSegments(Vec3d eye, List<Beam> beams, List<GripSegment> result) {
+	public static void CollectSegments(Vec3d eye, List<Beam> beams, List<(GripSegment Segment, long Owner)> result) {
 		foreach (var beam in beams) {
 			var pos = beam.Anchor;
 			var origin = new Vector3((float)(pos.X - eye.X), (float)(pos.Y - eye.Y), (float)(pos.Z - eye.Z));
-			foreach (var section in beam.Sections) result.Add(new GripSegment(origin + section.Start, origin + section.End));
+			foreach (var section in beam.Sections) result.Add((new GripSegment(origin + section.Start, origin + section.End), 0));
 		}
 	}
 
