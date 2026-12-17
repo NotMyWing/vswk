@@ -2,7 +2,9 @@
 
 [White Knuckle](https://store.steampowered.com/app/3195790/White_Knuckle/)-style climbing for Vintage Story 1.22.7 and 1.23.0-pre.1 through pre.3.
 
-Free up a hand and press **V** to climb. Left-click and right-click grab with the matching hand. Jump to push off. Works with support beams and windmills! Go ham.
+Free up a hand and press **V** to climb. Left-click and right-click grab with the matching hand. Jump to push off. Works with support beams and windmills!
+
+On 1.23 you can even hammer a piton into a moving boat, grab it and jump off with the boat’s momentum. Works on lifts too!
 
 In stance, use **Q** (offhand) or **E** (main hand) to stow away.
 

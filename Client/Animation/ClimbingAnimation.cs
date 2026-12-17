@@ -32,7 +32,6 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 			hands.Left.Read(leftGrip, player, this.FrameTime, warped, this.supports);
 			hands.Right.Read(rightGrip, player, this.FrameTime, warped, this.supports);
 		}
-		hands.Airborne = player.Alive && !player.OnGround && (hands.Airborne || hands.Visible);
 		hands.UpdatePose(player, stance, dt);
 		return hands;
 	}
@@ -49,14 +48,14 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 		return this.local;
 	}
 
-	private static FastVec3d Origin(EntityPlayer player, EntityPlayer viewer) {
-		var origin = player == viewer ? viewer.Pos.XYZFast : new FastVec3d(viewer.CameraPos.X, viewer.CameraPos.Y, viewer.CameraPos.Z);
-		origin.Y -= player.Pos.InternalY - player.Pos.Y;
-		return origin;
-	}
+	// the local model follows the camera between physics ticks
+	private static FastVec3d RenderPosition(EntityPlayer player) =>
+		player.World is IClientWorldAccessor world && world.Player?.Entity == player
+			? ClimbingAnimation.Origin(player, player)
+			: new FastVec3d(player.Pos.X, player.Pos.Y, player.Pos.Z);
 
-	private static Vector3 Relative(FastVec3d origin, FastVec3d point) =>
-		new((float)(point.X - origin.X), (float)(point.Y - origin.Y), (float)(point.Z - origin.Z));
+	private static FastVec3d Origin(EntityPlayer player, EntityPlayer viewer) =>
+		new(viewer.CameraPos.X, viewer.CameraPos.Y - player.Pos.DimensionYAdjustment, viewer.CameraPos.Z);
 
 	private static bool OnFoot(EntityPlayer player) => player.Alive && !player.Swimming && player.MountedOn is null &&
 		!player.Controls.IsFlying && !player.Controls.NoClip && !player.Controls.Gliding;
@@ -66,8 +65,10 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 
 	public override float GaitWeight(EntityPlayer player, EntityPlayer viewer) {
 		if (!ClimbingAnimation.OnFoot(player) || player.Pos.Dimension != viewer.Pos.Dimension) return 1;
-		if (player.OnGround &&
-			!(player == viewer ? this.local.Jumping : this.others.TryGetValue(player, out var previous) && previous.Jumping)) return 1;
+		if (player.OnGround) {
+			var previous = player == viewer ? this.local : this.others.TryGetValue(player, out var other) ? other : null;
+			if (previous?.Jumping != true) return 1;
+		}
 
 		var hands = this.PoseFor(player, viewer);
 		if (hands is null) return 1;
@@ -78,8 +79,9 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 		if (api.World.Player?.Entity is not { } viewer ||
 			ClimbingAnimation.ModeFor(player, viewer, renderer, shadow) is not (RenderMode.ThirdPerson or RenderMode.ImmersiveFirstPerson))
 			return Matrix4x4.Identity;
-		if (attachment.CachedPose?.ForElement is not { JointId: > 0 } bone || player.AnimManager?.Animator is not { } animator) return Matrix4x4.Identity;
-		if (this.PoseFor(player, viewer) is not { } hands || !hands.Visible && !hands.Jumping) return Matrix4x4.Identity;
+		if (attachment.CachedPose?.ForElement is not { JointId: > 0 } bone ||
+			player.AnimManager?.Animator is not { } animator) return Matrix4x4.Identity;
+		if (this.PoseFor(player, viewer) is not { } hands || !hands.Visible && !hands.HasBodyMotion) return Matrix4x4.Identity;
 
 		var model = PoseMath.Matrix(renderer.ModelMat);
 		return Matrix4x4.Invert(model, out var toModel)
@@ -93,14 +95,14 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 		bool bodyVisible = mode is RenderMode.ThirdPerson or RenderMode.ImmersiveFirstPerson;
 		bool firstPerson = mode is RenderMode.FirstPerson;
 		bool visible = hands.Visible;
-		bool jump = hands.Jumping && bodyVisible;
+		bool poseBody = bodyVisible && hands.HasBodyMotion;
 		float leftReady = hands.Left.Ready, rightReady = hands.Right.Ready;
-		if (!visible && !jump && leftReady == 0 && rightReady == 0) return original;
+		if (!visible && !poseBody && leftReady == 0 && rightReady == 0) return original;
 
 		if (this.posed.Length != original.Length) this.posed = new float[original.Length];
 		original.CopyTo(this.posed, 0);
 		if (leftReady > 0 || rightReady > 0) this.PoseReadyArms(player, animator, hands, original, firstPerson, leftReady, rightReady);
-		if (!visible && !jump) return this.posed;
+		if (!visible && !poseBody) return this.posed;
 
 		var model = PoseMath.Matrix(renderer.ModelMat);
 		if (firstPerson) {
@@ -124,26 +126,29 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 
 	private void PoseReadyArms(EntityPlayer player, IAnimator animator, ClimberPose hands, float[] original, bool firstPerson,
 		float leftReady, float rightReady) {
-		var lag = hands.ArmLag(player);
-		float stride = hands.JumpStride * Math.Abs(lag.Z);
+		var lag = hands.ArmLag;
+		float stride = hands.JumpStride;
 		float breath = (float)Math.Sin(this.FrameTime * 1.8 + player.EntityId % 31);
 		if (leftReady > 0) hands.Left.Rig(player, animator).PoseReady(original, this.posed, leftReady,
-			firstPerson, breath, hands.Right.Load, lag, stride);
+			firstPerson, breath, hands.Right.Load, lag, stride, this.FrameTime);
 		if (rightReady > 0) hands.Right.Rig(player, animator).PoseReady(original, this.posed, rightReady,
-			firstPerson, breath, hands.Left.Load, lag, stride);
+			firstPerson, breath, hands.Left.Load, lag, stride, this.FrameTime);
 	}
 
 	private void PoseModelGrip(EntityPlayer player, IAnimator animator, Hand hand, float[] original, float shared,
 		FastVec3d origin, float size, in Matrix4x4 toModel, bool shadow, ClimberBody? body) {
 		if (hand.Contact is not { } lip || lip.Dimension != player.Pos.Dimension) return;
-		if (body is not null && hand.Return > 0 && StowedHands.VisibleHand(player, hand.Left) is { Empty: false }) return;
+		if (body is not null && hand.Return > 0 &&
+			StowedHands.VisibleHand(player, hand.Left) is { Empty: false }) return;
 
 		var arm = hand.Rig(player, animator);
+		arm.Touching = lip.Handhold.DamageOnTouch > 0;
+		arm.Catching = hand.Load == 0 && hand.Held;
 		arm.Return = hand.Return;
 		var palm = hand.PlacePalm(player, arm, lip, shared, size, this.FrameTime);
-		var contact = ClimbingAnimation.Relative(origin, palm.Position);
+		var contact = GripSegment.Offset(palm.Position, origin);
 		float roll = hand.PalmRoll;
-		var pad = new Vector3(arm.Width / 2, palm.FromFingertips, roll > 0 ? arm.Depth : 0);
+		var pad = arm.PalmPad(palm.FromFingertips);
 		var placement = Matrix4x4.CreateScale(size);
 		placement.Translation = -pad * size;
 		placement = placement * Matrix4x4.CreateWorld(contact, palm.Up * roll, palm.Outward) * toModel;

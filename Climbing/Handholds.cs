@@ -42,13 +42,10 @@ public static class Handholds {
 	public static bool HasSupport(EntityPlayer player, Ledge hold) =>
 		hold.HasSupport(player, null, null, out _);
 
-	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) =>
-		Handholds.ResolveAt(world, hold, out velocity, null);
-
-	internal static Ledge? ResolveAt(IWorldAccessor world, Ledge? hold, out Vector3 velocity, CollisionScene.Batch? batch) {
+	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) {
 		velocity = default;
 		if (hold?.Moving == null) return hold;
-		if (Handholds.Follow(world, hold, batch) is not { } pose) return null;
+		if (Handholds.Follow(world, hold) is not { } pose) return null;
 
 		velocity = pose.Velocity;
 		return MovingGrip.Snapshot(pose);
@@ -58,6 +55,8 @@ public static class Handholds {
 		object? Collider = null, Vector3 AngularVelocity = default) {
 		public bool Interpolated => this.Collider != null;
 		public Vector3 Carry => this.Velocity * this.Profile.Carry;
+		public Vector3 Translation => this.Collider != null && this.AngularVelocity != Vector3.Zero
+			? CollisionScene.Translation(this.Collider) : default;
 	}
 
 	internal static Pose? Follow(IWorldAccessor world, Ledge? hold, CollisionScene.Batch? batch = null) {
@@ -71,6 +70,7 @@ public static class Handholds {
 		var profile = surface.Profile(piton);
 		if (!float.IsFinite((velocity * Math.Max(1, profile.Carry)).LengthSquared())) return null;
 
+		anchor.Pose = (surface.Rotation, surface.HalfSize);
 		return new Pose(hold, point, velocity, profile, piton, surface.Collider, surface.AngularVelocity);
 	}
 

@@ -23,6 +23,7 @@ internal sealed class HandholdPoint {
 		this.Local != null && float.IsFinite(this.Offset.LengthSquared());
 	internal Vector3 Offset => new(this.Local!.X, this.Local.Y, this.Local.Z);
 	internal Ledge? LastContact;
+	internal (Quaternion Rotation, Vector3 HalfSize) Pose;
 	private BlockPos? ownerPos;
 
 	internal HandholdId Id {

@@ -104,7 +104,7 @@ internal static class PitonAim {
 		var slot = StowedHands.RightHand(player);
 		if (HandCompat.Tool(slot) is EnumTool.Crowbar or EnumTool.Hammer && !CarryOn.HandsFull(player)) return true;
 
-		return slot is { Empty: true } && PitonHammer.InHand(player, true) ||
+		return slot is { Empty: true } or { Itemstack.Block: PitonBlock } && PitonHammer.InHand(player, true) ||
 			slot?.Itemstack?.Item is ItemStone && PitonHammer.InHand(player, false);
 	}
 

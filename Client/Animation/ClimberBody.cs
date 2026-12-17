@@ -6,7 +6,23 @@ namespace VintageKnuckle;
 internal sealed class ClimberBody {
 	private enum Part { Hips, Chest, Head, LeftThigh, LeftShin, RightThigh, RightShin }
 
-	public readonly record struct Motion(Vector3 Velocity, Vector3 Swing, float Impact, float Brace, float Flight, float LeadLeg);
+	public readonly record struct Motion(Vector3 Velocity, Vector3 Swing, float Impact, float Brace, float Flight, float LeadLeg) {
+		public Quaternion Spin { get; init; } = Quaternion.Identity;
+		public float Suspension { get; init; }
+		public float Tuck { get; init; }
+		public float Compression { get; init; }
+		public float Launch { get; init; }
+		public Vector3 LegTrail { get; init; }
+	}
+
+	public readonly record struct Support(Vector3 Point, float Reach, float Load) {
+		public float Extension(Vector3 offset, Vector3 up) {
+			float along = Vector3.Dot(offset, up);
+			float across = Math.Max(0, offset.LengthSquared() - along * along);
+			return MathF.Sqrt(Math.Max(0, this.Reach * this.Reach - across)) - along;
+		}
+	}
+
 	private readonly record struct Leg(ElementPose? Thigh, ElementPose? Knee, ElementPose? Sole, Vector3 Toe);
 	public readonly record struct LegPose(Vector3 Hip, Vector3 Knee, Vector3 Toe, float ThighLength, float ShinLength) {
 		public float Reach => this.ThighLength + this.ShinLength;
@@ -32,25 +48,34 @@ internal sealed class ClimberBody {
 			this.Rise = Math.Clamp(reach.Y, -0.5f, 1);
 
 			facing = ClimberBody.Horizontal(facing, Vector3.Zero);
-			if (facing == Vector3.Zero) facing = ClimberBody.Horizontal(reach, forward);
+			if (facing == Vector3.Zero) facing = reach;
 			this.Yaw = MathF.Atan2(Vector3.Cross(forward, facing).Y, Math.Max(0.35f, Vector3.Dot(forward, facing)));
 		}
 	}
 
 	private readonly struct BodySwing {
-		public readonly float SideSpeed, ForwardSpeed, VerticalSpeed, RiseSpeed;
+		public readonly float SideSpeed, ForwardSpeed, VerticalSpeed;
 		public readonly float SideLag, ForwardLag, Lift, Bank;
-		public readonly float Brace, Impact, Stride;
+		public readonly float Brace, Impact, Stride, Compression;
+		public readonly Quaternion Lunge;
 
 		public BodySwing(in Motion motion, in GripPose grip, Vector3 across, Vector3 forward, bool grounded) {
+			this.Lunge = Quaternion.Identity;
+			this.Compression = motion.Compression;
 			if (grounded && motion.Flight == 0) return;
 
 			Vector3 velocity = float.IsFinite(motion.Velocity.LengthSquared()) ? motion.Velocity : Vector3.Zero;
 			this.SideSpeed = Math.Clamp(Vector3.Dot(velocity, across), -3, 3);
 			this.ForwardSpeed = Math.Clamp(Vector3.Dot(velocity, forward), -3, 3);
 			this.VerticalSpeed = velocity.Y;
-			this.RiseSpeed = Math.Clamp(velocity.Y / 5, -1, 1);
 			this.Stride = motion.Flight * this.ForwardSpeed / 3;
+			if (motion.Flight > 0 && motion.Suspension < 1) {
+				float speedSquared = velocity.X * velocity.X + velocity.Z * velocity.Z;
+				float drive = float.Lerp(0.14f, Math.Min(1, speedSquared / 100), motion.Launch);
+				var travel = velocity with { Y = 10 + Math.Max(0, velocity.Y) };
+				var lean = PoseMath.Turn(Vector3.UnitY, Vector3.Normalize(travel));
+				this.Lunge = Quaternion.Slerp(Quaternion.Identity, lean, drive * motion.Flight * (1 - motion.Suspension));
+			}
 			if (grounded) return;
 
 			float length = motion.Swing.Length();
@@ -119,7 +144,8 @@ internal sealed class ClimberBody {
 		Vector3 facing, bool grounded, in Motion motion) {
 		this.corrections.AsSpan().Fill(Matrix4x4.Identity);
 		float totalLoad = leftLoad + rightLoad;
-		if (!this.ready || totalLoad <= 0 && motion.Flight <= 0) return false;
+		if (!this.ready || totalLoad <= 0 && motion.Flight <= 0 && motion.Compression <= 0 &&
+			motion.Spin == Quaternion.Identity && motion.Suspension <= 0) return false;
 
 		Vector3 hips = PoseMath.Pivot(this.hips!);
 		Vector3 chest = PoseMath.Pivot(this.chest!);
@@ -132,26 +158,59 @@ internal sealed class ClimberBody {
 
 		Vector3 across = ClimberBody.Horizontal(leftShoulder - rightShoulder, Vector3.UnitZ);
 		this.forward = Vector3.Cross(across, Vector3.UnitY);
+		if (motion.Suspension > 0) reach = Vector3.Lerp(reach, Vector3.UnitY, motion.Suspension);
 		var grip = new GripPose(reach, facing, across, this.forward, leftLoad, rightLoad);
 		var swing = new BodySwing(motion, grip, across, this.forward, grounded);
 
-		if (!grounded || motion.Flight > 0) {
+		if (!grounded || motion.Flight > 0 || motion.Compression > 0) {
 			Vector3? shoulder = totalLoad > 0 ? (leftShoulder * leftLoad + rightShoulder * rightLoad) / totalLoad : null;
 			this.PoseHips(hips, shoulder, across, grip, swing);
 			this.PoseAirborneLegs(across, grip, swing, motion);
 		}
 		this.PoseChest(chest, across, grip, swing, motion.LeadLeg);
+		if (!grounded && motion.Spin != Quaternion.Identity) {
+			var pivot = (leftShoulder + rightShoulder) * 0.5f;
+			var turn = PoseMath.Around(Vector3.Transform(pivot, this.ChestCorrection), motion.Spin);
+			for (int i = 0; i < this.corrections.Length; i++) this.corrections[i] *= turn;
+		}
 		return true;
+	}
+
+	public Vector3 HangOffset(Support left, Support right, Quaternion spin) {
+		const float extension = 0.9f;
+		float load = left.Load + right.Load;
+		if (load <= 0 || left is { Load: > 0, Reach: <= 0 } || right is { Load: > 0, Reach: <= 0 }) return default;
+
+		var up = Vector3.Transform(Vector3.Normalize(Vector3.UnitY + this.forward * 0.3f), spin);
+		if (left.Load <= 0) return this.FromShoulder(right, this.rightShoulder!) - up * (right.Reach * extension);
+		if (right.Load <= 0) return this.FromShoulder(left, this.leftShoulder!) - up * (left.Reach * extension);
+
+		var fromLeft = this.FromShoulder(left, this.leftShoulder!);
+		var fromRight = this.FromShoulder(right, this.rightShoulder!);
+		var center = (fromLeft * left.Load + fromRight * right.Load) / load;
+
+		// leave both palms in reach when the grips are farther apart than the shoulders
+		float reach = (left.Load * left.Reach + right.Load * right.Reach) / load;
+		float limit = Math.Min(left.Extension(fromLeft - center, up), right.Extension(fromRight - center, up));
+		reach = float.Lerp(reach, limit, Math.Min(left.Load, right.Load));
+		return center - up * (Math.Max(0, reach) * extension);
+	}
+
+	private Vector3 FromShoulder(Support hand, ElementPose shoulder) =>
+		hand.Point - Vector3.Transform(PoseMath.Pivot(shoulder), this.ChestCorrection);
+
+	public void Translate(Vector3 offset) {
+		for (int i = 0; i < this.corrections.Length; i++) this.corrections[i].Translation += offset;
 	}
 
 	private void PoseHips(Vector3 hips, Vector3? shoulder, Vector3 across, in GripPose grip, in BodySwing swing) {
 		float yaw = grip.Support * Math.Clamp(grip.Yaw * 0.25f, -0.30f, 0.30f);
 		float lean = grip.Support * Math.Clamp(grip.Reach * 0.20f - swing.ForwardSpeed * 0.020f, -0.14f, 0.20f);
-		lean += swing.Stride * (0.14f + swing.RiseSpeed * 0.07f);
 
 		float side = grip.Side * 0.11f + grip.Balance * 0.035f - swing.SideSpeed * 0.012f;
 		Vector3 shift = grip.Support * (across * side + this.forward * (grip.Reach * 0.12f) + Vector3.UnitY * (grip.Rise * 0.13f));
 		shift += across * (swing.Brace * 0.08f) - Vector3.UnitY * (swing.Impact * 0.14f);
+		shift.Y -= swing.Compression * 0.035f;
 
 		Quaternion swingTurn = Quaternion.Concatenate(Quaternion.CreateFromAxisAngle(this.forward, swing.Bank),
 			Quaternion.CreateFromAxisAngle(across, -swing.ForwardLag * 0.56f));
@@ -161,16 +220,17 @@ internal sealed class ClimberBody {
 		}
 
 		Quaternion leanTurn = this.TorsoTurn(across, swing.Brace * 0.09f, lean, yaw);
-		Matrix4x4 hipTurn = PoseMath.Around(hips, Quaternion.Concatenate(leanTurn, swingTurn));
+		Matrix4x4 hipTurn = PoseMath.Around(hips, swing.Lunge * swingTurn * leanTurn);
 		hipTurn.Translation += shift;
 		this[Part.Hips] = hipTurn;
 	}
 
 	private void PoseChest(Vector3 chest, Vector3 across, in GripPose grip, in BodySwing swing, float leadLeg) {
 		float yaw = grip.Support * Math.Clamp(grip.Yaw * 0.32f, -0.34f, 0.34f);
-		yaw += swing.Stride * leadLeg * (0.10f + 0.07f * swing.RiseSpeed);
+		yaw += swing.Stride * leadLeg * 0.11f;
 		float lean = grip.Support * Math.Clamp(grip.Reach * 0.35f - grip.Rise * 0.16f, -0.25f, 0.29f);
 		lean -= swing.Impact * 0.10f;
+		lean += swing.Compression * 0.035f;
 		lean += swing.ForwardLag * 0.19f;
 		float shoulderRise = grip.Support * (grip.Balance * 0.24f + grip.Side * 0.09f) - swing.Brace * 0.15f - swing.Bank * 0.30f;
 
@@ -201,16 +261,18 @@ internal sealed class ClimberBody {
 		float drop = Math.Clamp(-swing.VerticalSpeed, 0, 4);
 		float tuck = grip.Support * (0.26f + Math.Clamp(-grip.Rise, 0, 0.5f) * 0.32f + drop * 0.025f) + swing.Impact * 0.20f;
 		tuck = Math.Max(0, tuck + swing.Lift * 0.30f);
-		tuck += motion.Flight * (0.45f + swing.RiseSpeed * 0.32f);
+		tuck += motion.Flight * motion.Tuck;
 
 		float sideTrail = swing.SideLag * 0.26f - swing.SideSpeed * grip.Support * 0.036f;
 		sideTrail += motion.Flight * swing.SideSpeed * 0.06f;
 		float foreTrail = swing.ForwardLag * 0.38f - swing.ForwardSpeed * grip.Support * 0.038f;
-		float split = motion.LeadLeg * Math.Abs(swing.Stride) * (0.34f + swing.RiseSpeed * 0.20f);
+		sideTrail += Vector3.Dot(motion.LegTrail, across);
+		foreTrail += Vector3.Dot(motion.LegTrail, this.forward);
+		float split = motion.LeadLeg * Math.Abs(swing.Stride) * 0.22f;
 		float load = grip.Balance * grip.Support;
 
-		this.PoseAirborneLeg(true, this[Part.Hips], across, tuck + split, load, sideTrail, foreTrail + split * 0.75f);
-		this.PoseAirborneLeg(false, this[Part.Hips], across, tuck - split, -load, sideTrail, foreTrail - split * 0.75f);
+		this.PoseAirborneLeg(true, this[Part.Hips], across, tuck + split * 0.35f, load, sideTrail, foreTrail + split);
+		this.PoseAirborneLeg(false, this[Part.Hips], across, tuck - split * 0.35f, -load, sideTrail, foreTrail - split);
 	}
 
 	public void PlantFoot(bool left, in LegPose pose, Vector3 contact, float weight, Vector3 normal) {

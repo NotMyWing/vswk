@@ -62,6 +62,7 @@ internal abstract class CollisionScene : IHandholdProvider {
 		return scene.Intersects(player, min, max, 0, -2 * tolerance, 0, footing: true);
 	}
 
+	internal static Vector3 Translation(object collider) => CollisionScene.Api!.LocalVelocity(collider, default);
 	internal static Vector3 Velocity(object collider, FastVec3d point) => CollisionScene.Api!.PointVelocity(collider, point);
 
 	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) =>
@@ -74,6 +75,7 @@ internal abstract class CollisionScene : IHandholdProvider {
 
 	internal abstract bool Resolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface, Batch? batch);
 	protected abstract bool Intersects(EntityPlayer player, FastVec3d min, FastVec3d max, double x, double y, double z, bool footing);
+	protected abstract Vector3 LocalVelocity(object collider, FastVec3d local);
 	protected abstract Vector3 PointVelocity(object collider, FastVec3d point);
 
 	// bind public API members once so the same assembly loads without ICollisionScene
@@ -231,7 +233,11 @@ internal abstract class CollisionScene : IHandholdProvider {
 			var value = (TCollider)collider;
 			var pose = this.transform(value);
 			this.inverse(ref pose, point, out var local);
-			this.motion(value, local, out var speed);
+			return this.LocalVelocity(value, local);
+		}
+
+		protected override Vector3 LocalVelocity(object collider, FastVec3d local) {
+			this.motion((TCollider)collider, local, out var speed);
 			return new Vector3((float)speed.X, (float)speed.Y, (float)speed.Z);
 		}
 

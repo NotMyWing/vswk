@@ -46,6 +46,7 @@ internal static class AirborneGait {
 		var blend = AirborneGait.Blends.GetValue(original, static tracks => new RunningAnimation[tracks.Length]);
 		int playing = AirborneGait.BlendGait(active, blend, first, weight);
 
+		// keep the native tracks for playback and sounds outside matrix calculation
 		__state = new GaitBlend(original, count);
 		__instance.CurAnims = blend;
 		___activeAnimCount = playing;
@@ -87,13 +88,17 @@ internal static class AirborneGait {
 		fade.EasingFactor = anim.EasingFactor * weight;
 		fade.BlendedWeight = anim.BlendedWeight * weight;
 		fade.meta.AnimationSpeed = anim.meta.AnimationSpeed;
-		fade.meta.WeightCapFactor = Math.Max(1, anim.meta.WeightCapFactor);
+		fade.meta.WeightCapFactor = Math.Max(anim.meta.WeightCapFactor, float.Lerp(1, anim.EasingFactor, weight));
 		return fade;
 	}
 
-	private static bool IsGait(RunningAnimation anim) => AirborneGait.IsGait(anim.Animation.Code) || AirborneGait.IsGait(anim.meta?.Code);
+	private static bool IsGait(RunningAnimation anim) =>
+		anim.meta is { } meta && (AirborneGait.IsGait(meta.Code) || AirborneGait.IsGait(anim.Animation.Code));
 
 	private static bool IsGait(string? code) => code is
+		"jump"      or "jump-fp"      or
+		"newjump"   or "newjump-fp"   or
+		"land"      or "land-fp"      or
 		"walk"      or "walk-fp"      or
 		"run"       or "run-fp"       or
 		"sprint"    or "sprint-fp"    or
