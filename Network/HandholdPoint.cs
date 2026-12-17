@@ -39,10 +39,10 @@ internal sealed class HandholdPoint {
 		Local = new Vec3f(point.X, point.Y, point.Z), Face = face
 	};
 
-	internal bool Resolve(IWorldAccessor world, int dimension, out HandholdSurface surface) {
+	internal bool Resolve(IWorldAccessor world, int dimension, out HandholdSurface surface, CollisionScene.Batch? batch = null) {
 		surface = default;
 		return dimension == this.Dimension && this.ValidContact &&
-			Handholds.Lookup(world, dimension, this.Provider, this.Id, out surface) && this.OnFace(surface);
+			Handholds.Lookup(world, dimension, this.Provider, this.Id, out surface, batch) && this.OnFace(surface);
 	}
 
 	internal bool Exposed(in HandholdSurface surface, Vec3d eye) {
@@ -51,7 +51,7 @@ internal sealed class HandholdPoint {
 		return Vector3.Dot(normal, surface.Local(eye) - normal * surface.HalfSize) > 0;
 	}
 
-	private bool OnFace(in HandholdSurface surface) {
+	internal bool OnFace(in HandholdSurface surface) {
 		var local = this.Offset;
 		var half = surface.HalfSize;
 		var n = BlockFacing.ALLFACES[this.Face].Normali;

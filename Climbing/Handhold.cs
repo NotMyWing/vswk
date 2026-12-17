@@ -9,6 +9,7 @@ public sealed record Handhold {
 	public static readonly Handhold Default = new();
 	private static readonly ConditionalWeakTable<JsonObject, Handhold> Profiles = new();
 
+	public AssetLocation? GripSound { get; init; }
 	public float DamageOnTouch { get; init; }
 	public float Drag { get; init; } = 10;
 	public float Strain { get; init; } = 1;
@@ -43,7 +44,9 @@ public sealed record Handhold {
 
 	private static Handhold Read(JsonObject attributes) {
 		var grip = attributes["vintageKnuckleGrip"];
+		var sound = grip["gripSound"].AsString();
 		return new Handhold {
+			GripSound = string.IsNullOrWhiteSpace(sound) ? null : new AssetLocation(sound),
 			DamageOnTouch = Handhold.Value(grip, "damageOnTouch", 0),
 			Drag = Handhold.Value(grip, "drag", Handhold.Default.Drag),
 			Strain = Handhold.Value(grip, "strain", 1, max: Handhold.MaxStrain),

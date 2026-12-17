@@ -42,11 +42,14 @@ public static class Handholds {
 	public static bool HasSupport(EntityPlayer player, Ledge hold) =>
 		hold.HasSupport(player, null, null, out _);
 
-	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) {
+	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) =>
+		Handholds.ResolveAt(world, hold, out velocity, null);
+
+	internal static Ledge? ResolveAt(IWorldAccessor world, Ledge? hold, out Vector3 velocity, CollisionScene.Batch? batch) {
 		if (hold?.Moving is not { } anchor) return WindmillGrip.Resolve(world, hold, out velocity, out _);
 
 		velocity = default;
-		if (!anchor.Resolve(world, hold.Dimension, out var surface)) return null;
+		if (!anchor.Resolve(world, hold.Dimension, out var surface, batch)) return null;
 
 		var point = surface.WorldPoint(anchor.Offset);
 		velocity = surface.MotionAt(point);
@@ -59,21 +62,24 @@ public static class Handholds {
 	}
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
-		if (!Handholds.Lookup(world, dimension, code, id, out surface)) return false;
+		if (!Handholds.Lookup(world, dimension, code, id, out surface, null)) return false;
 		if (id.Owner != null) surface = surface with { Id = id.Copy() };
 		return true;
 	}
 
-	internal static bool Lookup(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
+	internal static bool Lookup(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface,
+		CollisionScene.Batch? batch) {
 		surface = default;
 		if (code is not { Length: > 0 and <= 128 } || !id.Valid(dimension) ||
 			Handholds.For(world)?.GetValueOrDefault(code) is not { } provider) return false;
 
-		if (!provider.TryResolve(world, dimension, id.Copy(), out var found) ||
-			found.Id != id || !found.Valid) return false;
+		bool found = provider is CollisionScene scene
+			? scene.Resolve(world, dimension, id, out surface, batch)
+			: provider.TryResolve(world, dimension, provider is BeamGrip ? id : id.Copy(), out surface);
+		if (found && surface.Valid && surface.Id == id) return true;
 
-		surface = found;
-		return true;
+		surface = default;
+		return false;
 	}
 
 	public static IDisposable Register(IWorldAccessor world, string code, IHandholdProvider provider) {

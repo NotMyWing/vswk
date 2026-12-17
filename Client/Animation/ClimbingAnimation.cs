@@ -10,6 +10,7 @@ namespace VintageKnuckle;
 
 internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, Grip right) : PlayerAnimation {
 	private readonly ClimberPose local = new();
+	private readonly CollisionScene.Batch supports = new();
 	private readonly ConditionalWeakTable<EntityPlayer, ClimberPose> others = new();
 	private float[] posed = [];
 
@@ -27,8 +28,10 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 
 		hands ??= this.others.GetOrCreateValue(player);
 		if (hands.SampleMotion(player, this.FrameTime, out bool warped) is not { } dt) return hands;
-		hands.Left.Read(leftGrip, player, this.FrameTime, warped);
-		hands.Right.Read(rightGrip, player, this.FrameTime, warped);
+		using (this.supports) {
+			hands.Left.Read(leftGrip, player, this.FrameTime, warped, this.supports);
+			hands.Right.Read(rightGrip, player, this.FrameTime, warped, this.supports);
+		}
 		hands.Airborne = player.Alive && !player.OnGround && (hands.Airborne || hands.Visible);
 		hands.UpdatePose(player, stance, dt);
 		return hands;
@@ -36,9 +39,10 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 
 	private ClimberPose? LocalPose(EntityPlayer player) {
 		bool stance = player.Alive && VintageKnuckleSystem.InStance(player);
-		int dimension = player.Pos.Dimension;
-		this.local.Left.Track(player.World, left.TakePose(), dimension, this.FrameTime);
-		this.local.Right.Track(player.World, right.TakePose(), dimension, this.FrameTime);
+		using (this.supports) {
+			this.local.Left.Track(player, left.TakePose(), this.FrameTime, this.supports);
+			this.local.Right.Track(player, right.TakePose(), this.FrameTime, this.supports);
+		}
 		if (!stance && !this.local.Animating) return null;
 
 		if (this.local.SampleMotion(player, this.FrameTime, out _) is { } dt) this.local.UpdatePose(player, stance, dt);

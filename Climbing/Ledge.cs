@@ -24,7 +24,7 @@ public sealed record Ledge {
 	public string? Provider => this.Moving?.Provider;
 	public HandholdId? SurfaceId => this.Moving?.Id.Copy();
 	public bool OnPiton => this.Piton != null;
-	public bool OnBeam { get; internal init; }
+	public bool OnBeam => this.Provider == BeamGrip.Code;
 	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
 	public Handhold Handhold { get; internal init; } = Handhold.Default;
 	public double Top { get; internal init; }
@@ -42,24 +42,18 @@ public sealed record Ledge {
 		this.EdgeMax = this.EdgeMin + 1;
 	}
 
-	internal static Ledge OnSupportBeam(BlockPos anchor, int blockId, Vec3d point) =>
-		new(anchor.X, anchor.Y, anchor.Z, anchor.dimension, blockId, 0, 1, point.X, point.Z) {
-			OnBeam = true, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X
-		};
-
 	internal bool SameBlock(Ledge? other) => other != null && this.X == other.X && this.Y == other.Y && this.Z == other.Z &&
 		this.Dimension == other.Dimension && this.BlockId == other.BlockId;
 
-	internal bool HasSupport(EntityPlayer player, BlockPos? pos, Vec3d? point, out Piton? piton) {
+	internal bool HasSupport(EntityPlayer player, BlockPos? pos, Vec3d? point, out Piton? piton, CollisionScene.Batch? batch = null) {
 		piton = null;
 		if (this.Dimension != player.Pos.Dimension) return false;
-		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _);
+		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _, batch);
 
 		pos ??= new BlockPos(this.X, this.Y, this.Z, this.Dimension);
 		if (this.SailPoint is { } local) return WindmillGrip.Support(player.World, this, pos, local) != null;
 
 		var blocks = player.World.BlockAccessor;
-		if (this.OnBeam) return BeamGrip.Supports(blocks, pos, this);
 		var block = blocks.GetBlock(pos);
 		if (block.Id != this.BlockId || !GripBlocks.CanGrip(block)) return false;
 

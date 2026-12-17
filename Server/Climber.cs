@@ -202,7 +202,7 @@ internal sealed class Climber {
 					box.Z2 > pos.Z + body.Z1 && box.Z1 < pos.Z + body.Z2) return true;
 			}
 		}
-		return false;
+		return CollisionScene.HasFooting(player, body, tolerance);
 	}
 
 	public void UpdateHunger(bool value) {

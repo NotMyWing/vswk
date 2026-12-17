@@ -46,7 +46,6 @@ public sealed partial class VintageKnuckleSystem {
 			transpiler: new(VintageKnuckleSystem.HandProjection));
 		PlayerAnimations.Patch(harmony);
 
-		BeamGrip.PatchIndex(harmony, EnumAppSide.Client);
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.SpawnProjectile)),
 			postfix: new(VintageKnuckleSystem.AfterThrow));
 

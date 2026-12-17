@@ -9,6 +9,7 @@ public sealed partial class VintageKnuckleSystem {
 	private const int ClimbContactMs = 100;
 	private const float WallRayLength = 0.75f * ClimbMotion.WhiteKnuckleScale;
 
+	private CollisionScene.Batch? gripSupports;
 	private bool nativeStep, checkedAim, stepStarted;
 	private bool landedBeforeGrip;
 	private float? unwrappedCameraYaw;
@@ -97,10 +98,20 @@ public sealed partial class VintageKnuckleSystem {
 		this.stepDistance = pos.Motion.Length() * this.stepTicks;
 	}
 
+	private CollisionScene.Batch? SupportBatch(Ledge? left, Ledge? right) =>
+		left?.Moving?.Owner != null && right?.Moving?.Owner != null ? this.gripSupports ??= new() : null;
+
+	private void CheckGripSupports(EntityPlayer player) {
+		using var batch = this.SupportBatch(this.left.Hold, this.right.Hold);
+		var supported = this.left.CheckSupport(player, true, batch);
+		this.right.CheckSupport(player, false, batch, supported);
+	}
+
 	private HangStep? PrepareHang(EntityPlayer player, EntityPos pos, EntityControls controls, bool hasInput, float dt) {
 		float scale = LedgeFinder.ModelScale(player);
-		var leftHand = this.HangingGrip(player, this.left, pos.Dimension, scale, dt);
-		var rightHand = this.HangingGrip(player, this.right, pos.Dimension, scale, dt);
+		using var batch = this.SupportBatch(this.left.Hold, this.right.Hold);
+		var leftHand = this.HangingGrip(player, this.left, pos.Dimension, scale, dt, batch);
+		var rightHand = this.HangingGrip(player, this.right, pos.Dimension, scale, dt, batch);
 		if (leftHand is null && rightHand is null) {
 			this.pendingGripJump = null;
 			return null;
@@ -234,9 +245,10 @@ public sealed partial class VintageKnuckleSystem {
 		return wall.Y <= 0 && intoWall < 0 ? velocity - wall * intoWall : velocity;
 	}
 
-	private HangingHand? HangingGrip(EntityPlayer player, Grip hand, int dimension, float scale, float dt) {
+	private HangingHand? HangingGrip(EntityPlayer player, Grip hand, int dimension, float scale, float dt,
+		CollisionScene.Batch? batch) {
 		if (hand.Hold is not { } hold) return null;
-		if (hold.Dimension != dimension || Handholds.Resolve(player.World, hold, out var carry) is not { } lip) {
+		if (hold.Dimension != dimension || Handholds.ResolveAt(player.World, hold, out var carry, batch) is not { } lip) {
 			hand.LoseSupport();
 			return null;
 		}
@@ -282,7 +294,7 @@ public sealed partial class VintageKnuckleSystem {
 				if (new CollisionBox(x, y, z, block, part).BlocksSight(eye, end)) return true;
 			}
 		}
-		return false;
+		return CollisionScene.FacesWall(player, eye, end);
 	}
 
 	private Vector3 ClimbContact(EntityPlayer player) {

@@ -5,7 +5,7 @@ namespace VintageKnuckle;
 
 [ProtoContract]
 internal sealed class GripChange {
-	public const string Channel = "vintageknuckle-grips-v13";
+	public const string Channel = "vintageknuckle-grips-v14";
 	[ProtoMember(1)] public int Revision;
 	[ProtoMember(2)] public bool Stance;
 	[ProtoMember(3)] public int Dimension;

@@ -181,7 +181,7 @@ internal static class GripSweep {
 						this.moving.Clear();
 						return;
 					}
-					if (target.Surface.Grip is { DamageOnTouch: > 0 }) continue;
+					if (target.Surface.Obstacle || target.Surface.Grip is { DamageOnTouch: > 0 }) continue;
 					if (target.Intersect(ray, padding, out _)) this.moving.Add(target);
 				}
 				foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Segments)) {
@@ -189,8 +189,7 @@ internal static class GripSweep {
 						this.shafts.Add((target.Surface.Segment(ray.Eye), target.Surface.Id.EntityId));
 				}
 			}
-			BeamGrip.CollectSegments(ray.Eye, search.Beams(ray.Eye, ray.Range + movement), this.shafts);
-			foreach (var mill in NearbyGrips.Find(player, ray).Windmills) {
+			foreach (var mill in search.Windmills(ray)) {
 				if (mill.ForSweep(ray, movement) is not { } sail) continue;
 				for (int face = 0; face < sail.Shape.Faces.Length; face++) {
 					if (sail.CanAim(face, ray, Vector3.Zero, movement, angle)) this.sails.Add((sail, face));
@@ -322,7 +321,7 @@ internal static class GripSweep {
 			var end = GripSegment.Offset(this.EndEye, origin);
 			foreach (var shadow in this.search.Shadows) {
 				if (ignore != 0 && shadow.Entity.EntityId == ignore) continue;
-				if (shadow.Entity is EntityProjectileBase || shadow.PassesInside(this.StartEye, this.EndEye)) continue;
+				if (shadow.PassesInside(this.StartEye, this.EndEye)) continue;
 				var box = shadow.Bounds;
 				var min = GripSegment.Offset(box.X1, box.Y1, box.Z1, origin);
 				var max = GripSegment.Offset(box.X2, box.Y2, box.Z2, origin);
@@ -338,6 +337,19 @@ internal static class GripSweep {
 				var min = GripSegment.Offset(box.X1, box.Y1, box.Z1, origin);
 				var max = GripSegment.Offset(box.X2, box.Y2, box.Z2, origin);
 				if (Candidates.Hides(start, end, min, max, corners)) return true;
+			}
+			if (this.search.Moving is not { } moving) return false;
+
+			Span<Vector3> local = stackalloc Vector3[8];
+			foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Targets)) {
+				if (!target.Surface.Obstacle && target.Surface.Grip is not { DamageOnTouch: > 0 }) continue;
+
+				ref readonly var surface = ref target.Surface;
+				var center = GripSegment.Offset(surface.Center, origin);
+				var inverse = Quaternion.Conjugate(surface.Rotation);
+				for (int i = 0; i < corners.Length; i++) local[i] = Vector3.Transform(corners[i] - center, inverse);
+				var half = surface.HalfSize - new Vector3((float)CollisionBox.ContactTolerance);
+				if (Candidates.Hides(surface.Local(this.StartEye), surface.Local(this.EndEye), -half, half, local[..corners.Length])) return true;
 			}
 			return false;
 		}

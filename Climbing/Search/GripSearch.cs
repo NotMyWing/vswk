@@ -20,8 +20,8 @@ internal sealed partial class GripSearch : IDisposable {
 	private readonly BlockPos pos = new(0);
 	private readonly Vec3d beamCenter = new();
 	private readonly List<BeamGrip.Beam> beams = [];
-	private readonly List<BEBehaviorSupportBeam> beamHolders = [];
 	private double beamRadius;
+	private readonly List<WindmillGrip> rotors = [];
 
 	public GripSweep.Candidates Candidates => this.candidates ??= new();
 	public readonly Vec3d Eye = new(), End = new(), SightPoint = new();
@@ -103,6 +103,16 @@ internal sealed partial class GripSearch : IDisposable {
 		return new Shape(block, parts, selection, GripBlocks.CanGripSurface(block, pos), damaging);
 	}
 
+	internal List<WindmillGrip> Windmills(GripRay ray) {
+		var chunks = HandholdChunks.For(this.Player.World);
+		chunks.Refresh(this.Player.World, this.Player.Pos.Dimension, ray.Eye.X, ray.Eye.Y, ray.Eye.Z, ray.Range);
+
+		// checking sight to a sail can refresh the beam search mid-loop
+		this.rotors.Clear();
+		this.rotors.AddRange(chunks.Rotors);
+		return this.rotors;
+	}
+
 	public List<BeamGrip.Beam> Beams(Vec3d eye, double range) {
 		double room = this.beamRadius - range;
 		if (room >= 0 && this.beamRadius > 0 && this.beamCenter.SquareDistanceTo(eye) <= room * room) return this.beams;
@@ -110,23 +120,8 @@ internal sealed partial class GripSearch : IDisposable {
 		this.beamCenter.Set(eye);
 		this.beamRadius = range + 1;
 		this.beams.Clear();
-		BeamGrip.CollectNearbyAnchors(this.Player, eye, this.beamRadius, this.beamHolders);
-		foreach (var holder in this.beamHolders) {
-			if (holder.Beams is not { } placed) continue;
-			var pos = holder.Blockentity.Pos;
-			var local = new Vector3((float)(eye.X - pos.X), (float)(eye.Y - pos.Y), (float)(eye.Z - pos.Z));
-			foreach (var beam in placed) {
-				var sections = BeamPath.For(beam);
-				var bounds = BeamPath.CrossSection(this.Player.Api, beam.Block);
-				double width = Math.Max(Math.Abs(bounds.X), Math.Abs(bounds.Z)) + Math.Max(Math.Abs(bounds.Y), Math.Abs(bounds.W));
-				double rangeSq = (this.beamRadius + width) * (this.beamRadius + width);
-				foreach (var section in sections) {
-					if (section.DistanceSquared(local) > rangeSq) continue;
-					this.beams.Add(new BeamGrip.Beam(pos, beam.BlockId, sections, bounds));
-					break;
-				}
-			}
-		}
+		if (this.Providers?.GetValueOrDefault(BeamGrip.Code) is BeamGrip provider)
+			provider.Gather(this.Player.World, this.Player.Pos.Dimension, eye, this.beamRadius, this.beams);
 		return this.beams;
 	}
 
@@ -150,8 +145,8 @@ internal sealed partial class GripSearch : IDisposable {
 		this.Spears.Clear();
 		this.radius = 0;
 		this.beams.Clear();
-		this.beamHolders.Clear();
 		this.beamRadius = 0;
+		this.rotors.Clear();
 		GripSearch.active = this.previous;
 		this.previous = GripSearch.spare;
 		GripSearch.spare = this;

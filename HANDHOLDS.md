@@ -28,6 +28,12 @@ I've also increased `drag` from 10 to 50, which dampens your swing considerably.
 
 See [Handhold.cs](Climbing/Handhold.cs) for the full list of properties and their defaults.
 
+### Can I change the sound?
+
+By default, grabbing a block plays the sound of breaking it. If you'd rather your very expensive machine didn't sound like it just broke, add `"gripSound": "example:sounds/clink.ogg"` to `vintageKnuckleGrip`.
+
+If you're supplying the handhold yourself, set `GripSound` on your `Handhold` to an `AssetLocation`.
+
 ### What if I'd like the player to let go?
 
 Say you've got a lit torch. For whatever reason, the player would like to hang onto it.
@@ -106,7 +112,16 @@ Try it on the block of granite you've just mined. You'll get the original ledge 
 
 Can I make my lift climbable?
 
-Yes. Let's give it a handrail and follow one end of it upstairs. I'm assuming you already have a working lift, that the lift itself is an entity and that it doesn't rotate.
+Try grabbing it first. You might be done.
+
+If your version of VS has `IWorldAccessor.CollisionScene`, VK looks for solid, transformed colliders in it. Grab the lift and check `ledge.Provider`. If you got `"vintageknuckle:scene"`, feel free to skip the rest of this page.
+
+- If the lift is an entity, give the collider an `OwnerEntityId` and an `OwnerColliderCode`. Keep the boxes in the same order when the lift moves.
+- If it's a block, give it a `SelectionPosition` and each box its own selection index. That includes boxes on *other* colliders belonging to the same block. At least part of the collider has to stay within 16 blocks of the block.
+
+An anonymous collider will still get in the way. Good luck grabbing the wall through your lift.
+
+Now say the lift has a handrail you'd like to grab, but it doesn't have a collision box. Let's give it a handhold and follow one end of it upstairs. I'm assuming the lift itself is an entity and that it doesn't rotate.
 
 ### `HandholdId`
 
@@ -117,6 +132,8 @@ We'll need a way to tell which handrail we're talking about. For now we have exa
 - `Index` defaults to 0 and can't be negative.
 
 Say you've got a handrail on either side of the lift. Both belong to the same entity and both are called `rail`. Give the one on the left an `Index` of 0 and the one on the right an `Index` of 1. Feel free to do it the other way around. Just make sure the same ID gets you the same handrail upstairs.
+
+For a block example, grab the far end of a [support beam](Climbing/Providers/BeamGrip.cs). `ledge.Provider` is `"vintageknuckle:beam"`, `ledge.SurfaceId?.Owner` is where you placed the beam and `ledge.Position` is where your hand went. These can be several blocks apart.
 
 ### `HandholdSurface`
 

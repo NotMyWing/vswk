@@ -13,6 +13,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private Harmony? harmony;
 	private long tick, pitonTick;
 	private readonly List<Piton> slipping = [];
+	private readonly CollisionScene.Batch gripSupports = new();
 	private readonly Dictionary<string, Climber> climbers = new();
 	private readonly ConditionalWeakTable<EntityPlayer, ClimberFall> falls = new();
 	private readonly ConditionalWeakTable<EntityPlayer, PitonPlacement.Cooldown> mainHandPlacements = new();
@@ -52,7 +53,6 @@ public sealed class VintageKnuckleServer : ModSystem {
 			prefix: new(VintageKnuckleServer.CanUseTongs));
 		GripSlots.Patch(harmony, new(VintageKnuckleServer.CheckHandSlot), new(VintageKnuckleServer.CanFlipSlots));
 
-		BeamGrip.PatchIndex(harmony, EnumAppSide.Server);
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.CanCollect)),
 			postfix: new(VintageKnuckleServer.CheckSpearPickup));
 		harmony.Patch(AccessTools.Method(typeof(EntityItem), nameof(EntityItem.CanCollect)),
@@ -535,8 +535,10 @@ public sealed class VintageKnuckleServer : ModSystem {
 		int left = 0, right = 0;
 		bool settled = this.ResolvePending(climber, ref left, ref right);
 		if (tickSeconds is { } dt) {
-			this.CheckSupport(climber, true, dt, ref left);
-			this.CheckSupport(climber, false, dt, ref right);
+			using (this.gripSupports) {
+				this.CheckSupport(climber, true, dt, ref left);
+				this.CheckSupport(climber, false, dt, ref right);
+			}
 		}
 		this.FinishGrips(climber, left, right, settled, periodic: true);
 	}
@@ -555,7 +557,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var hand = left ? climber.Left : climber.Right;
 		if (hand.Hold is not { } hold) return;
 		var player = climber.Entity;
-		bool supported = VintageKnuckleServer.Supported(climber, hand, out var piton);
+		bool supported = VintageKnuckleServer.Supported(climber, hand, out var piton, this.gripSupports);
 		if (supported && piton != null) {
 			if (piton.Load(climber.Owner, this.pitonTick, dt)) this.slipping.Add(piton);
 			supported = piton.Security > 0;
@@ -573,13 +575,13 @@ public sealed class VintageKnuckleServer : ModSystem {
 		revision = hand.Revision;
 	}
 
-	private static bool Supported(Climber climber, Climber.Hand hand, out Piton? piton) {
+	private static bool Supported(Climber climber, Climber.Hand hand, out Piton? piton, CollisionScene.Batch? batch = null) {
 		piton = null;
 		var player = climber.Entity;
 		if (hand.Hold is not { } hold || player.Pos.Dimension != hold.Dimension || !climber.CanClimb || !climber.CanCatch(hand)) return false;
 
 		if (hold.Moving is { } anchor) {
-			if (!anchor.Resolve(player.World, hold.Dimension, out var surface)) return false;
+			if (!anchor.Resolve(player.World, hold.Dimension, out var surface, batch)) return false;
 
 			var point = surface.WorldPoint(anchor.Offset);
 			return LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.HoldAllowance);

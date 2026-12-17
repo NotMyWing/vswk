@@ -327,7 +327,9 @@ internal sealed class WindmillGrip {
 		double sightRange = Math.Sqrt(farthest);
 		if (!search.CollectBoxes(search.SightPoint.Set(low), search.End.Set(high))) return false;
 		search.Beams(eye, sightRange);
-		search.Entities(new GripRay(eye, default, (float)sightRange));
+		var ray = new GripRay(eye, default, (float)sightRange);
+		search.Entities(ray);
+		search.Moving?.Gather(ray);
 		var live = sail.Position;
 		if (!search.Visible(eye, live)) return false;
 		while (replay.NextReachable(player, sail, allowance, from, catching: true, out point)) {

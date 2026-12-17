@@ -9,10 +9,8 @@ internal static class GripValidation {
 		waitForPosition = false;
 		if (request.Touch && request.SweptFrom != null) return null;
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
-		if (request.OnBeam && request.OnSail) return null;
-		if (request.Target != null && (request.OnBeam || request.OnSail)) return null;
-		if (request.Moving != null &&
-			(request.OnBeam || request.OnSail || request.Target != null || request.BlockId != 0)) return null;
+		if (request.OnSail && request.Target != null) return null;
+		if (request.Moving != null && (request.OnSail || request.Target != null || request.BlockId != 0)) return null;
 
 		using var search = GripSearch.OpenRay(player);
 		search.Eye.Set(LedgeFinder.ReachOrigin(player, from));
@@ -41,7 +39,6 @@ internal static class GripValidation {
 			return null;
 		}
 
-		if (request.OnBeam) return BeamGrip.CheckGrip(search, request, target, out waitForPosition);
 		if ((uint)request.Face >= BlockFacing.HORIZONTALS.Length) return null;
 
 		var pos = new BlockPos(request.X, request.Y, request.Z, player.Pos.Dimension);

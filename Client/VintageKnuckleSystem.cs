@@ -286,8 +286,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if ((this.stance || this.Holding) && (!canMove || KnuckleConfig.Game.TimeswitchBlocksClimbing(this.hotbar))) this.Stop();
 
 		var dimension = player.Pos.Dimension;
-		this.left.CheckSupport(player, true);
-		this.right.CheckSupport(player, false);
+		this.CheckGripSupports(player);
 
 		int hands = (this.left.Hold != null ? 1 : 0) + (this.right.Hold != null ? 1 : 0);
 		bool moving = hasInput && controls.TriesToMove;
@@ -382,18 +381,36 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 			this.attackingWith = null;
 			this.ForwardMouse(EnumMouseButton.Left, false);
 		}
-		if (lip.Moving != null) return;
 
 		var world = this.api.World;
-		var block = lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId);
-		var selection = new BlockSelection {
-			Block = block, Position = new BlockPos(lip.X, lip.Y, lip.Z, lip.Dimension),
-			Face = BlockFacing.FromNormal(new Vec3i(lip.FaceX, 0, lip.FaceZ)),
-			HitPosition = new Vec3d(lip.HitX - lip.X, lip.Top - lip.Y, lip.HitZ - lip.Z)
-		};
-		if (block?.GetSounds(world.BlockAccessor, selection)?.Break is { } sound)
-			world.PlaySoundAt(sound, lip.HitX, lip.Top + selection.Position.InternalY - lip.Y, lip.HitZ, lip.Dimension);
+		if (VintageKnuckleSystem.GripSound(world, lip) is { Location: not null } sound)
+			world.PlaySoundAt(sound, lip.HitX, lip.Top + lip.Dimension * BlockPos.DimensionBoundary, lip.HitZ, lip.Dimension);
 	}
+
+	private static SoundAttributes? GripSound(IWorldAccessor world, Ledge lip) {
+		if (lip.Handhold.GripSound is { } sound) return VintageKnuckleSystem.GripEffect(sound);
+
+		var moving = lip.Moving;
+		if (lip.SpearId.HasValue) return null;
+		if (moving is { Provider: BeamGrip.Code })
+			return moving.Resolve(world, lip.Dimension, out var beam) ? beam.Beam?.Sounds?.Break : null;
+		if (moving is { Owner: null }) return VintageKnuckleSystem.GripEffect(CollisionScene.GripSound(world, moving.Entity));
+
+		var owner = lip.SurfaceId?.Owner;
+		var block = owner == null ? lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId) : world.BlockAccessor.GetBlock(owner);
+		if (block == null) return null;
+		if (owner != null && Handhold.For(block).GripSound is { } custom) return VintageKnuckleSystem.GripEffect(custom);
+
+		var pos = owner ?? new BlockPos(lip.X, lip.Y, lip.Z, lip.Dimension);
+		var selection = new BlockSelection {
+			Block = block, Position = pos, SelectionBoxIndex = moving?.Index ?? 0,
+			Face = moving == null ? BlockFacing.FromNormal(new Vec3i(lip.FaceX, 0, lip.FaceZ)) : BlockFacing.ALLFACES[moving.Face],
+			HitPosition = new Vec3d(lip.HitX - pos.X, lip.Top - pos.Y, lip.HitZ - pos.Z)
+		};
+		return block.GetSounds(world.BlockAccessor, selection)?.Break;
+	}
+
+	private static SoundAttributes GripEffect(AssetLocation sound) => new(sound, true) { Range = 16 };
 
 	private void PlaySlip(Ledge lip, int dimension) {
 		var pos = this.api.World.Player.Entity.Pos;

@@ -116,9 +116,13 @@ internal sealed class Grip {
 		return true;
 	}
 
-	public void CheckSupport(EntityPlayer player, bool left) {
-		if (this.Hold is not { } lip) return;
-		if (!HandCompat.CanGrip(player, left) || !lip.HasSupport(player, this.block, this.point, out _)) this.LoseSupport();
+	public Ledge? CheckSupport(EntityPlayer player, bool left, CollisionScene.Batch? batch, Ledge? supported = null) {
+		if (this.Hold is not { } lip) return null;
+		if (HandCompat.CanGrip(player, left) &&
+			(object.ReferenceEquals(lip, supported) || lip.HasSupport(player, this.block, this.point, out _, batch))) return lip;
+
+		this.LoseSupport();
+		return null;
 	}
 
 	public float BeginHoldStep(float dt) {

@@ -57,13 +57,14 @@ internal sealed partial class ClimbingAnimation {
 		public float Load => this.Contact is not { Handhold.DamageOnTouch: 0 } ? 0 :
 			GameMath.SmoothStep((float)Math.Clamp((this.lastHeld - this.caughtAt) / 0.12, 0, 1)) * (1 - this.Return);
 
-		public Vector3 WallDirection => this.Contact is { Moving: null, OnBeam: false, SailPoint: null } lip
+		public Vector3 WallDirection => this.Contact is { Moving: null, SailPoint: null } lip
 			? new Vector3(-lip.FaceX, 0, -lip.FaceZ) : Vector3.Zero;
 
 		public Vector3? BodyTarget(FastVec3d origin, Matrix4x4 toModel) => this.Contact is { Handhold.DamageOnTouch: 0 } lip
 			? Vector3.Transform(ClimbingAnimation.Relative(origin, new FastVec3d(lip.HitX, lip.Top, lip.HitZ)), toModel) : null;
 
-		public void Track(IWorldAccessor world, Ledge? grip, int dimension, double frame, EntityPlayer? observed = null) {
+		public void Track(EntityPlayer player, Ledge? grip, double frame, CollisionScene.Batch? batch, bool observed = false) {
+			int dimension = player.Pos.Dimension;
 			bool same = object.ReferenceEquals(grip, this.anchor);
 			if (same && frame == this.lastFrame && dimension == this.trackedDimension) return;
 
@@ -76,15 +77,14 @@ internal sealed partial class ClimbingAnimation {
 			}
 			this.anchor = grip?.Handhold.DamageOnTouch > 0 ? null : grip;
 
-			if (grip?.Dimension != dimension || Handholds.Resolve(world, grip, out var carry) is not { } lip) {
+			if (grip?.Dimension != dimension || Handholds.ResolveAt(player.World, grip, out var carry, batch) is not { } lip) {
 				if (this.Contact is not { } contact) return;
 
 				this.Return = GameMath.SmoothStep((float)Math.Clamp((frame - this.lastHeld) / 0.22, 0, 1));
 				if (this.Return >= 1 || contact.Dimension != dimension) this.Contact = null;
 				return;
 			}
-			if (observed is not null &&
-				!LedgeFinder.InHoldReach(observed, lip.HitX, lip.Top, lip.HitZ, KnuckleConfig.Game.HoldAllowance + 1)) {
+			if (observed && !LedgeFinder.InHoldReach(player, lip.HitX, lip.Top, lip.HitZ, KnuckleConfig.Game.HoldAllowance + 1)) {
 				this.Contact = null;
 				return;
 			}
@@ -96,7 +96,7 @@ internal sealed partial class ClimbingAnimation {
 			this.Return = 0;
 		}
 
-		public void Read(byte[]? bytes, EntityPlayer player, double frame, bool warped) {
+		public void Read(byte[]? bytes, EntityPlayer player, double frame, bool warped, CollisionScene.Batch? batch) {
 			if (warped) {
 				this.Contact = null;
 				this.Lower();
@@ -109,7 +109,7 @@ internal sealed partial class ClimbingAnimation {
 				anchor = grip?.Dimension == dimension ? grip.ToLedge(dimension) : null;
 			}
 			this.lastGrip = bytes;
-			this.Track(player.World, anchor, dimension, frame, player);
+			this.Track(player, anchor, frame, batch, observed: true);
 		}
 
 		public HangingArm Rig(EntityPlayer player, IAnimator animator) =>
@@ -135,7 +135,7 @@ internal sealed partial class ClimbingAnimation {
 			if (distance > 0) toward /= distance;
 
 			var flat = new Vector3(toward.X, 0, toward.Z);
-			bool block = lip is { Moving: null, OnBeam: false, SailPoint: null };
+			bool block = lip is { Moving: null, SailPoint: null };
 			var facing = new Vector3(lip.FaceX, 0, lip.FaceZ);
 			const float minRun = 0.55f;
 			if (block) {

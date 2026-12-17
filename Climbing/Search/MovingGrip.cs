@@ -9,6 +9,14 @@ internal static class MovingGrip {
 		internal readonly string Provider = provider;
 		internal readonly HandholdSurface Surface = surface;
 
+		internal bool SameFace(HandholdPoint anchor, Vec3d eye, Vec3d point) {
+			if (!this.Surface.Obstacle) return this.Provider == anchor.Provider && this.Surface.Id == anchor.Id;
+
+			// a provider can supply a handhold on an anonymous collider
+			return this.Surface.WorldPoint(anchor.Offset).DistanceSq(point.X, point.Y, point.Z) < 1e-12 &&
+				anchor.OnFace(this.Surface) && anchor.Exposed(this.Surface, eye);
+		}
+
 		internal bool Contains(Vec3d eye, double margin) {
 			var point = this.Surface.Local(eye);
 			var gap = this.Surface.HalfSize - Vector3.Abs(point);
@@ -67,25 +75,31 @@ internal static class MovingGrip {
 
 	internal sealed class Search(GripSearch search) {
 		private readonly Cuboidd bounds = new();
+		private CollisionScene.Batch? supports;
+		private bool placing;
+		internal CollisionScene.Batch Supports => this.supports ??= new();
 		private readonly List<HandholdSurface> surfaces = [];
 		internal readonly List<Target> Targets = [];
 		internal readonly List<Target> Segments = [];
 
 		internal void Clear() {
+			this.supports?.Dispose();
 			this.surfaces.Clear();
 			this.Targets.Clear();
 			this.Segments.Clear();
 			this.bounds.Set(0, 0, 0, 0, 0, 0);
 		}
 
-		internal void Gather(GripRay ray, double extra = 0) {
+		internal void Gather(GripRay ray, double extra = 0, bool placing = false) {
 			// exact probes in a sweep share the same scene snapshot
 			var eye = ray.Eye;
 			double radius = ray.Range + extra;
-			if (eye.X - radius >= this.bounds.X1 && eye.X + radius <= this.bounds.X2 &&
+			if (this.placing == placing &&
+				eye.X - radius >= this.bounds.X1 && eye.X + radius <= this.bounds.X2 &&
 				eye.Y - radius >= this.bounds.Y1 && eye.Y + radius <= this.bounds.Y2 &&
 				eye.Z - radius >= this.bounds.Z1 && eye.Z + radius <= this.bounds.Z2) return;
 
+			this.placing = placing;
 			this.Targets.Clear();
 			this.Segments.Clear();
 			radius += CollisionBox.ContactTolerance;
@@ -106,9 +120,10 @@ internal static class MovingGrip {
 			int dimension = player.Pos.Dimension;
 			foreach (var (code, provider) in search.Providers!) {
 				this.surfaces.Clear();
-				provider.Collect(world, dimension, this.bounds, this.surfaces);
+				if (provider is CollisionScene scene) scene.Collect(world, dimension, this.bounds, this.surfaces, this.placing, this.supports);
+				else provider.Collect(world, dimension, this.bounds, this.surfaces);
 				foreach (ref readonly var surface in CollectionsMarshal.AsSpan(this.surfaces)) {
-					if (!surface.Valid || !surface.Id.Valid(dimension) ||
+					if (!surface.Valid || !surface.Obstacle && !surface.Id.Valid(dimension) ||
 						surface.Id.EntityId != 0 && surface.Id.EntityId == player.EntityId) continue;
 					var targets = surface.IsSegment ? this.Segments : this.Targets;
 					targets.Add(new Target(code, surface));
@@ -129,8 +144,8 @@ internal static class MovingGrip {
 			if (only >= 0) return targets[only].Intersect(ray, padding, out _) ? only : -1;
 			for (int i = 0; i < targets.Length; i++) {
 				ref readonly var target = ref targets[i];
-				if (exposed != null && target.Provider == exposed.Provider && target.Surface.Id == exposed.Id) continue;
-				if (target.Intersect(ray, padding, out _)) return i;
+				if (!target.Intersect(ray, padding, out _)) continue;
+				if (exposed == null || !target.SameFace(exposed, eye, point)) return i;
 			}
 			return -1;
 		}
@@ -149,7 +164,8 @@ internal static class MovingGrip {
 			var aim = damaging ? ray with { DirectOnly = true } : ray;
 			var owner = surface.Id.EntityId == 0 ? null : player.World.GetEntityById(surface.Id.EntityId);
 			var segment = surface.Segment(ray.Eye);
-			if (segment.Find(search, aim, ref bestScore, owner) is not { } hit) continue;
+			if (segment.Find(search, aim, ref bestScore, owner,
+				surface.Beam != null ? surface.Id.Owner : null, surface.Beam?.Id ?? 0) is not { } hit) continue;
 
 			float x = Math.Clamp(surface.Local(hit).X, -surface.HalfSize.X, surface.HalfSize.X);
 			var local = new Vector3(x, 0, 0);
@@ -169,17 +185,18 @@ internal static class MovingGrip {
 		for (int i = 0; i < targets.Length; i++) {
 			if (!targets[i].Intersect(ray, 0, out var contact)) continue;
 			if (contact.At <= 0) return null;
-			if (contact.At * contact.At >= before) continue;
+			double at = contact.At + (targets[i].Surface.Obstacle ? CollisionBox.ContactTolerance : 0);
+			if (at * at >= before) continue;
 
 			nearest = i;
-			before = contact.At * contact.At;
+			before = at * at;
 			hit = contact;
 		}
 		if (nearest < 0) return null;
 
 		ref readonly var target = ref targets[nearest];
 		ref readonly var surface = ref target.Surface;
-		if (!ray.OnPress && surface.Profile.DamageOnTouch > 0) return null;
+		if (surface.Obstacle || !ray.OnPress && surface.Profile.DamageOnTouch > 0) return null;
 
 		var local = Vector3.Clamp(hit.Eye + (float)hit.At * hit.Look, -surface.HalfSize, surface.HalfSize);
 		var point = surface.WorldPoint(local);
@@ -191,7 +208,8 @@ internal static class MovingGrip {
 
 	private static bool Visible(GripSearch search, Vec3d point, in HandholdSurface surface) {
 		var owner = surface.Id.EntityId == 0 ? null : search.Player.World.GetEntityById(surface.Id.EntityId);
-		return search.Visible(search.Eye, point, search.Boxes, out _, owner, checkMoving: false);
+		return search.Visible(search.Eye, point, search.Boxes, out _, owner,
+			surface.Beam != null ? surface.Id.Owner : null, surface.Beam?.Id ?? 0, checkMoving: false);
 	}
 
 	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile) =>
@@ -204,7 +222,12 @@ internal static class MovingGrip {
 		wait = false;
 		var player = search.Player;
 		if (anchor.Entity != 0 && anchor.Entity == player.EntityId) return null;
-		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface)) return null;
+		if (anchor is { Provider: BeamGrip.Code, Owner: { } pos } &&
+			!LedgeFinder.CatchInReach(player, pos.X, pos.Y, pos.Z,
+				BeamGrip.SearchRadius + Math.Max(retryReach, KnuckleConfig.Game.CatchAllowance), from)) return null;
+
+		var batch = anchor.Owner == null ? null : search.Moving?.Supports;
+		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface, batch)) return null;
 
 		var point = surface.WorldPoint(anchor.Offset);
 		wait = LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, retryReach, from);

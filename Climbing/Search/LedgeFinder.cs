@@ -87,9 +87,8 @@ internal static class LedgeFinder {
 			ray = ray with { DirectOnly = true, RankByDepth = true, Range = bestScore };
 		}
 
-		var nearby = NearbyGrips.Find(player, ray);
-		grip = WindmillGrip.Find(search, ray, nearby.Windmills, sailStep, ref bestScore) ?? grip;
-		grip = BeamGrip.Find(search, ray, ref bestScore) ?? grip;
+		var mills = search.Windmills(ray);
+		grip = WindmillGrip.Find(search, ray, mills, sailStep, ref bestScore) ?? grip;
 		return MovingGrip.FindSegment(search, ray, bestScore) ?? grip;
 	}
 
@@ -149,6 +148,8 @@ internal static class LedgeFinder {
 	internal static bool BodyBlocked(EntityPlayer player, Vec3d start, Vec3d end) {
 		if (player.CollisionBox is not { } body) return true;
 		var delta = end.SubCopy(start);
+		if (CollisionScene.BodyBlocked(player, start, delta, body)) return true;
+
 		double longest = Math.Max(Math.Abs(delta.X), Math.Max(Math.Abs(delta.Y), Math.Abs(delta.Z)));
 		int pieces = Math.Max(1, (int)Math.Ceiling(longest / 4));
 		var from = start;

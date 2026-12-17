@@ -19,7 +19,6 @@ internal sealed class GripPoint {
 	[ProtoMember(11)] public float EdgeEnd;
 	[ProtoMember(12)] public int Dimension;
 	[ProtoMember(13)] public bool OnSail;
-	[ProtoMember(14)] public bool OnBeam;
 	[ProtoMember(15)] public Vec3f? SweptFrom;
 	[ProtoMember(16)] public PitonTarget? Target;
 	[ProtoMember(17)] public bool Touch;
@@ -54,7 +53,7 @@ internal sealed class GripPoint {
 	public static GripPoint ForObservers(Ledge lip) {
 		var point = GripPoint.FromLedge(lip);
 		point.Dimension = lip.Dimension;
-		if (point.OnSail || point.OnBeam) return point;
+		if (point.OnSail) return point;
 
 		int along = lip.FaceX == 0 ? lip.X : lip.Z;
 		point.EdgeStart = (float)(lip.EdgeMin - along);
@@ -73,11 +72,10 @@ internal sealed class GripPoint {
 		}
 
 		point.Moving = lip.Moving;
-		point.OnBeam = lip.OnBeam;
 		point.AcrossX = (float)(lip.HitX - lip.X);
 		point.Height = (float)(lip.Top - lip.Y);
 		point.AcrossZ = (float)(lip.HitZ - lip.Z);
-		if (!point.OnBeam) point.Face = BlockFacing.FromNormal(new Vec3i(lip.FaceX, 0, lip.FaceZ)).Index;
+		point.Face = BlockFacing.FromNormal(new Vec3i(lip.FaceX, 0, lip.FaceZ)).Index;
 		return point;
 	}
 
@@ -89,7 +87,6 @@ internal sealed class GripPoint {
 		}
 
 		var point = this.Position;
-		if (this.OnBeam) return Ledge.OnSupportBeam(new BlockPos(this.X, this.Y, this.Z, dimension), this.BlockId, point);
 		var n = BlockFacing.ALLFACES[this.Face].Normali;
 		var along = n.X == 0 ? this.X : this.Z;
 		return new Ledge(this.X, this.Y, this.Z, dimension, this.BlockId, n.X, n.Z, point.X, point.Z) {

@@ -20,6 +20,9 @@ public readonly record struct HandholdSurface(HandholdId Id, FastVec3d Center, V
 	public Vector3 AngularVelocity { get; init; }
 	public Handhold? Grip { get; init; }
 	public bool AllowPitons { get; init; }
+	internal Block? Beam { get; init; }
+	internal object? Collider { get; init; }
+	internal bool Obstacle { get; init; }
 
 	public Vector3 Local(Vec3d point) =>
 		Vector3.Transform(-GripSegment.Offset(this.Center, point), Quaternion.Conjugate(this.Rotation));
@@ -33,8 +36,11 @@ public readonly record struct HandholdSurface(HandholdId Id, FastVec3d Center, V
 
 	public Vector3 Motion(Vec3d point) => this.MotionAt(new FastVec3d(point.X, point.Y, point.Z));
 
-	internal Vector3 MotionAt(FastVec3d point) =>
-		this.Velocity + Vector3.Cross(this.AngularVelocity, GripSegment.Offset(point, this.Center));
+	internal Vector3 MotionAt(FastVec3d point) {
+		if (this.Collider != null) return CollisionScene.Velocity(this.Collider, point);
+
+		return this.Velocity + Vector3.Cross(this.AngularVelocity, GripSegment.Offset(point, this.Center));
+	}
 
 	internal bool IsSegment => this.HalfSize.Y == 0;
 

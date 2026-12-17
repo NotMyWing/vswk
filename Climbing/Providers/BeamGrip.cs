@@ -1,155 +1,112 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
-using HarmonyLib;
 using Vintagestory.API.Common;
-using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
-internal static class BeamGrip {
-	public const int MaxLength = 20;
-	private static readonly ConditionalWeakTable<IWorldAccessor, AnchorIndex> Loaded = new();
+internal sealed class BeamGrip(HandholdChunks chunks) : IHandholdProvider {
+	internal const string Code = "vintageknuckle:beam";
+	private const int MaxLength = 20;
+	internal const int SearchRadius = BeamGrip.MaxLength + 2;
+	private readonly Vec3d center = new();
 
-	internal readonly record struct Beam(BlockPos Anchor, int BlockId, GripSegment[] Sections, Vector4 Bounds);
-
-	private sealed class AnchorIndex {
-		public readonly Dictionary<(int X, int Y, int Z, int Dimension), HashSet<BEBehaviorSupportBeam>> Chunks = new();
-	}
-
-	public static void PatchIndex(Harmony harmony, EnumAppSide side) {
-		bool client = side == EnumAppSide.Client;
-		var refresh = new HarmonyMethod(client ? BeamGrip.LoadClient : BeamGrip.LoadServer);
-		var unload = new HarmonyMethod(client ? BeamGrip.UnloadClient : BeamGrip.UnloadServer);
-		var type = typeof(BEBehaviorSupportBeam);
-		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.Initialize)), postfix: refresh);
-		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.AddBeam)), postfix: refresh);
-		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.BreakBeam)), postfix: refresh);
-		harmony.Patch(AccessTools.DeclaredMethod(type, nameof(BEBehaviorSupportBeam.FromTreeAttributes)), postfix: refresh);
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(BlockEntityBehavior), nameof(BlockEntityBehavior.OnBlockRemoved)), prefix: unload);
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(BlockEntityBehavior), nameof(BlockEntityBehavior.OnBlockUnloaded)), prefix: unload);
-	}
-
-	private static void LoadClient(BEBehaviorSupportBeam __instance) => BeamGrip.Index(__instance, EnumAppSide.Client, true);
-	private static void LoadServer(BEBehaviorSupportBeam __instance) => BeamGrip.Index(__instance, EnumAppSide.Server, true);
-	private static void UnloadClient(BlockEntityBehavior __instance) => BeamGrip.Index(__instance, EnumAppSide.Client, false);
-	private static void UnloadServer(BlockEntityBehavior __instance) => BeamGrip.Index(__instance, EnumAppSide.Server, false);
-
-	private static int Chunk(double coordinate) => (int)Math.Floor(coordinate / GlobalConstants.ChunkSize);
-
-	private static void Index(BlockEntityBehavior behavior, EnumAppSide side, bool add) {
-		if (behavior is not BEBehaviorSupportBeam beam || beam.Api?.Side != side) return;
-		var world = beam.Api.World;
-		add &= beam.Beams is { Length: > 0 };
-		if (!add && !BeamGrip.Loaded.TryGetValue(world, out _)) return;
-		var pos = beam.Blockentity.Pos;
-		var chunk = (BeamGrip.Chunk(pos.X), BeamGrip.Chunk(pos.Y), BeamGrip.Chunk(pos.Z), pos.dimension);
-		var index = BeamGrip.Loaded.GetOrCreateValue(world).Chunks;
-		lock (index) {
-			if (add) {
-				if (!index.TryGetValue(chunk, out var anchors)) index[chunk] = anchors = new();
-				anchors.Add(beam);
-			} else if (index.TryGetValue(chunk, out var anchors)) {
-				anchors.Remove(beam);
-				if (anchors.Count == 0) index.Remove(chunk);
-			}
-		}
-	}
-
-	internal static void CollectNearbyAnchors(EntityPlayer player, Vec3d eye, double reach, List<BEBehaviorSupportBeam> result) {
-		result.Clear();
-		if (!BeamGrip.Loaded.TryGetValue(player.World, out var loaded)) return;
-
-		double range = BeamGrip.MaxLength + 2 + reach;
-		int minX = BeamGrip.Chunk(eye.X - range), maxX = BeamGrip.Chunk(eye.X + range);
-		int minY = BeamGrip.Chunk(eye.Y - range), maxY = BeamGrip.Chunk(eye.Y + range);
-		int minZ = BeamGrip.Chunk(eye.Z - range), maxZ = BeamGrip.Chunk(eye.Z + range);
-		int dimension = player.Pos.Dimension;
-		var index = loaded.Chunks;
-		lock (index) {
-			for (int y = minY; y <= maxY; y++)
-			for (int z = minZ; z <= maxZ; z++)
-			for (int x = minX; x <= maxX; x++) {
-				if (!index.TryGetValue((x, y, z, dimension), out var anchors)) continue;
-				foreach (var holder in anchors) {
-					var pos = holder.Blockentity.Pos;
-					if (eye.SquareDistanceTo(pos.X, pos.Y, pos.Z) <= range * range) result.Add(holder);
-				}
-			}
-		}
-	}
+	internal readonly record struct Beam(BlockPos Anchor, Block Block, BeamPath Path, Vector4 Bounds);
 
 	public static SightBlocker? Blocker(GripSearch search, Vec3d eye, Vec3d point, BlockPos? targetAnchor = null, int targetBlockId = 0) {
-		if (!BeamGrip.Loaded.TryGetValue(search.Player.World, out _)) return null;
-
 		var delta = GripSegment.Offset(point, eye);
 		foreach (var beam in search.Beams(eye, Math.Sqrt(eye.SquareDistanceTo(point)))) {
 			var pos = beam.Anchor;
-			var fromAnchor = new Vector3((float)(eye.X - pos.X), (float)(eye.Y - pos.Y), (float)(eye.Z - pos.Z));
-			if (targetAnchor != null && pos.Equals(targetAnchor) && beam.BlockId == targetBlockId && BeamGrip.Contains(beam.Sections, fromAnchor + delta)) continue;
-			foreach (var section in beam.Sections) {
+			var fromAnchor = BeamGrip.FromAnchor(eye, pos);
+			if (targetAnchor != null && pos.Equals(targetAnchor) && beam.Block.Id == targetBlockId &&
+				BeamGrip.Contains(beam.Path.Sections, fromAnchor + delta)) continue;
+			foreach (var section in beam.Path.Sections) {
 				if (section.BlocksSight(fromAnchor, delta, beam.Bounds)) return new SightBlocker(section, fromAnchor, beam.Bounds);
 			}
 		}
 		return null;
 	}
 
-	private static bool Contains(GripSegment[] sections, Vector3 point) {
+	private static Vector3 FromAnchor(Vec3d eye, BlockPos pos) =>
+		new Vector3((float)(eye.X - pos.X), (float)(eye.Y - pos.Y), (float)(eye.Z - pos.Z));
+
+	private static bool Contains(ReadOnlySpan<GripSegment> sections, Vector3 point) {
 		foreach (var section in sections) {
 			if (section.Contains(point)) return true;
 		}
 		return false;
 	}
 
-	public static void CollectSegments(Vec3d eye, List<Beam> beams, List<(GripSegment Segment, long Owner)> result) {
-		foreach (var beam in beams) {
-			var pos = beam.Anchor;
-			var origin = new Vector3((float)(pos.X - eye.X), (float)(pos.Y - eye.Y), (float)(pos.Z - eye.Z));
-			foreach (var section in beam.Sections) result.Add((new GripSegment(origin + section.Start, origin + section.End), 0));
-		}
-	}
+	internal void Gather(IWorldAccessor world, int dimension, Vec3d eye, double range, List<Beam> beams) {
+		chunks.Refresh(world, dimension, eye.X, eye.Y, eye.Z, range);
+		double reach = BeamGrip.SearchRadius + range;
+		foreach (var holder in chunks.Beams) {
+			if (holder.Beams is not { Length: > 0 } placed) continue;
+			var pos = holder.Blockentity.Pos;
+			if (eye.SquareDistanceTo(pos.X, pos.Y, pos.Z) > reach * reach ||
+				world.BlockAccessor.GetBlockEntity(pos) != holder.Blockentity) continue;
 
-	public static Ledge? Find(GripSearch search, GripRay ray, ref float bestScore) {
-		Ledge? best = null;
-		foreach (var beam in search.Beams(ray.Eye, ray.Range)) {
-			var block = search.Player.World.BlockAccessor.GetBlock(beam.BlockId);
-			bool damaging = Handhold.For(block).DamageOnTouch > 0;
-			if (damaging && !ray.OnPress) continue;
-
-			var aim = damaging ? ray with { DirectOnly = true } : ray;
-			var pos = beam.Anchor;
-			var origin = new Vector3((float)(pos.X - ray.Eye.X), (float)(pos.Y - ray.Eye.Y), (float)(pos.Z - ray.Eye.Z));
-			foreach (var section in beam.Sections) {
-				var segment = new GripSegment(origin + section.Start, origin + section.End);
-				if (segment.Find(search, aim, ref bestScore, anchor: pos, targetBlockId: beam.BlockId) is { } point)
-					best = Ledge.OnSupportBeam(pos, beam.BlockId, point);
+			var local = BeamGrip.FromAnchor(eye, pos);
+			foreach (var beam in placed) {
+				if (beam.Block == null) continue;
+				var path = BeamPath.For(beam);
+				var bounds = BeamPath.CrossSection(holder.Api, beam.Block);
+				double width = Math.Max(Math.Abs(bounds.X), Math.Abs(bounds.Z)) + Math.Max(Math.Abs(bounds.Y), Math.Abs(bounds.W));
+				double rangeSq = (range + width) * (range + width);
+				foreach (var section in path.Sections) {
+					if (section.DistanceSquared(local) > rangeSq) continue;
+					beams.Add(new Beam(pos, beam.Block, path, bounds));
+					break;
+				}
 			}
 		}
-		return best;
 	}
 
-	public static bool Supports(IBlockAccessor world, BlockPos anchor, Ledge hold) {
-		var point = new Vector3((float)(hold.HitX - anchor.X), (float)(hold.Top - anchor.Y), (float)(hold.HitZ - anchor.Z));
-		const int maxOffset = BeamGrip.MaxLength + 2;
-		if (point.LengthSquared() > maxOffset * maxOffset) return false;
-		if (world.GetBlockEntity(anchor)?.GetBehavior<BEBehaviorSupportBeam>()?.Beams is not { } beams) return false;
+	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) {
+		if (GripSearch.For(world, dimension) is not { } search) return;
+
+		var eye = this.center.Set((bounds.X1 + bounds.X2) / 2, (bounds.Y1 + bounds.Y2) / 2, (bounds.Z1 + bounds.Z2) / 2);
+		double range = Math.Max(bounds.Width, Math.Max(bounds.Height, bounds.Length)) / 2;
+		foreach (var beam in search.Beams(eye, range)) {
+			var pos = beam.Anchor;
+			var local = BeamGrip.FromAnchor(eye, pos);
+			for (int i = 0; i < beam.Path.Sections.Length; i++) {
+				if (beam.Path.Sections[i].DistanceSquared(local) > range * range) continue;
+				var id = new HandholdId(0, beam.Path.Part, i, beam.Anchor);
+				results.Add(BeamGrip.Surface(id, beam.Path.Sections[i], beam.Block));
+			}
+		}
+	}
+
+	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) {
+		surface = default;
+		if (id.EntityId != 0 || id.Owner is not { } pos || pos.dimension != dimension ||
+			world.BlockAccessor.GetBlockEntity(pos)?.GetBehavior<BEBehaviorSupportBeam>()?.Beams is not { } beams) return false;
 
 		foreach (var beam in beams) {
-			if (beam.BlockId != hold.BlockId) continue;
-			if (BeamGrip.Contains(BeamPath.For(beam), point)) return true;
+			if (beam.Block == null) continue;
+			var path = BeamPath.For(beam);
+			if (path.Part != id.Part || (uint)id.Index >= path.Sections.Length) continue;
+
+			surface = BeamGrip.Surface(id, path.Sections[id.Index], beam.Block);
+			return true;
 		}
 		return false;
 	}
 
-	public static Ledge? CheckGrip(GripSearch search, GripPoint request, Vec3d point, out bool waitForPosition) {
-		var player = search.Player;
-		waitForPosition = false;
-		var pos = new BlockPos(request.X, request.Y, request.Z, player.Pos.Dimension);
-		var hold = Ledge.OnSupportBeam(pos, request.BlockId, point);
-		if (!BeamGrip.Supports(player.World.BlockAccessor, pos, hold)) return null;
+	private static HandholdSurface Surface(HandholdId id, GripSegment section, Block block) {
+		var pos = id.Owner!;
+		var offset = (section.Start + section.End) / 2;
+		var center = new FastVec3d(pos.X + (double)offset.X, pos.Y + (double)offset.Y, pos.Z + (double)offset.Z);
+		var axis = section.End - section.Start;
+		float length = axis.Length();
+		if (length == 0) return default;
 
-		waitForPosition = !search.VisibleAt(point, anchor: pos, blockId: request.BlockId);
-		return waitForPosition ? null : hold;
+		axis /= length;
+		var up = Math.Abs(axis.Y) < 0.99f ? Vector3.UnitY : Vector3.UnitZ;
+		var rotation = Quaternion.CreateFromRotationMatrix(Matrix4x4.CreateWorld(Vector3.Zero, Vector3.Cross(up, axis), up));
+		return new HandholdSurface(id, center, new Vector3(length / 2, 0, 0), rotation) {
+			Grip = Handhold.For(block), Beam = block
+		};
 	}
 }

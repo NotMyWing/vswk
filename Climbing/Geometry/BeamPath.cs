@@ -9,10 +9,6 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal sealed class BeamPath {
-	private delegate MeshData BeamMesh(Vec3f start, Vec3f end, BlockFacing face, MeshData[] sections, float slump);
-	private delegate MeshData ScaledBeamMesh(Vec3f start, Vec3f end, BlockFacing face, MeshData[] sections, float slump, float scale);
-
-	private static readonly BeamMesh GenerateMesh = BeamPath.BindMeshGenerator();
 	private static readonly Vector4 DefaultBounds = new(-0.125f, -0.125f, 0.125f, 0.125f);
 	private static readonly ConditionalWeakTable<PlacedBeam, BeamPath> Paths = new();
 	private static readonly ConditionalWeakTable<ICoreAPI, ConcurrentDictionary<AssetLocation, Vector4>> Bounds = new();
@@ -21,31 +17,31 @@ internal sealed class BeamPath {
 		BeamPath.CenterLine(0.25f), BeamPath.CenterLine(0.5f), BeamPath.CenterLine(0.75f), BeamPath.Whole[0]
 	];
 
-	private (Vector3 Start, Vector3 End, float Slump, bool Partial)? shape;
-	private GripSegment[] sections = [];
+	private (Vector3 Start, Vector3 End, float Slump, bool Partial, int BlockId, int Facing)? shape;
+	internal string Part { get; private set; } = "";
+	internal GripSegment[] Sections { get; private set; } = [];
 
-	public static GripSegment[] For(PlacedBeam beam) {
+	internal static BeamPath For(PlacedBeam beam) {
 		var path = BeamPath.Paths.GetOrCreateValue(beam);
 		var start = new Vector3(beam.Start.X, beam.Start.Y, beam.Start.Z);
 		var end = new Vector3(beam.End.X, beam.End.Y, beam.End.Z);
 		bool partial = beam.Block is BlockSupportBeam { PartialEnds: true };
-		var shape = (start, end, beam.SlumpPerMeter, partial);
-		if (path.shape == shape) return path.sections;
+		var shape = (start, end, beam.SlumpPerMeter, partial, beam.BlockId, beam.FacingIndex);
+		if (path.shape == shape) return path;
 
 		Vector3 delta = end - start;
-		path.sections = beam.SlumpPerMeter == 0 && delta.LengthSquared() >= 1.125f * 1.125f
+		path.Sections = beam.SlumpPerMeter == 0 && delta.LengthSquared() >= 1.125f * 1.125f
 			? [BeamPath.StraightSection(start, delta)] : BeamPath.MeshSections(beam, partial);
+		path.Part = BeamCompat.Part(beam, start, end);
 		path.shape = shape;
-		return path.sections;
+		return path;
 	}
 
 	private static GripSegment StraightSection(Vector3 start, Vector3 delta) {
-		double horizontal = Math.Sqrt((double)delta.X * delta.X + (double)delta.Z * delta.Z);
-		double length = Math.Sqrt(horizontal * horizontal + (double)delta.Y * delta.Y);
-		float yaw = (float)Math.Atan2(-delta.X, -delta.Z) + GameMath.PIHALF;
-		float pitch = (float)Math.Atan2(horizontal, -delta.Y) + GameMath.PIHALF;
-		float extend = 0.25f * Math.Max(Math.Abs(MathF.Sin(yaw) * MathF.Cos(yaw)), Math.Abs(MathF.Sin(pitch) * MathF.Cos(pitch)));
+		double length = Math.Sqrt((double)delta.X * delta.X + (double)delta.Y * delta.Y + (double)delta.Z * delta.Z);
+		float extend = BeamCompat.Extension(delta);
 
+		// the mesh skips a final section shorter than 0.01 blocks
 		double renderedEnd = length + extend;
 		double lastSection = Math.Floor(renderedEnd + extend) - extend;
 		if (renderedEnd - lastSection < 0.01) renderedEnd = lastSection;
@@ -55,7 +51,7 @@ internal sealed class BeamPath {
 	}
 
 	private static GripSegment[] MeshSections(PlacedBeam beam, bool partial) {
-		MeshData mesh = BeamPath.GenerateMesh(beam.Start, beam.End, BlockFacing.ALLFACES[beam.FacingIndex],
+		MeshData mesh = BeamCompat.GenerateMesh(beam.Start, beam.End, BlockFacing.ALLFACES[beam.FacingIndex],
 			partial ? BeamPath.Quarters : BeamPath.Whole, beam.SlumpPerMeter);
 		var sections = new GripSegment[mesh.VerticesCount / 2];
 		for (int i = 0; i < sections.Length; i++) {
@@ -66,14 +62,6 @@ internal sealed class BeamPath {
 		return sections;
 	}
 
-	private static BeamMesh BindMeshGenerator() {
-		var method = typeof(ModSystemSupportBeamPlacer).GetMethod(nameof(ModSystemSupportBeamPlacer.generateMesh))!;
-		if (method.GetParameters().Length == 5) return method.CreateDelegate<BeamMesh>();
-
-		var scaledMesh = method.CreateDelegate<ScaledBeamMesh>();
-		return (start, end, face, sections, slump) => scaledMesh(start, end, face, sections, slump, 1);
-	}
-
 	private static MeshData CenterLine(float length) {
 		var mesh = new MeshData(2, 0);
 		mesh.AddVertex(1, 0.125f, 0.5f, 0, 0);
@@ -82,6 +70,8 @@ internal sealed class BeamPath {
 	}
 
 	internal static Vector4 CrossSection(ICoreAPI api, Block? block) {
+		if (block is BlockSupportBeam beam && BeamCompat.Bounds?.Invoke(beam) is { } box)
+			return new Vector4((float)box.Y1 - 0.125f, (float)box.Z1 - 0.5f, (float)box.Y2 - 0.125f, (float)box.Z2 - 0.5f);
 		if (block?.Shape?.Base is not { } location) return BeamPath.DefaultBounds;
 
 		var cache = BeamPath.Bounds.GetOrCreateValue(api);
