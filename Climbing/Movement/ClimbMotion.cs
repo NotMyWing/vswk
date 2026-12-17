@@ -5,14 +5,12 @@ namespace VintageKnuckle;
 internal static class ClimbMotion {
 	public const float PhysicsTicksPerSecond = 60f;
 	public const float GripStepSeconds = 1f / 50;
-	public const float CarryDelaySeconds = 0.1f;
 	private const float StockStandingHeight = 1.85f;
 	public const float WhiteKnuckleScale = ClimbMotion.StockStandingHeight / 2.25f;
 	public const float GripGravity = 35f * ClimbMotion.WhiteKnuckleScale;
 	public const float GripJumpSpeed = 14f * ClimbMotion.WhiteKnuckleScale;
 	public const float FlightControl = 0.3f;
 	public const float WallOffset = 0.09f * ClimbMotion.WhiteKnuckleScale;
-	private const float CarryResponse = 2.3625f;
 	private const float BrakeResponse = 5;
 
 	public static bool RecoilBreaksGrip(Vector3 kick, Vector3 fromGrip) {
@@ -62,7 +60,7 @@ internal static class ClimbMotion {
 		var sum = left + right;
 		float lengthSq = sum.LengthSquared();
 		float limitSq = Math.Max(left.LengthSquared(), right.LengthSquared());
-		return (lengthSq <= limitSq ? sum : sum * MathF.Sqrt(limitSq / lengthSq)) * ClimbMotion.CarryResponse;
+		return lengthSq <= limitSq ? sum : sum * MathF.Sqrt(limitSq / lengthSq);
 	}
 
 	public static Vector3 Brake(Vector3 velocity, float dt) => velocity * Math.Max(0, 1 - ClimbMotion.BrakeResponse * dt);

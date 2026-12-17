@@ -72,7 +72,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static bool GripJumpAllowed(Ledge? hold, int dimension, bool groundJump) =>
-		hold is { } lip && lip.Dimension == dimension && (groundJump || lip.Handhold.AllowAirborneJump);
+		hold is { } lip && lip.Dimension == dimension && lip.Handhold.CanJump(groundJump);
 
 	private static bool AllowGliderInput([HarmonyArgument(0)] EnumEntityAction action, [HarmonyArgument(1)] bool down) =>
 		action != EnumEntityAction.Jump || !down || VintageKnuckleSystem.active is not { } mod ||
@@ -165,7 +165,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private Vector3 LaunchPendingGripJump(EntityPlayer player, EntityPos pos, Vector3 velocity, GripJump jump) {
-		pos.Motion.Set(velocity.X, velocity.Y, velocity.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
+		VintageKnuckleSystem.SetGripVelocity(pos, velocity);
 		try {
 			this.LaunchGrip(player, pos, jump, airborne: true, integrate: true);
 		} finally {
@@ -184,8 +184,11 @@ public sealed partial class VintageKnuckleSystem {
 			this.jumpedFromGrip = false;
 			return;
 		}
+
 		if (left != null) this.left.Launch(hands);
 		if (right != null) this.right.Launch(hands);
+		var carry = airborne && !jump.GroundJump ? this.ReleaseVelocity(player, pos, left, right) : Vector3.Zero;
+		this.gripCarry = this.gripCarry.Keep(this.left.Hold != null, this.right.Hold != null);
 
 		const float baseJumpSpeed = 8.2f;
 		float strength = ((left?.Handhold.Jump ?? 0) + (right?.Handhold.Jump ?? 0)) / hands;
@@ -199,6 +202,7 @@ public sealed partial class VintageKnuckleSystem {
 		pos.Motion.Y = Math.Max(Math.Max(0, pos.Motion.Y), launch * direction.Y);
 		pos.Motion.Y += Carabiner.JumpBoost(player, left?.Piton, right?.Piton);
 		pos.Motion.Z += launch * direction.Z;
+		pos.Motion.Add(carry.X, carry.Y, carry.Z);
 		if (integrate && !player.FeetInLiquid && player.Controls is { Gliding: false, IsClimbing: false }) {
 			this.TrackGripFlight(player, pos);
 			this.gripStepRemainingSeconds = ClimbMotion.GripStepSeconds;
@@ -207,6 +211,23 @@ public sealed partial class VintageKnuckleSystem {
 
 		player.talkUtil?.Talk(EnumTalkType.Thrust);
 		this.jumpVoice = player.talkUtil;
+	}
+
+	private Vector3 ReleaseVelocity(EntityPlayer player, EntityPos pos, Ledge? left, Ledge? right) {
+		if (this.left.Hold != null) left = null;
+		if (this.right.Hold != null) right = null;
+		if (left?.Moves != true && right?.Moves != true) return Vector3.Zero;
+
+		if (!this.pendingGripJump.HasValue) {
+			using var batch = this.SupportBatch(left, right);
+			return MovingGrip.JumpVelocity(player.World, left, right, batch);
+		}
+
+		// use the same platform sample the hands rode this tick
+		var released = this.gripCarry.Keep(left != null, right != null);
+		var riding = released.Velocity / ClimbMotion.PhysicsTicksPerSecond;
+		pos.Motion.Sub(riding.X, riding.Y, riding.Z);
+		return MovingGrip.LaunchMotion(released.Left ?? default, released.Right ?? default, left != null && right != null);
 	}
 
 	private static void OnNewVoiceLine(EntityTalkUtil __instance) {

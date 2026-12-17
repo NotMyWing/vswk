@@ -308,7 +308,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 
 	private static long RegrabDelay(GripAttempt grip, KnuckleSettings settings, bool jump, bool groundJump) {
 		var hold = grip.Contact?.Handhold ?? Handhold.Default;
-		return jump && hold.DropOnJump && (hold.AllowAirborneJump || groundJump)
+		return jump && hold.ReleasesOnJump(groundJump)
 			? settings.JumpDelayMs : (long)Math.Ceiling(settings.SlipDelay * 1000);
 	}
 

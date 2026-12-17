@@ -23,6 +23,10 @@ public sealed record Handhold {
 	public float Gravity { get; init; }
 	public float Carry { get; init; } = 1;
 
+	internal bool CanJump(bool groundJump) => groundJump || this.AllowAirborneJump;
+
+	internal bool ReleasesOnJump(bool groundJump) => this.DropOnJump && this.CanJump(groundJump);
+
 	internal bool Valid => this is {
 		DamageOnTouch: >= 0 and <= float.MaxValue,
 		Drag: >= 0 and <= float.MaxValue,

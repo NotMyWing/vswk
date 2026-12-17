@@ -24,11 +24,22 @@ public sealed partial class VintageKnuckleSystem {
 	private float stepTicks;
 	private bool sweepLeft, sweepRight;
 	private (int Dimension, int PositionVersion)? gripFlight;
-	private float hangAirTime, gripStepRemainingSeconds, gripGravity;
+	private float gripStepRemainingSeconds, gripGravity;
 	private Vector3 gripStepCorrection;
+	private GripCarry gripCarry;
 	private (Vector3 Normal, long UntilMs, int Dimension, int PositionVersion) climbContact;
 
-	private readonly record struct HangingHand(Vector3 Arm, Vector3 Carry, float HoldTime, Handhold Handhold);
+	private readonly record struct HangingHand(Vector3 Arm, Vector3 Velocity, float HoldTime, Handhold Handhold, bool Moving) {
+		public Vector3? Carry(Vector3 wall) => this.Moving
+			? VintageKnuckleSystem.SlideAlongWall(this.Velocity * this.Handhold.Carry, wall) : null;
+	}
+
+	private readonly record struct GripCarry(Vector3? Left, Vector3? Right) {
+		public Vector3 Velocity => this.Left is { } left && this.Right is { } right
+			? ClimbMotion.CarryHands(left, right) : this.Left ?? this.Right ?? default;
+
+		public GripCarry Keep(bool left, bool right) => new(left ? this.Left : null, right ? this.Right : null);
+	}
 
 	private readonly record struct HangStep(HangingHand? Left, HangingHand? Right, Vector3 Look, Vector3 Rightward,
 		Vector3 Wall, Vector2 Input, float Scale, bool Brake, bool Sprint, bool DryAirborne);
@@ -64,7 +75,6 @@ public sealed partial class VintageKnuckleSystem {
 		this.stepStarted = false;
 		if (dt is not > 0) return;
 
-		this.hangAirTime = player.OnGround ? 0 : Math.Min(ClimbMotion.CarryDelaySeconds, this.hangAirTime + dt);
 		if (!this.stance && !this.Holding && !this.IsGripFlight(player, pos)) return;
 		if (!player.Alive || player.MountedOn != null || controls.IsFlying || controls.NoClip) return;
 
@@ -82,10 +92,11 @@ public sealed partial class VintageKnuckleSystem {
 
 		var hang = !launched && this.Holding ? this.PrepareHang(player, pos, controls, hasInput, dt) : null;
 		if (hang is { DryAirborne: false } supported) {
+			this.gripCarry = default;
 			this.gripStepRemainingSeconds = 0;
 			var velocity = VintageKnuckleSystem.GripVelocity(pos);
 			velocity = this.StepHang(player, supported, velocity, Vector3.Zero, dt, dt);
-			pos.Motion.Set(velocity.X, velocity.Y, velocity.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
+			VintageKnuckleSystem.SetGripVelocity(pos, velocity);
 		} else if (hang.HasValue || (this.IsGripFlight(player, pos) &&
 			(launched || VintageKnuckleSystem.IsDryAirborne(player, controls)))) {
 			var steering = hang is null || awaitingLaunch
@@ -109,9 +120,14 @@ public sealed partial class VintageKnuckleSystem {
 
 	private HangStep? PrepareHang(EntityPlayer player, EntityPos pos, EntityControls controls, bool hasInput, float dt) {
 		float scale = LedgeFinder.ModelScale(player);
-		using var batch = this.SupportBatch(this.left.Hold, this.right.Hold);
-		var leftHand = this.HangingGrip(player, this.left, pos.Dimension, scale, dt, batch);
-		var rightHand = this.HangingGrip(player, this.right, pos.Dimension, scale, dt, batch);
+		var left = this.left.Hold;
+		var right = this.right.Hold;
+		using var batch = this.SupportBatch(left, right);
+		var leftPose = left?.Dimension == pos.Dimension ? Handholds.Follow(player.World, left, batch) : null;
+		var rightPose = object.ReferenceEquals(left, right) ? leftPose :
+			right?.Dimension == pos.Dimension ? Handholds.Follow(player.World, right, batch) : null;
+		var leftHand = this.HangingGrip(player, this.left, leftPose, scale, dt);
+		var rightHand = this.HangingGrip(player, this.right, rightPose, scale, dt);
 		if (leftHand is null && rightHand is null) {
 			this.pendingGripJump = null;
 			return null;
@@ -120,10 +136,10 @@ public sealed partial class VintageKnuckleSystem {
 		var look = new Vector3(this.stepView.X, this.stepView.Y, this.stepView.Z);
 		var input = hasInput ? new Vector2(Convert.ToInt32(controls.Right) - Convert.ToInt32(controls.Left),
 			Convert.ToInt32(controls.Forward) - Convert.ToInt32(controls.Backward)) : Vector2.Zero;
-		var right = hasInput ? ClimbMotion.CameraRight(this.api.Input.MouseYaw) : Vector3.Zero;
+		var rightward = hasInput ? ClimbMotion.CameraRight(this.api.Input.MouseYaw) : Vector3.Zero;
 		bool dryAirborne = VintageKnuckleSystem.IsDryAirborne(player, controls);
 		var wall = dryAirborne ? this.ClimbContact(player) : Vector3.Zero;
-		return new HangStep(leftHand, rightHand, look, right, wall, input, scale,
+		return new HangStep(leftHand, rightHand, look, rightward, wall, input, scale,
 			hasInput && controls.Sneak, controls.Sprint && input.LengthSquared() > 0.64f, dryAirborne);
 	}
 
@@ -160,10 +176,36 @@ public sealed partial class VintageKnuckleSystem {
 	private static Vector3 GripVelocity(EntityPos pos) =>
 		new Vector3((float)pos.Motion.X, (float)pos.Motion.Y, (float)pos.Motion.Z) * ClimbMotion.PhysicsTicksPerSecond;
 
+	private static void SetGripVelocity(EntityPos pos, Vector3 velocity) =>
+		pos.Motion.Set(velocity.X, velocity.Y, velocity.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
+
+	private Vector3 FollowHands(in HangStep hang, Vector3 velocity) {
+		bool left = this.gripCarry.Left.HasValue && hang.Left is { HoldTime: > 0 };
+		bool right = this.gripCarry.Right.HasValue && hang.Right is { HoldTime: > 0 };
+		var previous = this.gripCarry.Keep(left, right).Velocity;
+		this.gripCarry = new GripCarry(hang.Left?.Carry(hang.Wall), hang.Right?.Carry(hang.Wall));
+		var current = this.gripCarry.Keep(left, right).Velocity;
+		velocity += current - previous;
+		if (left == this.gripCarry.Left.HasValue && right == this.gripCarry.Right.HasValue) return velocity;
+
+		// a fresh grab can share speed the player kept on release
+		var carry = this.gripCarry.Velocity - current;
+		float speedSq = carry.LengthSquared();
+		if (speedSq == 0) return velocity;
+
+		float shared = Math.Clamp(Vector3.Dot(velocity - current, carry) / speedSq, 0, 1);
+		return velocity + carry * (1 - shared);
+	}
+
 	private void IntegrateGripMotion(EntityPlayer player, EntityPos pos, float dt, HangStep? hang, Vector3 steering) {
 		const float stepSeconds = ClimbMotion.GripStepSeconds;
 		const float toleranceSeconds = 0.0000001f;
 		var velocity = VintageKnuckleSystem.GripVelocity(pos);
+		if (hang is { } moving && (moving.Left is { Moving: true } || moving.Right is { Moving: true })) {
+			velocity = this.FollowHands(moving, velocity);
+		} else this.gripCarry = default;
+
+		// a terrain hit can occur partway through a grip step
 		if (this.gripStepRemainingSeconds > toleranceSeconds && hang is { } currentHang)
 			velocity = VintageKnuckleSystem.SlideAlongWall(velocity, currentHang.Wall);
 
@@ -190,8 +232,9 @@ public sealed partial class VintageKnuckleSystem {
 			remainingSeconds -= advanceSeconds;
 		}
 
+		// terrain collision consumes an average speed for the native step
 		var average = travel / dt;
-		pos.Motion.Set(average.X, average.Y, average.Z).Mul(1d / ClimbMotion.PhysicsTicksPerSecond);
+		VintageKnuckleSystem.SetGripVelocity(pos, average);
 		this.gripStepCorrection = (velocity - average) / ClimbMotion.PhysicsTicksPerSecond;
 	}
 
@@ -205,6 +248,9 @@ public sealed partial class VintageKnuckleSystem {
 			this.FacesWall(player, this.stepStart, Vector3.Cross(Vector3.UnitY, state.Rightward), state.Scale, travel);
 		var wish = ClimbMotion.HangMove(state.Look, state.Rightward, climb, state.Input, facingWall);
 		bool onWall = wall != Vector3.Zero;
+		// pull and drag act relative to the point the hands are riding
+		var carry = this.gripCarry.Velocity;
+		velocity -= carry;
 		if (state.DryAirborne) velocity.Y -= this.gripGravity * dt;
 		if (state.Brake && onWall) velocity = ClimbMotion.Brake(velocity, dt);
 
@@ -213,31 +259,24 @@ public sealed partial class VintageKnuckleSystem {
 		bool brake = state.Brake && wish.LengthSquared() < 0.0025f;
 		var acceleration = Vector3.Zero;
 		float speed = 0, drag = onWall ? (state.Brake ? 300 : state.Sprint ? 10 : 30) : 1;
-		if (state.Left is { } left) {
-			velocity = ClimbMotion.ApplyHandMotion(velocity, climb, pullInput, Math.Min(left.HoldTime + elapsedSeconds, 2),
-				left.Handhold, brake, dt, ref pull);
-			acceleration += ClimbMotion.HangSpring(left.Arm + travel, state.Scale);
-			speed = left.Handhold.Speed;
-			drag = Math.Max(drag, left.Handhold.Drag);
-		}
-		if (state.Right is { } right) {
-			velocity = ClimbMotion.ApplyHandMotion(velocity, climb, pullInput, Math.Min(right.HoldTime + elapsedSeconds, 2),
-				right.Handhold, brake, dt, ref pull);
-			acceleration += ClimbMotion.HangSpring(right.Arm + travel, state.Scale);
-			speed = right.Handhold.Speed;
-			drag = Math.Max(drag, right.Handhold.Drag);
+		for (int i = 0; i < 2; i++) {
+			if ((i == 0 ? state.Left : state.Right) is not { } hand) continue;
+
+			velocity = ClimbMotion.ApplyHandMotion(velocity, climb, pullInput, Math.Min(hand.HoldTime + elapsedSeconds, 2),
+				hand.Handhold, brake, dt, ref pull);
+			acceleration += ClimbMotion.HangSpring(hand.Arm + travel - hand.Velocity * (elapsedSeconds - dt), state.Scale);
+			speed = hand.Handhold.Speed;
+			drag = Math.Max(drag, hand.Handhold.Drag);
 		}
 		if (onWall) {
 			int hands = state.Left is not null && state.Right is not null ? 2 : 1;
 			acceleration += wall * (ClimbMotion.WallOffset * state.Scale * KnuckleConfig.Game.HangSpring * hands);
 		}
-		if (this.hangAirTime >= ClimbMotion.CarryDelaySeconds)
-			acceleration += ClimbMotion.CarryHands(state.Left?.Carry ?? Vector3.Zero, state.Right?.Carry ?? Vector3.Zero);
 		if (state.DryAirborne) acceleration += wish * (KnuckleConfig.Game.SteeringAcceleration * state.Scale * speed);
 		velocity += acceleration * dt;
 		if (!state.DryAirborne) return velocity;
 
-		return VintageKnuckleSystem.SlideAlongWall(ClimbMotion.HangDrag(velocity, drag, dt), wall);
+		return VintageKnuckleSystem.SlideAlongWall(ClimbMotion.HangDrag(velocity, drag, dt) + carry, wall);
 	}
 
 	private static Vector3 SlideAlongWall(Vector3 velocity, Vector3 wall) {
@@ -245,22 +284,22 @@ public sealed partial class VintageKnuckleSystem {
 		return wall.Y <= 0 && intoWall < 0 ? velocity - wall * intoWall : velocity;
 	}
 
-	private HangingHand? HangingGrip(EntityPlayer player, Grip hand, int dimension, float scale, float dt,
-		CollisionScene.Batch? batch) {
-		if (hand.Hold is not { } hold) return null;
-		if (hold.Dimension != dimension || Handholds.ResolveAt(player.World, hold, out var carry, batch) is not { } lip) {
-			hand.LoseSupport();
+	private HangingHand? HangingGrip(EntityPlayer player, Grip hand, in Handholds.Pose? contact, float scale, float dt) {
+		if (contact is not { } pose) {
+			if (hand.Hold != null) hand.LoseSupport();
 			return null;
 		}
 
-		if (!LedgeFinder.InHoldReach(player, lip.HitX, lip.Top, lip.HitZ, from: this.stepStart)) {
+		var point = pose.Point;
+		if (!LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, from: this.stepStart)) {
 			hand.LoseSupport();
-			this.PlaySlip(lip, dimension);
+			this.SlipAt(point, pose.Hold.Dimension);
 			return null;
 		}
 
-		var arm = VintageKnuckleSystem.FromLip(this.stepStart, lip, scale);
-		return new HangingHand(arm, carry * lip.Handhold.Carry, hand.BeginHoldStep(dt), lip.Handhold);
+		var arm = VintageKnuckleSystem.FromLip(this.stepStart, point, scale);
+		var (age, velocity) = hand.BeginHoldStep(pose, dt, ref arm);
+		return new HangingHand(arm, velocity, age, pose.Profile, pose.Hold.Moves);
 	}
 
 	private static bool IsDryAirborne(EntityPlayer player, EntityControls controls) =>
@@ -271,8 +310,8 @@ public sealed partial class VintageKnuckleSystem {
 		VintageKnuckleSystem.active is { physicsPlayer: { } player } mod && entity == player && controls == player.Controls &&
 		mod.HoldsInDimension(player.Pos.Dimension) && VintageKnuckleSystem.IsDryAirborne(player, controls);
 
-	private static Vector3 FromLip(Vec3d pos, Ledge hold, float scale) =>
-		new((float)(pos.X - hold.HitX), (float)(pos.Y - hold.Top) + ClimbMotion.BodyCenterHeight(scale), (float)(pos.Z - hold.HitZ));
+	private static Vector3 FromLip(Vec3d pos, FastVec3d point, float scale) =>
+		new((float)(pos.X - point.X), (float)(pos.Y - point.Y) + ClimbMotion.BodyCenterHeight(scale), (float)(pos.Z - point.Z));
 
 	private bool FacesWall(EntityPlayer player, Vec3d feet, Vector3 forward, float scale, Vector3 travel) {
 		double length = VintageKnuckleSystem.WallRayLength * scale;
@@ -316,6 +355,9 @@ public sealed partial class VintageKnuckleSystem {
 
 	private void RememberClimbContact(EntityPlayer player, Vector3 blocked) {
 		if (blocked == Vector3.Zero) return;
+
+		var free = Vector3.One - Vector3.Abs(blocked);
+		this.gripCarry = new GripCarry(this.gripCarry.Left * free, this.gripCarry.Right * free);
 
 		if (blocked.Z != 0) blocked.X = blocked.Y = 0;
 		else if (blocked.X != 0) blocked.Y = 0;
@@ -383,12 +425,11 @@ public sealed partial class VintageKnuckleSystem {
 		using var search = GripSearch.Open(player, cacheShapes: true);
 		var lip = continuous ? GripSweep.Step(player, this.stepView, this.stepStart, end, includeStart: false)
 			: Handholds.Find(player, this.stepView, end);
-		if (lip?.CaughtFrom is { } caughtFrom                         &&
-			Handholds.Resolve(player.World, lip, out _) is { } anchor &&
+		if (lip?.CaughtFrom is { } caughtFrom                            &&
+			Handholds.Follow(player.World, lip) is { Point: var anchor } &&
 			((player.OnGround && caughtFrom.Y > end.Y && this.stepMotion.Y < 0) ||
-			!LedgeFinder.InHoldReach(player, anchor.HitX, anchor.Top, anchor.HitZ, from: end))) {
-			if (this.RewindToGrip(player, pos, end, caughtFrom)) end.Set(caughtFrom);
-			else lip = Handholds.Find(player, this.stepView, end);
+			!LedgeFinder.InHoldReach(player, anchor.X, anchor.Y, anchor.Z, from: end))) {
+			if (!this.RewindToGrip(player, pos, end, caughtFrom)) lip = Handholds.Find(player, this.stepView, end);
 		}
 		this.ReachForGrips(left, right, lip);
 		this.ShowAfterSweep(player, lip);

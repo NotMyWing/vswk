@@ -198,20 +198,22 @@ public sealed partial class VintageKnuckleSystem {
 			Vec3d feet = LedgeFinder.Feet(player.Pos);
 			float scale = LedgeFinder.ModelScale(player);
 			Vector3 recoil = kick * ClimbMotion.PhysicsTicksPerSecond;
-			mod.CheckRecoilGrip(mod.left, player, feet, scale, recoil);
-			mod.CheckRecoilGrip(mod.right, player, feet, scale, recoil);
+			using var batch = mod.SupportBatch(mod.left.Hold, mod.right.Hold);
+			mod.CheckRecoilGrip(mod.left, player, feet, scale, recoil, batch);
+			mod.CheckRecoilGrip(mod.right, player, feet, scale, recoil, batch);
 		}
 		mod.SyncGrips();
 	}
 
-	private void CheckRecoilGrip(Grip hand, EntityPlayer player, Vec3d feet, float scale, Vector3 recoil) {
-		if (Handholds.Resolve(player.World, hand.Hold, out _) is not { } lip || lip.Dimension != player.Pos.Dimension) return;
+	private void CheckRecoilGrip(Grip hand, EntityPlayer player, Vec3d feet, float scale, Vector3 recoil, CollisionScene.Batch? batch) {
+		if (hand.Hold is not { } lip || lip.Dimension != player.Pos.Dimension ||
+			Handholds.Follow(player.World, lip, batch) is not { } pose) return;
 
-		Vector3 arm = VintageKnuckleSystem.FromLip(feet, lip, scale);
+		Vector3 arm = VintageKnuckleSystem.FromLip(feet, pose.Point, scale);
 		if (!ClimbMotion.RecoilBreaksGrip(recoil, arm)) return;
 
 		hand.LoseSupport();
-		this.PlaySlip(lip, player.Pos.Dimension);
+		this.SlipAt(pose.Point, player.Pos.Dimension);
 	}
 
 	private static void CheckFallDamage(EntityPlayer __instance, [HarmonyArgument(0)] DamageSource source, ref bool __result) {

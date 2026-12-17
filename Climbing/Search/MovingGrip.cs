@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
 namespace VintageKnuckle;
@@ -293,4 +294,25 @@ internal static class MovingGrip {
 		query.Gather(ray);
 		return query.BlockingIndex(ray, point, only: -1, padding: 0, exposed) >= 0;
 	}
+
+	internal static Ledge Snapshot(in Handholds.Pose pose) {
+		var anchor = pose.Hold.Moving!;
+		var point = pose.Point;
+		var last = anchor.LastContact ?? pose.Hold;
+		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z &&
+			last.Piton == pose.Piton && last.Handhold == pose.Profile) return last;
+
+		return anchor.LastContact = MovingGrip.At(anchor, point, pose.Profile, pose.Piton);
+	}
+
+	internal static Vector3 JumpVelocity(IWorldAccessor world, Ledge? left, Ledge? right, CollisionScene.Batch? batch) {
+		if (left?.Moves != true && right?.Moves != true) return default;
+
+		var a = Handholds.Follow(world, left, batch);
+		var b = object.ReferenceEquals(left, right) ? a : Handholds.Follow(world, right, batch);
+		return MovingGrip.LaunchMotion(a?.Carry ?? default, b?.Carry ?? default, left != null && right != null);
+	}
+
+	internal static Vector3 LaunchMotion(Vector3 left, Vector3 right, bool both) =>
+		(left + right) / ((both ? 2 : 1) * ClimbMotion.PhysicsTicksPerSecond);
 }

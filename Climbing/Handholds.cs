@@ -32,7 +32,7 @@ public static class Handholds {
 	public static Ledge? Verify(EntityPlayer player, Ledge hold) {
 		if (hold.Dimension != player.Pos.Dimension) return null;
 		if ((hold.FaceX, hold.FaceZ) is not ((0, 1 or -1) or (1 or -1, 0))) return null;
-		if (hold.Moving == null && hold.SailPoint == null &&
+		if (!hold.Moves &&
 			!LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
 
 		var live = GripValidation.Verify(player, GripPoint.ForCatch(hold), out _, graceMs: 0);
@@ -46,21 +46,36 @@ public static class Handholds {
 		Handholds.ResolveAt(world, hold, out velocity, null);
 
 	internal static Ledge? ResolveAt(IWorldAccessor world, Ledge? hold, out Vector3 velocity, CollisionScene.Batch? batch) {
-		if (hold?.Moving is not { } anchor) return WindmillGrip.Resolve(world, hold, out velocity, out _);
-
+		if (hold?.Moving == null) return WindmillGrip.Resolve(world, hold, out velocity, out _);
 		velocity = default;
+		if (Handholds.Follow(world, hold, batch) is not { } pose) return null;
+
+		velocity = pose.Velocity;
+		return MovingGrip.Snapshot(pose);
+	}
+
+	internal readonly record struct Pose(Ledge Hold, FastVec3d Point, Vector3 Velocity, Handhold Profile, Piton? Piton,
+		object? Collider = null, Vector3 AngularVelocity = default) {
+		public bool Interpolated => this.Collider != null;
+		public Vector3 Carry => this.Velocity * this.Profile.Carry;
+	}
+
+	internal static Pose? Follow(IWorldAccessor world, Ledge? hold, CollisionScene.Batch? batch = null) {
+		if (hold == null) return null;
+		if (hold.SailPoint.HasValue) {
+			if (WindmillGrip.Resolve(world, hold, out var motion, out var angular) is not { } sail) return null;
+			return new Pose(hold, new FastVec3d(sail.HitX, sail.Top, sail.HitZ), motion, hold.Handhold, null, AngularVelocity: angular);
+		}
+		if (hold.Moving is not { } anchor)
+			return new Pose(hold, new FastVec3d(hold.HitX, hold.Top, hold.HitZ), default, hold.Handhold, hold.Piton);
+
 		if (!anchor.Resolve(world, hold.Dimension, out var surface, out var piton, batch)) return null;
-
 		var point = surface.WorldPoint(anchor.Offset);
-		velocity = surface.MotionAt(point);
-		if (!float.IsFinite(velocity.LengthSquared())) return null;
-
+		var velocity = surface.MotionAt(point);
 		var profile = surface.Profile(piton);
-		var last = anchor.LastContact ?? hold;
-		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z &&
-			last.Piton == piton && last.Handhold == profile) return last;
+		if (!float.IsFinite((velocity * Math.Max(1, profile.Carry)).LengthSquared())) return null;
 
-		return anchor.LastContact = MovingGrip.At(anchor, point, profile, piton);
+		return new Pose(hold, point, velocity, profile, piton, surface.Collider, surface.AngularVelocity);
 	}
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {

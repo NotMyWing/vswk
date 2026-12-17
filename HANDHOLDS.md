@@ -230,6 +230,10 @@ If their hand stays downstairs, check what your `TryResolve` returns while the l
 
 You can try this yourself with the `ledge` you got from `Find`. Check that `ledge.Provider == "example:rail"` and `ledge.SurfaceId == id`. Now move the lift and call `Handholds.Resolve(world, ledge, out var velocity)` on the **same** ledge.
 
+Try letting go halfway up. You'll keep going up for a bit. Now try jumping off the handrail while the lift is going down. :P
+
+If you spin the lift, `velocity` is how fast the bit you've grabbed is moving. Grab the eastern end again and compare it to the middle. That's why you supply the velocity at the **center** and let VK figure out the rest from `AngularVelocity`.
+
 When the lift unloads, call `registration.Dispose()`. `TryResolve` should now return `false` and `Resolve` should return `null`.
 
 ### What happens to the pitons when the lift unloads?

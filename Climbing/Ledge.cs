@@ -8,6 +8,7 @@ public sealed record Ledge {
 	internal Vec3d? CaughtFrom { get; init; }
 	internal HandholdPoint? Moving { get; init; }
 	internal Vector3? SailPoint { get; init; }
+	internal bool Moves => this.Moving != null || this.SailPoint.HasValue;
 	internal long? SpearId => this.Moving is { Provider: SpearGrip.Code } shaft ? shaft.Entity : null;
 	internal Piton? Piton { get; init; }
 	internal float CollapseDelay { get; init; }

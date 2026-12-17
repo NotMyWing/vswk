@@ -70,7 +70,7 @@ internal sealed class GripStamina {
 		}
 
 		private void Release(Balance balance, Handhold hold, int hands) {
-			bool jumping = this.Jump && hold.DropOnJump && (hold.AllowAirborneJump || this.GroundJump);
+			bool jumping = this.Jump && hold.ReleasesOnJump(this.GroundJump);
 			if (jumping) balance.Stamina.Jump(this.Rates, hold.JumpStrain, hands);
 			balance.Stamina.Release(jumping ? this.JumpRegrabSeconds : this.RegrabSeconds, this.Rates.ReleaseRecoverySeconds);
 		}

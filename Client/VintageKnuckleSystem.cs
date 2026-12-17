@@ -255,7 +255,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.lastGroundMs = null;
 		this.nativeStep = this.checkedAim = this.stepStarted = false;
 		this.sweepLeft = this.sweepRight = false;
-		this.hangAirTime = 0;
+		this.gripCarry = default;
 		this.climbContact = default;
 		this.jumpDown = player?.Controls.Jump == true;
 		this.jumpPressed = this.jumpedFromGrip = false;
@@ -414,9 +414,13 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private static SoundAttributes GripEffect(AssetLocation sound) => new(sound, true) { Range = 16 };
 
 	private void PlaySlip(Ledge lip, int dimension) {
+		if (lip.Dimension == dimension && Handholds.Follow(this.api.World, lip) is { } pose) this.SlipAt(pose.Point, dimension);
+	}
+
+	private void SlipAt(FastVec3d point, int dimension) {
 		var pos = this.api.World.Player.Entity.Pos;
-		if (lip.Dimension == dimension && pos.Dimension == dimension && Handholds.Resolve(this.api.World, lip, out _) is { } point)
-			this.api.World.PlaySoundAt(VintageKnuckleSystem.SlipSound, point.HitX, point.Top + pos.InternalY - pos.Y, point.HitZ, null, false, 12, 0.6f);
+		if (pos.Dimension == dimension)
+			this.api.World.PlaySoundAt(VintageKnuckleSystem.SlipSound, point.X, point.Y + pos.InternalY - pos.Y, point.Z, null, false, 12, 0.6f);
 	}
 
 	private void UpdateStrainSound(float level) {

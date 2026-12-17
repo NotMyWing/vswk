@@ -1,3 +1,4 @@
+using System.Numerics;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -12,6 +13,8 @@ internal sealed class Grip {
 	private readonly Vec3d point = new();
 	private readonly HandStamina stamina = new();
 	private float holdTime;
+	private Vector3 platformVelocity, nextRadius;
+	private FastVec3d nextPoint;
 	private bool pressed, releasedLocally;
 
 	public float Stamina => this.stamina.Amount;
@@ -125,10 +128,53 @@ internal sealed class Grip {
 		return null;
 	}
 
-	public float BeginHoldStep(float dt) {
+	public (float Age, Vector3 Velocity) BeginHoldStep(in Handholds.Pose pose, float dt, ref Vector3 arm) {
 		float start = this.holdTime;
 		this.holdTime = Math.Min(2, start + dt);
-		return start;
+		if (!pose.Interpolated && !pose.Hold.SailPoint.HasValue) return (start, pose.Velocity);
+
+		// ease corrections over one server update
+		float blend = start == 0 ? 1 : dt / (1f / 15 + dt);
+		var velocity = pose.Interpolated ? this.FollowPlatform(pose, dt, blend, ref arm)
+			: this.FollowSail(pose, dt, blend, ref arm);
+		return (start, velocity);
+	}
+
+	private Vector3 FollowPlatform(in Handholds.Pose pose, float dt, float blend, ref Vector3 arm) {
+		var error = GripSegment.Offset(pose.Point, this.nextPoint);
+		if (blend == 1                            ||
+			this.platformVelocity == Vector3.Zero ||
+			error.LengthSquared() > 0.25f         ||
+			Vector3.Dot(this.platformVelocity, pose.Velocity) < -1) {
+			this.platformVelocity = pose.Velocity;
+			this.nextPoint = pose.Point;
+		} else {
+			arm += error;
+			var correction = error * (blend * blend / (2 * dt));
+			this.platformVelocity = Vector3.Lerp(this.platformVelocity, pose.Velocity, blend) + correction;
+		}
+
+		var travel = this.platformVelocity * dt;
+		this.nextPoint = this.nextPoint.AddCopy(travel.X, travel.Y, travel.Z);
+		return this.platformVelocity;
+	}
+
+	private Vector3 FollowSail(in Handholds.Pose pose, float dt, float blend, ref Vector3 arm) {
+		var hub = pose.Hold;
+		var center = new FastVec3d(hub.X + 0.5, hub.Y + 0.5, hub.Z + 0.5);
+		var radius = GripSegment.Offset(pose.Point, center);
+		float speed = pose.AngularVelocity.Length();
+		if (speed == 0) {
+			this.nextRadius = radius;
+			return default;
+		}
+
+		// two physics ticks can see the same rendered sail angle
+		var current = Vector3.Lerp(this.nextRadius, radius, blend);
+		arm += radius - current;
+		var turn = Quaternion.CreateFromAxisAngle(pose.AngularVelocity / speed, speed * dt);
+		this.nextRadius = Vector3.Transform(current, turn);
+		return (this.nextRadius - current) / dt;
 	}
 
 	public void LoseSupport(bool exhausted = false, bool synced = false) {
