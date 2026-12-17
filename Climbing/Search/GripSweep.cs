@@ -140,7 +140,6 @@ internal static class GripSweep {
 		private readonly List<CollisionBox> surfaces = new();
 		private readonly List<MovingGrip.Target> moving = new();
 		private readonly List<(GripSegment Segment, long Owner)> shafts = new();
-		private readonly List<(WindmillGrip.SweepPose Pose, int Face)> sails = new();
 		private readonly List<(double Min, double Max)> spans = new();
 		private readonly List<CollisionBox> boxes = new();
 		private GripSearch search = null!;
@@ -151,7 +150,7 @@ internal static class GripSweep {
 		private double movement;
 		private bool fixedEye;
 		private int misses, specialMisses;
-		private bool HasSpecial => this.shafts.Count > 0 || this.sails.Count > 0 || this.moving.Count > 0;
+		private bool HasSpecial => this.shafts.Count > 0 || this.moving.Count > 0;
 		public bool Any => this.edges.Count > 0 || this.surfaces.Count > 0 || this.HasSpecial;
 
 		public void Clear() {
@@ -160,7 +159,6 @@ internal static class GripSweep {
 			this.boxes.Clear();
 			this.surfaces.Clear();
 			this.moving.Clear();
-			this.sails.Clear();
 			this.shafts.Clear();
 			this.walls = null;
 		}
@@ -183,17 +181,11 @@ internal static class GripSweep {
 						return;
 					}
 					if (target.Surface.Obstacle || target.Surface.Profile(target.Piton).DamageOnTouch > 0) continue;
-					if (target.Intersect(ray, padding, out _)) this.moving.Add(target);
+					if (target.CanAim(ray, movement, padding)) this.moving.Add(target);
 				}
 				foreach (ref readonly var target in CollectionsMarshal.AsSpan(moving.Segments)) {
 					if (target.Surface.Grip is not { DamageOnTouch: > 0 })
 						this.shafts.Add((target.Surface.Segment(ray.Eye), target.Surface.Id.EntityId));
-				}
-			}
-			foreach (var mill in search.Windmills(ray)) {
-				if (mill.ForSweep(ray, movement) is not { } sail) continue;
-				for (int face = 0; face < sail.Shape.Faces.Length; face++) {
-					if (sail.CanAim(face, ray, Vector3.Zero, movement, angle)) this.sails.Add((sail, face));
 				}
 			}
 			double range = ray.Range + GripSweep.Roundoff;
@@ -309,11 +301,6 @@ internal static class GripSweep {
 				corners[1] = shaft.End;
 				if (this.Hidden(corners[..2], this.shafts[i].Owner)) this.shafts.RemoveAt(i);
 			}
-			for (int i = this.sails.Count - 1; i >= 0; i--) {
-				var (pose, face) = this.sails[i];
-				pose.Corners(face, corners[..4]);
-				if (this.Hidden(corners[..4])) this.sails.RemoveAt(i);
-			}
 		}
 
 		private bool Hidden(ReadOnlySpan<Vector3> corners, long ignore = 0) {
@@ -408,15 +395,12 @@ internal static class GripSweep {
 		public bool SpecialCanAim(GripRay ray, double movement, double angle) {
 			double padding = movement + ray.Range * angle + GripSweep.Roundoff;
 			foreach (ref readonly var target in CollectionsMarshal.AsSpan(this.moving)) {
-				if (target.Intersect(ray, padding, out _)) return true;
+				if (target.CanAim(ray, movement, padding)) return true;
 			}
-			if (this.shafts.Count == 0 && this.sails.Count == 0) return false;
+			if (this.shafts.Count == 0) return false;
 			var eyeOffset = GripSegment.Offset(ray.Eye, this.centerRay.Eye);
 			foreach (var shaft in this.shafts) {
 				if (shaft.Segment.CanAim(ray, eyeOffset, movement, angle)) return true;
-			}
-			foreach (var (pose, face) in this.sails) {
-				if (pose.CanAim(face, ray, eyeOffset, movement, angle)) return true;
 			}
 			return false;
 		}

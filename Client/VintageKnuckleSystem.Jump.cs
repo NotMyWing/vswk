@@ -216,7 +216,7 @@ public sealed partial class VintageKnuckleSystem {
 	private Vector3 ReleaseVelocity(EntityPlayer player, EntityPos pos, Ledge? left, Ledge? right) {
 		if (this.left.Hold != null) left = null;
 		if (this.right.Hold != null) right = null;
-		if (left?.Moves != true && right?.Moves != true) return Vector3.Zero;
+		if (left?.Moving == null && right?.Moving == null) return Vector3.Zero;
 
 		if (!this.pendingGripJump.HasValue) {
 			using var batch = this.SupportBatch(left, right);

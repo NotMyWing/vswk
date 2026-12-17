@@ -87,8 +87,8 @@ internal static class LedgeFinder {
 			ray = ray with { DirectOnly = true, RankByDepth = true, Range = bestScore };
 		}
 
-		var mills = search.Windmills(ray);
-		grip = WindmillGrip.Find(search, ray, mills, sailStep, ref bestScore) ?? grip;
+		if (directGrip is not { OnSail: true } && search.Windmills.Count > 0)
+			grip = WindmillGrip.Find(search, ray, sailStep, ref bestScore) ?? grip;
 		return MovingGrip.FindSegment(search, ray, bestScore) ?? grip;
 	}
 

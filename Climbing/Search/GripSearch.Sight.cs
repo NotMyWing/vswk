@@ -12,12 +12,8 @@ internal sealed partial class GripSearch {
 	private readonly Dictionary<(GripSegment, Entity?, BlockPos?, int), GripAim.SightSamples?> shaftSight = new();
 	private readonly List<(double Min, double Max)> spans = [];
 
-	internal bool VisibleAt(Vec3d point, Entity? ignore = null, BlockPos? anchor = null, int blockId = 0) =>
-		this.CollectBoxes(this.Eye, point, this.sightBoxes) &&
-		this.Visible(this.Eye, point, this.sightBoxes, out _, ignore, anchor, blockId);
-
-	internal bool Visible(Vec3d eye, Vec3d point) =>
-		this.Visible(eye, point, this.Boxes, out _);
+	internal bool Visible(Vec3d eye, Vec3d point, bool checkMoving = true) =>
+		this.Visible(eye, point, this.Boxes, out _, checkMoving: checkMoving);
 
 	internal bool Visible(Vec3d eye, Vec3d point, List<CollisionBox> boxes, out SightBlocker? blocker,
 		Entity? ignore = null, BlockPos? anchor = null, int blockId = 0, bool checkMoving = true) {

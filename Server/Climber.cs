@@ -143,7 +143,7 @@ internal sealed class Climber {
 			if (this.Hold == hold) return;
 			this.Hold = hold;
 			if (hold != null) {
-				if (hold.SailPoint.HasValue) this.LastSailReach = player.World.ElapsedMilliseconds;
+				if (hold.OnSail) this.LastSailReach = player.World.ElapsedMilliseconds;
 				this.Point.Set(hold.HitX, hold.Top, hold.HitZ);
 				this.Block.Set(hold.X, hold.Y, hold.Z);
 				this.Block.dimension = hold.Dimension;
@@ -202,7 +202,8 @@ internal sealed class Climber {
 					box.Z2 > pos.Z + body.Z1 && box.Z1 < pos.Z + body.Z2) return true;
 			}
 		}
-		return CollisionScene.HasFooting(player, body, tolerance);
+		return CollisionScene.HasFooting(player, body, tolerance) ||
+			this.Stance && SailCollision.HasFooting(player, tolerance);
 	}
 
 	public void UpdateHunger(bool value) {

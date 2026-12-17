@@ -106,7 +106,13 @@ Say you've grabbed the tip of a windmill sail. Half a revolution later, where's 
 
 `Resolve` returns the updated ledge and the velocity at that particular point in blocks per second (`Vector3`). If the sail is gone, returns `null`.
 
-Try it on the block of granite you've just mined. You'll get the original ledge back and a velocity of zero. `Resolve` only updates windmill sails and handholds supplied by providers. Use `HasSupport` to check if there's still anything to hold onto.
+Try it on the block of granite you've just mined. You'll get the original ledge back and a velocity of zero. `Resolve` only updates handholds supplied by providers. Use `HasSupport` to check if there's still anything to hold onto.
+
+Wait, what about the windmill?
+
+Grab the tip again and check `ledge.Provider`. You should get `"vintageknuckle:windmill"`. `ledge.SurfaceId?.Owner` is the position of the rotor. `Index` tells VK which face of the sail you've grabbed. The [windmill](Climbing/Providers/Windmills.cs) uses the same API you can use for your own contraptions.
+
+You can even hammer a piton into the sail and wait for it to come back around. :P
 
 ## Handhold providers
 

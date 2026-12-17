@@ -1,10 +1,22 @@
 using System.Reflection;
-using Vintagestory.API.Common;
 using Vintagestory.GameContent.Mechanics;
+using AssetLocation = Vintagestory.API.Common.AssetLocation;
 
 namespace VintageKnuckle;
 
 internal static class WindmillCompat {
+	private static readonly Func<BEBehaviorMPBase, float>? Ratio = typeof(BEBehaviorMPBase)
+		.GetProperty("EffectiveGearedRatio")?.GetMethod?.CreateDelegate<Func<BEBehaviorMPBase, float>>();
+
+	internal static float GearedRatio(BEBehaviorMPBase rotor) => WindmillCompat.Ratio?.Invoke(rotor) ?? rotor.GearedRatio;
+
+	internal static float ClientSpeed(MechanicalNetwork network) {
+		if (WindmillCompat.Ratio == null ? network.Speed < 0.001f : network.Speed == 0) return 0;
+
+		bool clockwise = (network.TurnDir == EnumRotDirection.Clockwise) ^ network.DirectionHasReversed;
+		return clockwise ? network.clientSpeed : -network.clientSpeed;
+	}
+
 	public static (Func<int>? Length, Func<string>? Type, float Rotation) Sails(BEBehaviorMPBase rotor) {
 		if (rotor is BEBehaviorWindmillRotor vanilla) return (() => vanilla.SailLength, null, 1);
 		if (rotor.Block.Code.Domain != "millwright") return (null, null, 1);

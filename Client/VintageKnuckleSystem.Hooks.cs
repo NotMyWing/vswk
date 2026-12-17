@@ -391,11 +391,22 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void ApplyMovement(EntityBehaviorPlayerPhysics physics, EntityPos pos, EntityControls controls, float dt, bool remote) {
+		if (remote || VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || physics.Entity != player) {
+			physics.ApplyTests(pos, controls, dt, remote);
+			return;
+		}
+
+		bool grounded = player.OnGround;
+		double falling = pos.Motion.Y;
+		var sails = mod.stance && mod.stepStarted ? SailCollision.Move(player, pos, dt) : default;
+		// only terrain should cancel the motion inherited from a moving grip
+		if (sails.HitSail) mod.terrainMotion.Set(pos.Motion);
 		physics.ApplyTests(pos, controls, dt, remote);
+		bool landed = sails.Finish(player, pos);
+		if (landed && !grounded) mod.Land(player, pos, falling);
+		else mod.FinishMovement(player, pos);
 
-		if (remote || VintageKnuckleSystem.active is not { physicsPlayer: { } player } mod || physics.Entity != player) return;
-
-		mod.FinishMovement(player, pos);
+		if (landed && player.OnGround) player.PositionBeforeFalling.Set(pos);
 		mod.SyncGrips();
 	}
 
@@ -404,20 +415,21 @@ public sealed partial class VintageKnuckleSystem {
 			AccessTools.Method(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.OnLanding)));
 
 	private static void OnLanding(Entity entity, double motionY) {
-		if (VintageKnuckleSystem.active is { nativeStep: true } mod && entity is EntityPlayer player && player == mod.physicsPlayer) {
-			bool held = mod.Holding;
-			mod.FinishMovement(player, player.Pos);
-			if (!player.OnGround) return;
-			if (!held && mod.Holding) {
-				mod.landedBeforeGrip = true;
-				try {
-					entity.OnFallToGround(motionY);
-				} finally {
-					mod.landedBeforeGrip = false;
-				}
-				return;
-			}
+		if (VintageKnuckleSystem.active is { nativeStep: true, physicsPlayer: { } player } mod && entity == player)
+			mod.Land(player, player.Pos, motionY);
+		else entity.OnFallToGround(motionY);
+	}
+
+	private void Land(EntityPlayer player, EntityPos pos, double motionY) {
+		bool held = this.Holding;
+		this.FinishMovement(player, pos);
+		if (!player.OnGround) return;
+
+		this.landedBeforeGrip = !held && this.Holding;
+		try {
+			player.OnFallToGround(motionY);
+		} finally {
+			this.landedBeforeGrip = false;
 		}
-		entity.OnFallToGround(motionY);
 	}
 }

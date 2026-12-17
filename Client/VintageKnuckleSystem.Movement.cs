@@ -15,7 +15,7 @@ public sealed partial class VintageKnuckleSystem {
 	private float? unwrappedCameraYaw;
 
 	private readonly Vec3d stepStart = new();
-	private readonly Vec3d stepMotion = new();
+	private readonly Vec3d stepMotion = new(), terrainMotion = new();
 	private readonly Vec3d wallEye = new(), wallEnd = new();
 	private readonly BlockPos wallBlock = new(0);
 	private Vec3f stepView = new();
@@ -105,6 +105,7 @@ public sealed partial class VintageKnuckleSystem {
 		}
 
 		this.stepMotion.Set(pos.Motion);
+		this.terrainMotion.Set(pos.Motion);
 		this.stepTicks = dt * ClimbMotion.PhysicsTicksPerSecond;
 		this.stepDistance = pos.Motion.Length() * this.stepTicks;
 	}
@@ -299,7 +300,7 @@ public sealed partial class VintageKnuckleSystem {
 
 		var arm = VintageKnuckleSystem.FromLip(this.stepStart, point, scale);
 		var (age, velocity) = hand.BeginHoldStep(pose, dt, ref arm);
-		return new HangingHand(arm, velocity, age, pose.Profile, pose.Hold.Moves);
+		return new HangingHand(arm, velocity, age, pose.Profile, pose.Hold.Moving != null);
 	}
 
 	private static bool IsDryAirborne(EntityPlayer player, EntityControls controls) =>
@@ -345,11 +346,11 @@ public sealed partial class VintageKnuckleSystem {
 	private Vector3 ClimbCollision(EntityPlayer player, EntityPos pos) {
 		var blocked = Vector3.Zero;
 		if (player.CollidedHorizontally) {
-			blocked.X = VintageKnuckleSystem.BlockedDirection(this.stepMotion.X * this.stepTicks, pos.X - this.stepStart.X);
-			blocked.Z = VintageKnuckleSystem.BlockedDirection(this.stepMotion.Z * this.stepTicks, pos.Z - this.stepStart.Z);
+			blocked.X = VintageKnuckleSystem.BlockedDirection(this.terrainMotion.X * this.stepTicks, pos.X - this.stepStart.X);
+			blocked.Z = VintageKnuckleSystem.BlockedDirection(this.terrainMotion.Z * this.stepTicks, pos.Z - this.stepStart.Z);
 		}
 		if (player.CollidedVertically)
-			blocked.Y = VintageKnuckleSystem.BlockedDirection(this.stepMotion.Y * this.stepTicks, pos.Y - this.stepStart.Y);
+			blocked.Y = VintageKnuckleSystem.BlockedDirection(this.terrainMotion.Y * this.stepTicks, pos.Y - this.stepStart.Y);
 		return blocked;
 	}
 
@@ -399,9 +400,9 @@ public sealed partial class VintageKnuckleSystem {
 		if (samePositionVersion) {
 			var blocked = this.ClimbCollision(player, pos);
 			if (this.gripStepCorrection != Vector3.Zero) {
-				pos.Motion.X = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.X, this.stepMotion.X, this.gripStepCorrection.X, blocked.X);
-				pos.Motion.Y = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.Y, this.stepMotion.Y, this.gripStepCorrection.Y, blocked.Y);
-				pos.Motion.Z = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.Z, this.stepMotion.Z, this.gripStepCorrection.Z, blocked.Z);
+				pos.Motion.X = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.X, this.terrainMotion.X, this.gripStepCorrection.X, blocked.X);
+				pos.Motion.Y = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.Y, this.terrainMotion.Y, this.gripStepCorrection.Y, blocked.Y);
+				pos.Motion.Z = VintageKnuckleSystem.RestoreGripAxis(pos.Motion.Z, this.terrainMotion.Z, this.gripStepCorrection.Z, blocked.Z);
 			}
 			this.RememberClimbContact(player, blocked);
 		}

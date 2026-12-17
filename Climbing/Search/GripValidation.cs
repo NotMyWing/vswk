@@ -9,15 +9,15 @@ internal static class GripValidation {
 		waitForPosition = false;
 		if (request.Touch && request.SweptFrom != null) return null;
 		if (!float.IsFinite(request.AcrossX) || !float.IsFinite(request.Height) || !float.IsFinite(request.AcrossZ)) return null;
-		if (request.OnSail && request.Target != null) return null;
-		if (request.Moving != null && (request.OnSail || request.Target != null || request.BlockId != 0)) return null;
+		if (request.Moving != null && (request.Target != null || request.BlockId != 0)) return null;
 
 		using var search = GripSearch.OpenRay(player);
 		search.Eye.Set(LedgeFinder.ReachOrigin(player, from));
 		var hit = request.Moving is { } anchor
-			? MovingGrip.Verify(search, anchor, out waitForPosition, retryReach, from)
-			: GripValidation.FindContact(search, request, out waitForPosition, retryReach, graceMs, from);
+			? MovingGrip.Verify(search, anchor, out waitForPosition, retryReach, from, graceMs)
+			: GripValidation.CheckBlock(search, request, out waitForPosition, retryReach, from);
 		if (hit == null) return null;
+
 		var point = search.SightPoint.Set(hit.HitX, hit.Top, hit.HitZ);
 		if (MovingGrip.Blocked(search, search.Eye, point, hit.Moving)) {
 			waitForPosition = true;
@@ -28,12 +28,10 @@ internal static class GripValidation {
 		return lip != null && request.Touch == (lip.Handhold.DamageOnTouch > 0) ? lip : null;
 	}
 
-	private static Ledge? FindContact(GripSearch search, GripPoint request, out bool waitForPosition,
-		double retryReach, int graceMs, Vec3d? from) {
-		var player = search.Player;
-		if (request.OnSail) return WindmillGrip.CheckGrip(search, request, retryReach, graceMs, out waitForPosition, from);
-
+	private static Ledge? CheckBlock(GripSearch search, GripPoint request, out bool waitForPosition,
+		double retryReach, Vec3d? from) {
 		waitForPosition = false;
+		var player = search.Player;
 		var target = request.Position;
 		if (!LedgeFinder.CatchInReach(player, target, KnuckleConfig.Game.CatchAllowance, from)) {
 			waitForPosition = LedgeFinder.CatchInReach(player, target, retryReach, from);

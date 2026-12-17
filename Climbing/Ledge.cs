@@ -1,4 +1,3 @@
-using System.Numerics;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -7,8 +6,7 @@ namespace VintageKnuckle;
 public sealed record Ledge {
 	internal Vec3d? CaughtFrom { get; init; }
 	internal HandholdPoint? Moving { get; init; }
-	internal Vector3? SailPoint { get; init; }
-	internal bool Moves => this.Moving != null || this.SailPoint.HasValue;
+	internal bool OnSail => this.Moving is { OnSail: true };
 	internal long? SpearId => this.Moving is { Provider: SpearGrip.Code } shaft ? shaft.Entity : null;
 	internal Piton? Piton { get; init; }
 	internal float CollapseDelay { get; init; }
@@ -52,8 +50,6 @@ public sealed record Ledge {
 		if (this.Moving != null) return this.Moving.Resolve(player.World, this.Dimension, out _, out piton, batch);
 
 		pos ??= new BlockPos(this.X, this.Y, this.Z, this.Dimension);
-		if (this.SailPoint is { } local) return WindmillGrip.Support(player.World, this, pos, local) != null;
-
 		var blocks = player.World.BlockAccessor;
 		var block = blocks.GetBlock(pos);
 		if (block.Id != this.BlockId || !GripBlocks.CanGrip(block)) return false;

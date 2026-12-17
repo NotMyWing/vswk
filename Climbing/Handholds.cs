@@ -32,7 +32,7 @@ public static class Handholds {
 	public static Ledge? Verify(EntityPlayer player, Ledge hold) {
 		if (hold.Dimension != player.Pos.Dimension) return null;
 		if ((hold.FaceX, hold.FaceZ) is not ((0, 1 or -1) or (1 or -1, 0))) return null;
-		if (!hold.Moves &&
+		if (hold.Moving == null &&
 			!LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
 
 		var live = GripValidation.Verify(player, GripPoint.ForCatch(hold), out _, graceMs: 0);
@@ -46,8 +46,8 @@ public static class Handholds {
 		Handholds.ResolveAt(world, hold, out velocity, null);
 
 	internal static Ledge? ResolveAt(IWorldAccessor world, Ledge? hold, out Vector3 velocity, CollisionScene.Batch? batch) {
-		if (hold?.Moving == null) return WindmillGrip.Resolve(world, hold, out velocity, out _);
 		velocity = default;
+		if (hold?.Moving == null) return hold;
 		if (Handholds.Follow(world, hold, batch) is not { } pose) return null;
 
 		velocity = pose.Velocity;
@@ -62,10 +62,6 @@ public static class Handholds {
 
 	internal static Pose? Follow(IWorldAccessor world, Ledge? hold, CollisionScene.Batch? batch = null) {
 		if (hold == null) return null;
-		if (hold.SailPoint.HasValue) {
-			if (WindmillGrip.Resolve(world, hold, out var motion, out var angular) is not { } sail) return null;
-			return new Pose(hold, new FastVec3d(sail.HitX, sail.Top, sail.HitZ), motion, hold.Handhold, null, AngularVelocity: angular);
-		}
 		if (hold.Moving is not { } anchor)
 			return new Pose(hold, new FastVec3d(hold.HitX, hold.Top, hold.HitZ), default, hold.Handhold, hold.Piton);
 
@@ -76,6 +72,24 @@ public static class Handholds {
 		if (!float.IsFinite((velocity * Math.Max(1, profile.Carry)).LengthSquared())) return null;
 
 		return new Pose(hold, point, velocity, profile, piton, surface.Collider, surface.AngularVelocity);
+	}
+
+	internal static bool InHoldReach(EntityPlayer player, Ledge hold, int graceMs, out bool found,
+		out (Piton? Piton, HandholdSurface Surface) contact, CollisionScene.Batch? batch = null) {
+		double allowance = KnuckleConfig.Game.HoldAllowance;
+		contact = default;
+		if (hold.Moving is { } anchor) {
+			found = anchor.Resolve(player.World, hold.Dimension, out contact.Surface, out contact.Piton, batch);
+			if (!found) return false;
+
+			var point = contact.Surface.WorldPoint(anchor.Offset);
+			return LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, allowance) ||
+				anchor.OnSail && WindmillGrip.InReach(hold, point, contact.Surface.AngularVelocity, graceMs,
+					LedgeFinder.ReachOrigin(player, null), 2 * LedgeFinder.CatchRange(player) + allowance);
+		}
+
+		found = true;
+		return LedgeFinder.InHoldReach(player, hold.HitX, hold.Top, hold.HitZ, allowance);
 	}
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
@@ -92,7 +106,7 @@ public static class Handholds {
 
 		bool found = provider is CollisionScene scene
 			? scene.Resolve(world, dimension, id, out surface, batch)
-			: provider.TryResolve(world, dimension, provider is BeamGrip ? id : id.Copy(), out surface);
+			: provider.TryResolve(world, dimension, provider is Windmills or BeamGrip ? id : id.Copy(), out surface);
 		if (found && surface.Valid && surface.Id == id) return true;
 
 		surface = default;

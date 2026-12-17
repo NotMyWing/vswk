@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -9,15 +8,12 @@ namespace VintageKnuckle;
 
 internal sealed class HandholdChunks {
 	private delegate void ScanChunk(IWorldChunk chunk, int dimension, HandholdChunks found);
-	private static readonly ConditionalWeakTable<IWorldAccessor, HandholdChunks> Searches = new();
 	private static readonly ScanChunk Scan = HandholdChunks.BindChunkSearch();
 	private long nextRefreshMs;
 	private (int X, int Y, int Z) min, max;
 	private int dimension;
 	internal readonly List<WindmillGrip> Rotors = [];
 	internal readonly List<BEBehaviorSupportBeam> Beams = [];
-
-	internal static HandholdChunks For(IWorldAccessor world) => HandholdChunks.Searches.GetOrCreateValue(world);
 
 	private static (int X, int Y, int Z) Chunk(double x, double y, double z) => (
 		(int)Math.Floor(x / GlobalConstants.ChunkSize),

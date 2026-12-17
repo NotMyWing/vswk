@@ -21,7 +21,8 @@ internal sealed partial class GripSearch : IDisposable {
 	private readonly Vec3d beamCenter = new();
 	private readonly List<BeamGrip.Beam> beams = [];
 	private double beamRadius;
-	private readonly List<WindmillGrip> rotors = [];
+	internal readonly List<WindmillGrip.Pose> Windmills = [];
+	internal readonly List<FastVec3d> SailContacts = [];
 
 	public GripSweep.Candidates Candidates => this.candidates ??= new();
 	public readonly Vec3d Eye = new(), End = new(), SightPoint = new();
@@ -106,16 +107,6 @@ internal sealed partial class GripSearch : IDisposable {
 		return new Shape(block, parts, selection, !geometryOnly && GripBlocks.CanGripSurface(block, pos), damaging);
 	}
 
-	internal List<WindmillGrip> Windmills(GripRay ray) {
-		var chunks = HandholdChunks.For(this.Player.World);
-		chunks.Refresh(this.Player.World, this.Player.Pos.Dimension, ray.Eye.X, ray.Eye.Y, ray.Eye.Z, ray.Range);
-
-		// checking sight to a sail can refresh the beam search mid-loop
-		this.rotors.Clear();
-		this.rotors.AddRange(chunks.Rotors);
-		return this.rotors;
-	}
-
 	public List<BeamGrip.Beam> Beams(Vec3d eye, double range) {
 		double room = this.beamRadius - range;
 		if (room >= 0 && this.beamRadius > 0 && this.beamCenter.SquareDistanceTo(eye) <= room * room) return this.beams;
@@ -149,7 +140,8 @@ internal sealed partial class GripSearch : IDisposable {
 		this.radius = 0;
 		this.beams.Clear();
 		this.beamRadius = 0;
-		this.rotors.Clear();
+		this.Windmills.Clear();
+		this.SailContacts.Clear();
 		GripSearch.active = this.previous;
 		this.previous = GripSearch.spare;
 		GripSearch.spare = this;

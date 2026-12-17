@@ -131,7 +131,7 @@ internal sealed class Grip {
 	public (float Age, Vector3 Velocity) BeginHoldStep(in Handholds.Pose pose, float dt, ref Vector3 arm) {
 		float start = this.holdTime;
 		this.holdTime = Math.Min(2, start + dt);
-		if (!pose.Interpolated && !pose.Hold.SailPoint.HasValue) return (start, pose.Velocity);
+		if (!pose.Interpolated && !pose.Hold.OnSail) return (start, pose.Velocity);
 
 		// ease corrections over one server update
 		float blend = start == 0 ? 1 : dt / (1f / 15 + dt);
@@ -160,7 +160,8 @@ internal sealed class Grip {
 	}
 
 	private Vector3 FollowSail(in Handholds.Pose pose, float dt, float blend, ref Vector3 arm) {
-		var hub = pose.Hold;
+		if (pose.Hold.Moving?.Owner is not { } hub) return pose.Velocity;
+
 		var center = new FastVec3d(hub.X + 0.5, hub.Y + 0.5, hub.Z + 0.5);
 		var radius = GripSegment.Offset(pose.Point, center);
 		float speed = pose.AngularVelocity.Length();

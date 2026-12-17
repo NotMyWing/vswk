@@ -344,14 +344,10 @@ public sealed class VintageKnuckleServer : ModSystem {
 		supportedNow = true;
 		waiting = true;
 		var grip = from != null || live ? GripValidation.Verify(player, point, out waiting, attempt.RetryReach, grace, from) : null;
-		if (!released && from != null && grip is { Handhold.DamageOnTouch: <= 0 }) {
-			if (point.OnSail) {
-				var sail = WindmillGrip.Resolve(player.World, grip, out _, out var angular);
-				supportedNow = sail != null && WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace);
-			} else supportedNow = LedgeFinder.InHoldReach(player, grip.HitX, grip.Top, grip.HitZ, KnuckleConfig.Game.HoldAllowance);
-		}
+		if (!released && from != null && grip is { Handhold.DamageOnTouch: <= 0 })
+			supportedNow = Handholds.InHoldReach(player, grip, grace, out _, out _);
 		if (from != null && grip == null) waiting = true;
-		if (grip != null || !waiting || point.SweptFrom == null || point.OnSail) return grip;
+		if (grip != null || !waiting || point.SweptFrom == null) return grip;
 		if (!released && point.Moving == null) {
 			var target = point.Position;
 			if (!LedgeFinder.InHoldReach(player, target.X, target.Y, target.Z, KnuckleConfig.Game.HoldAllowance)) return null;
@@ -364,8 +360,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		grip = GripValidation.Verify(player, point, out _, attempt.RetryReach, grace, swept);
 		if (grip != null) {
 			waiting = false;
-			if (!released && grip.Moving != null)
-				supportedNow = LedgeFinder.InHoldReach(player, grip.HitX, grip.Top, grip.HitZ, KnuckleConfig.Game.HoldAllowance);
+			if (!released && grip.Moving != null) supportedNow = Handholds.InHoldReach(player, grip, grace, out _, out _);
 		}
 		return grip;
 	}
@@ -581,23 +576,15 @@ public sealed class VintageKnuckleServer : ModSystem {
 		var player = climber.Entity;
 		if (hand.Hold is not { } hold || player.Pos.Dimension != hold.Dimension || !climber.CanClimb || !climber.CanCatch(hand)) return false;
 
-		if (hold.Moving is { } anchor) {
-			if (!anchor.Resolve(player.World, hold.Dimension, out contact.Surface, out contact.Piton, batch)) return false;
-
-			var point = contact.Surface.WorldPoint(anchor.Offset);
-			return LedgeFinder.InHoldReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.HoldAllowance);
-		}
-		if (hold.SailPoint.HasValue) {
-			var sail = WindmillGrip.Resolve(player.World, hold, out _, out var angular);
-			if (sail == null) return false;
-
+		int grace = hold.OnSail ? climber.InputGraceMs : 0;
+		bool inReach = Handholds.InHoldReach(player, hold, grace, out bool found, out contact, batch);
+		if (!found) return false;
+		if (hold.OnSail) {
 			long now = player.World.ElapsedMilliseconds;
-			int grace = climber.InputGraceMs;
-			if (WindmillGrip.InReach(player, sail, angular, KnuckleConfig.Game.HoldAllowance, grace)) hand.LastSailReach = now;
+			if (inReach) hand.LastSailReach = now;
 			return now - hand.LastSailReach <= grace;
 		}
-		return LedgeFinder.InHoldReach(player, hold.HitX, hold.Top, hold.HitZ, KnuckleConfig.Game.HoldAllowance) &&
-			hold.HasSupport(player, hand.Block, hand.Point, out contact.Piton);
+		return inReach && (hold.Moving != null || hold.HasSupport(player, hand.Block, hand.Point, out contact.Piton));
 	}
 
 	private Climber Track(IServerPlayer player) {

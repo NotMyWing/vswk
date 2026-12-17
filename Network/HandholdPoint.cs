@@ -17,6 +17,7 @@ internal sealed class HandholdPoint {
 	[ProtoMember(8)] public long Pin;
 	[ProtoMember(9)] public int Dimension;
 
+	internal bool OnSail => this.Provider == Windmills.Code;
 	internal bool HasOwner => this.Entity > 0 || this.Owner != null;
 	internal bool ValidContact => (uint)this.Face < BlockFacing.ALLFACES.Length &&
 		this.Local != null && float.IsFinite(this.Offset.LengthSquared());

@@ -37,6 +37,16 @@ internal static class MovingGrip {
 
 		internal Vector3 Point(in Hit hit) => Vector3.Clamp(hit.Eye + (float)hit.At * hit.Look, this.Min, this.Max);
 
+		internal bool CanAim(GripRay ray, double movement, double padding) {
+			if (this.Provider != Windmills.Code || this.Piton != null) return this.Intersect(ray, padding, out _);
+
+			// sail faces also accept a near miss inside the aim cone
+			double reach = ray.Range + movement + 0.00001;
+			if (!this.Intersect(ray, padding + GripAim.AimMargin(reach), out var hit)) return false;
+			var nearest = Vector3.Clamp(hit.Eye, this.Min, this.Max);
+			return Vector3.DistanceSquared(hit.Eye, nearest) <= reach * reach;
+		}
+
 		internal bool Intersect(GripRay ray, double pad, out Hit hit) {
 			var local = this.Surface.Local(ray.Eye);
 			var look = Vector3.Transform(ray.Look, Quaternion.Conjugate(this.Surface.Rotation));
@@ -140,6 +150,7 @@ internal static class MovingGrip {
 			var player = search.Player;
 			var world = player.World;
 			int dimension = player.Pos.Dimension;
+			search.Windmills.Clear();
 			foreach (var (code, provider) in search.Providers!) {
 				this.surfaces.Clear();
 				if (provider is CollisionScene scene) scene.Collect(world, dimension, this.bounds, this.surfaces, this.placing, this.supports);
@@ -183,18 +194,19 @@ internal static class MovingGrip {
 		}
 
 		internal int BlockingIndex(Vec3d eye, Vec3d point, int only = -1, double padding = CollisionBox.ContactTolerance,
-			HandholdPoint? exposed = null) {
+			HandholdPoint? exposed = null, BlockPos? rotor = null) {
 			if (this.Targets.Count == 0) return -1;
-			return this.BlockingIndex(MovingGrip.SightRay(eye, point), point, only, padding, exposed);
+			return this.BlockingIndex(MovingGrip.SightRay(eye, point), point, only, padding, exposed, rotor);
 		}
 
-		internal int BlockingIndex(GripRay ray, Vec3d point, int only, double padding, HandholdPoint? exposed) {
+		internal int BlockingIndex(GripRay ray, Vec3d point, int only, double padding, HandholdPoint? exposed, BlockPos? rotor = null) {
 			if (ray.Range <= 0) return -1;
 
 			var targets = CollectionsMarshal.AsSpan(this.Targets);
 			if (only >= 0) return targets[only].Blocks(ray, padding) ? only : -1;
 			for (int i = 0; i < targets.Length; i++) {
 				ref readonly var target = ref targets[i];
+				if (rotor != null && target.Provider == Windmills.Code && target.Surface.Id.Owner == rotor) continue;
 				if (!target.Blocks(ray, padding)) continue;
 				// a grazing ray can re-enter its own face after the world-space round trip
 				if (exposed == null || !target.SameFace(exposed, ray.Eye, point)) return i;
@@ -248,32 +260,50 @@ internal static class MovingGrip {
 			surface.Beam?.Id ?? 0, checkMoving: false);
 	}
 
-	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile, Piton? pin) =>
-		new((int)Math.Floor(point.X), (int)Math.Floor(point.Y), (int)Math.Floor(point.Z),
+	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile, Piton? pin) {
+		var hub = anchor.OnSail ? anchor.Owner : null;
+		double spread = hub != null && pin == null ? WindmillGrip.PalmSpread : 0;
+		return new Ledge(hub?.X ?? (int)Math.Floor(point.X), hub?.Y ?? (int)Math.Floor(point.Y), hub?.Z ?? (int)Math.Floor(point.Z),
 			anchor.Dimension, 0, 0, 1, point.X, point.Z) {
-			Moving = anchor, Piton = pin, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X, Handhold = profile
+			Moving = anchor, Top = point.Y, EdgeMin = point.X - spread, EdgeMax = point.X + spread, Piton = pin, Handhold = profile
 		};
+	}
 
-	internal static Ledge? Verify(GripSearch search, HandholdPoint anchor, out bool wait, double retryReach, Vec3d? from) {
+	internal static Ledge? Verify(GripSearch search, HandholdPoint anchor, out bool wait, double retryReach, Vec3d? from, int graceMs) {
 		wait = false;
 		var player = search.Player;
+		var eye = search.Eye;
 		if (anchor.Entity != 0 && anchor.Entity == player.EntityId) return null;
+		double allowance = Math.Max(retryReach, KnuckleConfig.Game.CatchAllowance);
 		if (anchor is { Provider: BeamGrip.Code, Owner: { } pos } &&
-			!LedgeFinder.CatchInReach(player, pos.X, pos.Y, pos.Z,
-				BeamGrip.SearchRadius + Math.Max(retryReach, KnuckleConfig.Game.CatchAllowance), from)) return null;
+			!LedgeFinder.CatchInReach(player, pos.X, pos.Y, pos.Z, BeamGrip.SearchRadius + allowance, from)) return null;
+		if (anchor.OnSail && (anchor.Owner is not { } hub || !LedgeFinder.CatchInReach(player,
+			hub.X + 0.5, hub.Y + 0.5, hub.Z + 0.5, WindmillGrip.SearchRadius + allowance, from))) return null;
 
 		var batch = anchor.Owner == null ? null : search.Moving?.Supports;
 		if (!anchor.Resolve(player.World, player.Pos.Dimension, out var surface, out var piton, batch)) return null;
 
 		var point = surface.WorldPoint(anchor.Offset);
 		wait = LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, retryReach, from);
-		if (!LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.CatchAllowance, from)) return null;
-
 		var target = new Target(anchor.Provider, surface, piton);
-		if (!surface.IsSegment && !target.Exposed(search.Eye, anchor)) return null;
+		if (!surface.IsSegment && (!anchor.OnSail || piton != null) && !target.Exposed(eye, anchor)) return null;
+
+		if (!LedgeFinder.CatchInReach(player, point.X, point.Y, point.Z, KnuckleConfig.Game.CatchAllowance, from)) {
+			if (!anchor.OnSail) return null;
+
+			var sail = MovingGrip.At(anchor, point, surface.Profile(piton), piton);
+			if (WindmillGrip.PhaseVisible(search, sail, surface.AngularVelocity, graceMs)) {
+				wait = false;
+				return sail;
+			}
+
+			wait = wait || WindmillGrip.InReach(sail, point, surface.AngularVelocity, graceMs,
+				new FastVec3d(eye.X, eye.Y, eye.Z), LedgeFinder.CatchRange(player) + retryReach);
+			return null;
+		}
 
 		var hit = search.SightPoint.Set(point);
-		if (!search.CollectBoxes(search.Eye, hit) || !MovingGrip.Visible(search, search.Eye, hit, surface)) return null;
+		if (!search.CollectBoxes(eye, hit) || !MovingGrip.Visible(search, eye, hit, surface)) return null;
 
 		wait = false;
 		return MovingGrip.At(anchor, point, surface.Profile(piton), piton);
@@ -306,7 +336,7 @@ internal static class MovingGrip {
 	}
 
 	internal static Vector3 JumpVelocity(IWorldAccessor world, Ledge? left, Ledge? right, CollisionScene.Batch? batch) {
-		if (left?.Moves != true && right?.Moves != true) return default;
+		if (left?.Moving == null && right?.Moving == null) return default;
 
 		var a = Handholds.Follow(world, left, batch);
 		var b = object.ReferenceEquals(left, right) ? a : Handholds.Follow(world, right, batch);

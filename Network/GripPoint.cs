@@ -1,4 +1,3 @@
-using System.Numerics;
 using ProtoBuf;
 using Vintagestory.API.MathTools;
 
@@ -18,7 +17,6 @@ internal sealed class GripPoint {
 	[ProtoMember(10)] public float EdgeStart;
 	[ProtoMember(11)] public float EdgeEnd;
 	[ProtoMember(12)] public int Dimension;
-	[ProtoMember(13)] public bool OnSail;
 	[ProtoMember(15)] public Vec3f? SweptFrom;
 	[ProtoMember(16)] public PitonTarget? Target;
 	[ProtoMember(17)] public bool Touch;
@@ -35,6 +33,7 @@ internal sealed class GripPoint {
 			this.Clipped == piton.Clipped && this.Anchor != null && piton.Anchor.Equals(this.Anchor);
 	}
 
+	internal bool OnSail => this.Moving is { OnSail: true };
 	public Vec3d Position => new(this.X + (double)this.AcrossX, this.Y + (double)this.Height, this.Z + (double)this.AcrossZ);
 
 	public static GripPoint ForCatch(Ledge lip) {
@@ -45,7 +44,7 @@ internal sealed class GripPoint {
 				BlockId = piton.Block.Id, Anchor = piton.Anchor, Face = piton.Face.Index, Clipped = piton.Clipped
 			};
 		}
-		if (!point.OnSail && lip.CaughtFrom is { } feet)
+		if (lip.CaughtFrom is { } feet)
 			point.SweptFrom = new Vec3f((float)(feet.X - lip.X), (float)(feet.Y - lip.Y), (float)(feet.Z - lip.Z));
 		return point;
 	}
@@ -53,7 +52,6 @@ internal sealed class GripPoint {
 	public static GripPoint ForObservers(Ledge lip) {
 		var point = GripPoint.FromLedge(lip);
 		point.Dimension = lip.Dimension;
-		if (point.OnSail) return point;
 
 		int along = lip.FaceX == 0 ? lip.X : lip.Z;
 		point.EdgeStart = (float)(lip.EdgeMin - along);
@@ -63,14 +61,6 @@ internal sealed class GripPoint {
 
 	private static GripPoint FromLedge(Ledge lip) {
 		var point = new GripPoint { X = lip.X, Y = lip.Y, Z = lip.Z, BlockId = lip.BlockId };
-		if (lip.SailPoint is Vector3 sail) {
-			point.OnSail = true;
-			point.AcrossX = sail.X;
-			point.Height = sail.Y;
-			point.AcrossZ = sail.Z;
-			return point;
-		}
-
 		point.Moving = lip.Moving;
 		point.AcrossX = (float)(lip.HitX - lip.X);
 		point.Height = (float)(lip.Top - lip.Y);
@@ -80,12 +70,6 @@ internal sealed class GripPoint {
 	}
 
 	public Ledge ToLedge(int dimension) {
-		if (this.OnSail) {
-			return new Ledge(this.X, this.Y, this.Z, dimension, this.BlockId, 0, 1, this.X, this.Z) {
-				SailPoint = new Vector3(this.AcrossX, this.Height, this.AcrossZ)
-			};
-		}
-
 		var point = this.Position;
 		var n = BlockFacing.ALLFACES[this.Face].Normali;
 		var along = n.X == 0 ? this.X : this.Z;
