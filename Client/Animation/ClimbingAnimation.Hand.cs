@@ -76,7 +76,7 @@ internal sealed partial class ClimbingAnimation {
 			}
 			this.anchor = grip;
 
-			if (grip?.Dimension != dimension || WindmillGrip.Resolve(world, grip, out var carry) is not { } lip) {
+			if (grip?.Dimension != dimension || Handholds.Resolve(world, grip, out var carry) is not { } lip) {
 				if (this.Contact is not { } contact) return;
 
 				this.Return = GameMath.SmoothStep((float)Math.Clamp((frame - this.lastHeld) / 0.22, 0, 1));

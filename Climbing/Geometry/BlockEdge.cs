@@ -27,6 +27,15 @@ internal readonly record struct BlockEdge {
 
 	public (double X, double Z) PointAt(double along) => this.AlongX ? (along, this.plane) : (this.plane, along);
 
+	internal Ledge Contact(CollisionBox box, BlockFacing face, int dimension, (double Min, double Max) span,
+		double at, float collapseDelay = 0) {
+		var (x, z) = this.PointAt(at);
+		var n = face.Normali;
+		return new Ledge(box.X, box.Y, box.Z, dimension, box.Block.Id, n.X, n.Z, x, z) {
+			Top = this.Height, EdgeMin = span.Min, EdgeMax = span.Max, CollapseDelay = collapseDelay
+		};
+	}
+
 	public Vec3d SightPoint(double along, Vec3d? point = null) =>
 		(point ?? new Vec3d()).Set(this.AlongX ? along : this.SightPlane, this.SightHeight, this.AlongX ? this.SightPlane : along);
 
@@ -41,16 +50,10 @@ internal readonly record struct BlockEdge {
 		return true;
 	}
 
-	public void Trim(List<(double Min, double Max)> spans, CollisionBox neighbor, Vec3d eye) {
-		if (neighbor.SelectionOnly) return;
-		this.TrimCovered(spans, neighbor);
-		this.TrimShadow(spans, eye, neighbor.Span(!this.AlongX), (neighbor.Y1, neighbor.Y2), neighbor.Span(this.AlongX));
-	}
-
-	public void TrimThroughout(List<(double Min, double Max)> spans, CollisionBox box, Vec3d start, Vec3d end) {
+	public void Trim(List<(double Min, double Max)> spans, CollisionBox box, Vec3d eye, Vec3d? end = null) {
 		if (box.SelectionOnly) return;
-		this.TrimCovered(spans, box);
-		this.TrimShadow(spans, start, box.Span(!this.AlongX), (box.Y1, box.Y2), box.Span(this.AlongX), end: end);
+		if (this.CoveredBy(box, out var covered)) BlockEdge.Subtract(spans, covered.Min, covered.Max);
+		this.TrimShadow(spans, eye, box.Span(!this.AlongX), (box.Y1, box.Y2), box.Span(this.AlongX), end: end);
 	}
 
 	private readonly record struct Wall((double Min, double Max) X, (double Min, double Max) Y, (double Min, double Max) Z, bool Joined = false) : IComparable<Wall> {
@@ -126,26 +129,18 @@ internal readonly record struct BlockEdge {
 		}
 	}
 
-	public void TrimWall(List<(double Min, double Max)> spans, Cuboidd wall, Vec3d eye, Vec3d? end = null) {
-		var x = (wall.X1, wall.X2);
-		var z = (wall.Z1, wall.Z2);
-		this.TrimShadow(spans, eye, this.AlongX ? z : x, (wall.Y1, wall.Y2), this.AlongX ? x : z, end: end);
-	}
-
-	public void TrimCovered(List<(double Min, double Max)> spans, CollisionBox neighbor) {
-		if (this.CoveredBy(neighbor, out var covered)) BlockEdge.Subtract(spans, covered.Min, covered.Max);
-	}
-
-	public void TrimShadow(List<(double Min, double Max)> spans, Cuboidd box, Vec3d eye) {
+	public void TrimShadow(List<(double Min, double Max)> spans, Cuboidd box, Vec3d eye, Vec3d? end = null, bool padForRounding = false) {
 		var x = (box.X1, box.X2);
 		var z = (box.Z1, box.Z2);
-		this.TrimShadow(spans, eye, this.AlongX ? z : x, (box.Y1, box.Y2), this.AlongX ? x : z, BlockEdge.Clearance);
+		this.TrimShadow(spans, eye, this.AlongX ? z : x, (box.Y1, box.Y2), this.AlongX ? x : z,
+			padForRounding ? BlockEdge.Clearance : 0, end);
 	}
 
 	private void TrimShadow(List<(double Min, double Max)> spans, Vec3d eye,
 		(double Min, double Max) across, (double Min, double Max) height, (double Min, double Max) along, double padding = 0, Vec3d? end = null) {
 		if (spans.Count == 0 || !this.ProjectShadow(eye, across, height, along, out var shadow)) return;
 		if (end != null) {
+			// a convex blocker hides this overlap for the entire move
 			if (!this.ProjectShadow(end, across, height, along, out var other)) return;
 			shadow = (Math.Max(shadow.Min, other.Min), Math.Min(shadow.Max, other.Max));
 			if (shadow.Min >= shadow.Max) return;
@@ -159,8 +154,8 @@ internal readonly record struct BlockEdge {
 		double eyePlane = this.AlongX ? eye.Z : eye.X;
 		double eyeAlong = this.AlongX ? eye.X : eye.Z;
 		double near = 0, far = 1;
-		if (!BlockEdge.Clip(eyePlane, this.SightPlane - eyePlane, across.Min, across.Max, ref near, ref far)) return false;
-		if (!BlockEdge.Clip(eye.Y, this.SightHeight - eye.Y, height.Min, height.Max, ref near, ref far)) return false;
+		if (!CollisionBox.Clip(eyePlane, this.SightPlane - eyePlane, across.Min, across.Max, ref near, ref far)) return false;
+		if (!CollisionBox.Clip(eye.Y, this.SightHeight - eye.Y, height.Min, height.Max, ref near, ref far) || near >= far) return false;
 
 		near = Math.Max(near, double.Epsilon);
 		double shadowMin = eyeAlong + (along.Min - eyeAlong) / (along.Min < eyeAlong ? near : far);
@@ -182,14 +177,5 @@ internal readonly record struct BlockEdge {
 				spans.RemoveAt(i);
 			}
 		}
-	}
-
-	private static bool Clip(double start, double delta, double lo, double hi, ref double near, ref double far) {
-		if (delta == 0) return start >= lo && start <= hi;
-
-		double a = (lo - start) / delta, b = (hi - start) / delta;
-		near = Math.Max(near, Math.Min(a, b));
-		far = Math.Min(far, Math.Max(a, b));
-		return near < far;
 	}
 }

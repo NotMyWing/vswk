@@ -24,7 +24,6 @@ internal sealed partial class GripSearch : IDisposable {
 	public readonly Vec3d Eye = new(), End = new(), SightPoint = new();
 	public EntityPlayer Player { get; private set; } = null!;
 	public readonly List<CollisionBox> Boxes = [];
-	public readonly List<(double Min, double Max)> Spans = [];
 	public bool InRay;
 
 	internal static float AimRadius => GripSearch.active?.aimRadius ?? KnuckleConfig.Game.ConeStart;
@@ -38,8 +37,8 @@ internal sealed partial class GripSearch : IDisposable {
 
 	public static GripSearch? For(EntityPlayer player) => GripSearch.active?.Player == player ? GripSearch.active : null;
 
-	public static GripSearch? For(IBlockAccessor world, int dimension) =>
-		GripSearch.active is { } search && search.pos.dimension == dimension && search.blocks == world ? search : null;
+	internal bool CollectBoxes(Vec3d start, Vec3d end, List<CollisionBox>? boxes = null, double? padding = null) =>
+		LedgeFinder.CollectBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes, padding: padding);
 
 	internal static GripSearch OpenRay(EntityPlayer player) {
 		var search = GripSearch.Open(player, cacheShapes: false);
@@ -130,7 +129,8 @@ internal sealed partial class GripSearch : IDisposable {
 		this.nativeBoxes.Clear();
 		this.CacheSight(null);
 		this.Boxes.Clear();
-		this.Spans.Clear();
+		this.spans.Clear();
+		this.sightBoxes.Clear();
 		this.Shadows.Clear();
 		this.Spears.Clear();
 		this.radius = 0;

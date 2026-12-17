@@ -103,15 +103,15 @@ internal static class SurfaceGrip {
 		return far;
 	}
 
-	public static Ledge? Find(EntityPlayer player, CollisionBox box, Vec3d eye, Vec3d end, List<CollisionBox> boxes) {
-		if (!box.GrippableSurface || !SurfaceGrip.Intersects(box, eye, end, out double at)) return null;
+	public static Ledge? Contact(GripSearch search, CollisionBox box, Vec3d hit, bool verify = false) {
+		if (verify && !box.SelectionOnly) {
+			var eye = search.Eye;
+			if (!SurfaceGrip.Intersects(box, eye, hit, out double at)) return null;
+			hit = search.SightPoint.Set(eye).Add((hit.X - eye.X) * at, (hit.Y - eye.Y) * at, (hit.Z - eye.Z) * at);
+		}
 
-		var hit = eye.AddCopy((end.X - eye.X) * at, (end.Y - eye.Y) * at, (end.Z - eye.Z) * at);
-		return SurfaceGrip.Contact(player, box, eye, hit, boxes);
-	}
-
-	public static Ledge? Contact(EntityPlayer player, CollisionBox box, Vec3d eye, Vec3d hit, List<CollisionBox> boxes) {
-		if (SurfaceGrip.VisibleFace(player, box, eye, hit, boxes) is not { } face) return null;
+		var player = search.Player;
+		if (SurfaceGrip.VisibleFace(search, box, search.Eye, hit, search.Boxes) is not { } face) return null;
 
 		var (min, max) = box.Span(face.Normali.Z != 0);
 		return new Ledge(box.X, box.Y, box.Z, player.Pos.Dimension, box.Block.Id, face.Normali.X, face.Normali.Z, hit.X, hit.Z) {
@@ -119,13 +119,15 @@ internal static class SurfaceGrip {
 		};
 	}
 
-	public static BlockFacing? VisibleFace(EntityPlayer player, CollisionBox box, Vec3d eye, Vec3d hit, List<CollisionBox> boxes) {
+	public static BlockFacing? VisibleFace(GripSearch search, CollisionBox box, Vec3d eye, Vec3d hit, List<CollisionBox> boxes) {
 		foreach (var other in boxes) {
 			if (other != box && other.BlocksSight(eye, hit)) return null;
 		}
 
-		var face = SurfaceGrip.Face(player, box, eye, hit);
-		return LedgeFinder.EntityBlocksGrip(player, eye, hit, face.Normali.X, face.Normali.Z) ? null : face;
+		var face = SurfaceGrip.Face(search.Player, box, eye, hit);
+		const double clearance = 0.00001;
+		var point = hit.AddCopy(face.Normali.X * clearance, clearance, face.Normali.Z * clearance);
+		return search.Blocked(eye, point, out _) ? null : face;
 	}
 
 	private static BlockFacing Face(EntityPlayer player, CollisionBox box, Vec3d eye, Vec3d hit) {

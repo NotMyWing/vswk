@@ -50,15 +50,11 @@ internal sealed class Grip {
 
 		var lip = this.RecentLip(player);
 		this.remembered = null;
-		return lip is null ? null : Grip.ValidateRemembered(player, lip);
+		return Grip.ValidateRemembered(player, lip);
 	}
 
-	public static Ledge? ValidateRemembered(EntityPlayer player, Ledge ledge) {
-		var live = WindmillGrip.Resolve(player.World, ledge, out _);
-		if (live is null || !LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, allowance: 0)) return null;
-
-		return GripValidation.Verify(player, GripPoint.ForCatch(live), out _, graceMs: 0);
-	}
+	public static Ledge? ValidateRemembered(EntityPlayer player, Ledge? ledge) =>
+		ledge == null ? null : Handholds.Verify(player, ledge);
 
 	public void Press() => this.pressed = true;
 
@@ -86,8 +82,7 @@ internal sealed class Grip {
 
 	public void CheckSupport(EntityPlayer player, bool left) {
 		if (this.Hold is not { } lip) return;
-		if (!HandCompat.CanGrip(player, left) || lip.Dimension != player.Pos.Dimension ||
-			!lip.HasSupport(player, this.block, this.point, out _)) this.LoseSupport();
+		if (!HandCompat.CanGrip(player, left) || !lip.HasSupport(player, this.block, this.point, out _)) this.LoseSupport();
 	}
 
 	public float BeginHoldStep(float dt) {

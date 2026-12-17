@@ -192,7 +192,7 @@ internal static class GripSweep {
 				Math.Max(min.Z, Math.Min(ray.Eye.Z, end.Z) - pad));
 			max.Set(Math.Min(max.X, Math.Max(ray.Eye.X, end.X) + pad), Math.Min(max.Y, Math.Max(ray.Eye.Y, end.Y) + pad),
 				Math.Min(max.Z, Math.Max(ray.Eye.Z, end.Z) + pad));
-			LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, min, max, search, this.boxes);
+			search.CollectBoxes(min, max, this.boxes);
 			foreach (var box in this.boxes) {
 				if (!box.CanGrip) continue;
 				if (box.Y2 < floor) continue;
@@ -244,7 +244,7 @@ internal static class GripSweep {
 				this.spans.Clear();
 				this.spans.Add(span);
 				foreach (var wall in walls) {
-					edge.TrimWall(this.spans, wall, this.StartEye, this.fixedEye ? null : this.EndEye);
+					edge.TrimShadow(this.spans, wall, this.StartEye, this.fixedEye ? null : this.EndEye);
 					if (this.spans.Count == 0) break;
 				}
 				if (this.spans.Count == 0) continue;
@@ -260,8 +260,7 @@ internal static class GripSweep {
 				foreach (var neighbor in this.boxes) {
 					if (neighbor.X2 < lowX || neighbor.X1 > highX || neighbor.Y2 < lowY || neighbor.Y1 > highY ||
 						neighbor.Z2 < lowZ || neighbor.Z1 > highZ) continue;
-					if (this.fixedEye) edge.Trim(this.spans, neighbor, this.StartEye);
-					else edge.TrimThroughout(this.spans, neighbor, this.StartEye, this.EndEye);
+					edge.Trim(this.spans, neighbor, this.StartEye, this.fixedEye ? null : this.EndEye);
 					if (this.spans.Count == 0) break;
 				}
 				foreach (var part in this.spans) {
@@ -362,7 +361,7 @@ internal static class GripSweep {
 			var hit = this.search.SightPoint;
 			foreach (var box in this.surfaces) {
 				if (SurfaceGrip.TryAim(box, ray, end, hit, out _, out _) &&
-					SurfaceGrip.VisibleFace(this.search.Player, box, ray.Eye, hit, this.boxes) != null) return true;
+					SurfaceGrip.VisibleFace(this.search, box, ray.Eye, hit, this.boxes) != null) return true;
 			}
 			return false;
 		}

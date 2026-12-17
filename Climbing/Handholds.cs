@@ -16,32 +16,30 @@ public static class Handholds {
 		feet ??= LedgeFinder.Feet(player.Pos);
 		if (!double.IsFinite(feet.X + feet.Y + feet.Z) || !float.IsFinite(sailStep)) return null;
 
-		var direction = new Vector3(view.X, view.Y, view.Z);
-		if (direction.LengthSquared() is not (> 0 and <= float.MaxValue)) return null;
+		return LedgeFinder.FindAt(player, new Vector3(view.X, view.Y, view.Z), feet, sailStep, specialOnly: false);
+	}
 
-		var lip = LedgeFinder.FindAt(player, direction, feet, sailStep, specialOnly: false);
-		if (lip == null || lip.SpearId.HasValue) return lip;
+	internal static Ledge? Contact(EntityPlayer player, Ledge? hold) {
+		if (hold == null || hold.SpearId.HasValue) return hold;
 
-		return lip.WithHandhold(player.World.BlockAccessor.GetBlock(lip.BlockId));
+		var grip = hold.Piton?.Grip ?? Handhold.For(player.World.BlockAccessor.GetBlock(hold.BlockId));
+		return hold.Handhold == grip ? hold : hold with { Handhold = grip };
 	}
 
 	public static Ledge? Verify(EntityPlayer player, Ledge hold) {
 		if (hold.Dimension != player.Pos.Dimension) return null;
 		if ((hold.FaceX, hold.FaceZ) is not ((0, 1 or -1) or (1 or -1, 0))) return null;
+		if (hold.SailPoint == null && !LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
 
-		return Grip.ValidateRemembered(player, hold);
+		var live = GripValidation.Verify(player, GripPoint.ForCatch(hold), out _, graceMs: 0);
+		return live != null && LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, allowance: 0) ? live : null;
 	}
 
-	public static bool HasSupport(EntityPlayer player, Ledge hold) {
-		if (hold.Dimension != player.Pos.Dimension) return false;
-		if (hold.SailPoint != null) return Handholds.Resolve(player.World, hold, out _) != null;
-
-		var pos = new BlockPos(hold.X, hold.Y, hold.Z, hold.Dimension);
-		return hold.HasSupport(player, pos, hold.Position, out _);
-	}
+	public static bool HasSupport(EntityPlayer player, Ledge hold) =>
+		hold.HasSupport(player, null, null, out _);
 
 	public static Ledge? Resolve(IWorldAccessor world, Ledge? hold, out Vector3 velocity) =>
-		WindmillGrip.Resolve(world, hold, out velocity);
+		WindmillGrip.Resolve(world, hold, out velocity, out _);
 
 	public static bool TryResolve(IWorldAccessor world, int dimension, string code, HandholdId id, out HandholdSurface surface) {
 		surface = default;

@@ -54,7 +54,7 @@ var strain = ledge.Handhold.Strain;
 
 Stand within reach of the rope ladder and aim at the top of it. `point` is where your hand would go and `strain` should be 0.5. Now aim at the top edge of the granite block and run the same code again. You should get 1.
 
-Calling `Find` doesn't actually grab anything, consume stamina or cause VK to remember the ledge.
+This is the same lookup VK does when you press grab. Calling `Find` won't actually grab anything, consume stamina or cause VK to remember the ledge.
 
 - `feet` lets you override the player's position (`Vec3d`). Keep in mind that VK adds the player's eye height to it. If you pass the position of their eyes, it'll be added twice.
 - `onPress` indicates whether this is the initial click. Currently has no effect.
@@ -64,13 +64,15 @@ Calling `Find` doesn't actually grab anything, consume stamina or cause VK to re
 
 Keep the `ledge` you got from looking at the granite and walk ten blocks away. `Handholds.Verify(player, ledge)` should now return `null`.
 
-`Verify` checks the player's current reach, line of sight, dimension and the ledge itself. Returns the updated ledge if successful, otherwise `null`. If you supplied `feet` to `Find`, keep in mind that `Verify` uses the player's actual position.
+Walk back within reach and look away from the block. You should get the ledge back. VK does this check when you try to grab a ledge you've just looked past. Calling `Verify` yourself won't give you any extra time to grab it.
+
+`Verify` checks the player's current reach, line of sight, dimension and the ledge itself. If you supplied `feet` to `Find`, keep in mind that `Verify` uses the player's actual position.
 
 ### `Handholds.HasSupport(player, ledge)` => `bool`
 
 Is the granite still there?
 
-Assuming nobody's mined it in the meantime, `HasSupport` should still return `true`. It checks the support in the player's dimension without checking reach. Walk back, mine the block and try again. You should get `false`.
+You could've called `HasSupport` from ten blocks away and still gotten `true`. You just have to be in the same dimension. Now mine the block and try again. You should get `false`.
 
 ### `Handholds.Resolve(world, ledge, out velocity)` => `Ledge?`
 

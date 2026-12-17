@@ -80,13 +80,9 @@ internal static class BeamGrip {
 		}
 	}
 
-	public static bool BlocksSight(EntityPlayer player, Vec3d eye, Vec3d point, BlockPos? targetAnchor = null, int targetBlockId = 0) =>
-		BeamGrip.Blocker(player, eye, point, targetAnchor, targetBlockId).HasValue;
+	public static SightBlocker? Blocker(GripSearch search, Vec3d eye, Vec3d point, BlockPos? targetAnchor = null, int targetBlockId = 0) {
+		if (!BeamGrip.Loaded.TryGetValue(search.Player.World, out _)) return null;
 
-	public static SightBlocker? Blocker(EntityPlayer player, Vec3d eye, Vec3d point, BlockPos? targetAnchor = null, int targetBlockId = 0) {
-		if (!BeamGrip.Loaded.TryGetValue(player.World, out _)) return null;
-		using var owned = GripSearch.For(player) == null ? GripSearch.Open(player, false) : null;
-		var search = GripSearch.For(player)!;
 		var delta = GripSegment.Offset(point, eye);
 		foreach (var beam in search.Beams(eye, Math.Sqrt(eye.SquareDistanceTo(point)))) {
 			var pos = beam.Anchor;
@@ -114,14 +110,14 @@ internal static class BeamGrip {
 		}
 	}
 
-	public static Ledge? Find(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, List<Beam> beams, ref float bestScore) {
+	public static Ledge? Find(GripSearch search, GripRay ray, ref float bestScore) {
 		Ledge? best = null;
-		foreach (var beam in beams) {
+		foreach (var beam in search.Beams(ray.Eye, ray.Range)) {
 			var pos = beam.Anchor;
 			var origin = new Vector3((float)(pos.X - ray.Eye.X), (float)(pos.Y - ray.Eye.Y), (float)(pos.Z - ray.Eye.Z));
 			foreach (var section in beam.Sections) {
 				var segment = new GripSegment(origin + section.Start, origin + section.End);
-				if (segment.Find(player, ray, boxes, ref bestScore, anchor: pos, targetBlockId: beam.BlockId) is { } point)
+				if (segment.Find(search, ray, ref bestScore, anchor: pos, targetBlockId: beam.BlockId) is { } point)
 					best = Ledge.OnSupportBeam(pos, beam.BlockId, point);
 			}
 		}
@@ -141,13 +137,14 @@ internal static class BeamGrip {
 		return false;
 	}
 
-	public static Ledge? CheckGrip(EntityPlayer player, GripPoint request, Vec3d eye, Vec3d point, out bool waitForPosition) {
+	public static Ledge? CheckGrip(GripSearch search, GripPoint request, Vec3d point, out bool waitForPosition) {
+		var player = search.Player;
 		waitForPosition = false;
 		var pos = new BlockPos(request.X, request.Y, request.Z, player.Pos.Dimension);
 		var hold = Ledge.OnSupportBeam(pos, request.BlockId, point);
 		if (!BeamGrip.Supports(player.World.BlockAccessor, pos, hold)) return null;
 
-		waitForPosition = !LedgeFinder.Visible(player, eye, point, anchor: pos, targetBlockId: request.BlockId);
+		waitForPosition = !search.VisibleAt(point, anchor: pos, blockId: request.BlockId);
 		return waitForPosition ? null : hold;
 	}
 }

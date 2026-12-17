@@ -11,7 +11,7 @@ internal static class PitonAim {
 		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, null));
 		if (pick) range = PitonAim.SelectionRange(player, eye, range);
 		var end = search.End.Set(eye).Add(view.X * (double)range, view.Y * (double)range, view.Z * (double)range);
-		LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, eye, end, search, search.Boxes, padding: padding);
+		search.CollectBoxes(eye, end, padding: padding);
 		return new GripRay(eye, new Vector3(view.X, view.Y, view.Z), range);
 	}
 
@@ -40,7 +40,7 @@ internal static class PitonAim {
 		using var search = GripSearch.OpenRay(player);
 		var eye = search.Eye.Set(LedgeFinder.ReachOrigin(player, null));
 		var point = PitonAim.Outside(selection, search.End);
-		LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, eye, point, search, search.Boxes, padding: 0);
+		search.CollectBoxes(eye, point, padding: 0);
 		return PitonAim.Visible(search, point, target);
 	}
 
@@ -50,7 +50,7 @@ internal static class PitonAim {
 			if (box.Part is Piton pin && pin != target && box.Intersect(eye, point, out double near, out double far) &&
 				near is > 0 and < 1 && near < far) return false;
 		}
-		return LedgeFinder.Visible(search.Player, eye, point, search.Boxes);
+		return search.Visible(eye, point);
 	}
 
 	internal static bool CanPick(EntityPlayer player) {

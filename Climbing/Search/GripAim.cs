@@ -104,63 +104,49 @@ internal static class GripAim {
 		if (!GripAim.TryReach(ray, edge, span, out var reachable)) return false;
 
 		var (x, z) = edge.PointAt(reachable.Min);
-		double along = edge.AlongX ? x - ray.Eye.X : z - ray.Eye.Z;
-		double across = edge.AlongX ? z - ray.Eye.Z : x - ray.Eye.X;
-		double height = edge.Height - ray.Eye.Y;
-		double alongLook = edge.AlongX ? ray.Look.X : ray.Look.Z;
-		double acrossLook = edge.AlongX ? ray.Look.Z : ray.Look.X;
-		double upLook = ray.Look.Y;
-		double width = Math.Sqrt(acrossLook * acrossLook + upLook * upLook);
-		double lookLength = Math.Sqrt(alongLook * alongLook + width * width);
-		if (!(lookLength > 0)) return false;
-
-		double alignment = alongLook / lookLength;
-		double viewSlope = width / lookLength;
-		double depth = (along * alongLook + across * acrossLook + height * upLook) / lookLength;
-
-		double fixedMissSq = across * across + height * height;
-		double movingMiss = 0;
-		if (width > 0) {
-			double fixedMiss = (across * upLook - height * acrossLook) / width;
-			fixedMissSq = fixedMiss * fixedMiss;
-			movingMiss = along * viewSlope - alignment * (across * acrossLook + height * upLook) / width;
-		}
-
-		return new AimLine(depth, alignment, movingMiss, viewSlope, fixedMissSq)
-			.Closest(reachable.Min, reachable.Max - reachable.Min, out contact, aimedAtFace: aimedAtFace);
+		var start = new FastVec3d(x - ray.Eye.X, edge.Height - ray.Eye.Y, z - ray.Eye.Z);
+		var axis = edge.AlongX ? new FastVec3d(1, 0, 0) : new FastVec3d(0, 0, 1);
+		return GripAim.TryLine(ray, start, axis, reachable.Min, reachable.Max - reachable.Min, aimedAtFace, out contact);
 	}
 
 	public static bool TryShaft(GripRay ray, GripSegment segment, out Contact contact) {
-		contact = default;
 		var start = segment.Start;
-		double x = (double)segment.End.X - start.X, y = (double)segment.End.Y - start.Y, z = (double)segment.End.Z - start.Z;
-		double length = Math.Sqrt(x * x + y * y + z * z);
+		var axis = new FastVec3d((double)segment.End.X - start.X, (double)segment.End.Y - start.Y, (double)segment.End.Z - start.Z);
+		double length = axis.Length();
 		if (length == 0) {
 			float score = ray.Score(start);
 			contact = new Contact(0, 0, 0, score);
 			return float.IsFinite(score);
 		}
 
-		double lx = ray.Look.X, ly = ray.Look.Y, lz = ray.Look.Z;
-		double lookLength = Math.Sqrt(lx * lx + ly * ly + lz * lz);
-		if (!(lookLength > 0)) return false;
-		lx /= lookLength;
-		ly /= lookLength;
-		lz /= lookLength;
+		return GripAim.TryLine(ray, new FastVec3d(start.X, start.Y, start.Z), axis / length, 0, length, false, out contact);
+	}
 
-		double depth = start.X * lx + start.Y * ly + start.Z * lz;
-		double along = x * lx + y * ly + z * lz;
-		double dx = x - along * lx, dy = y - along * ly, dz = z - along * lz;
-		double width = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-		double mx = start.X - depth * lx, my = start.Y - depth * ly, mz = start.Z - depth * lz;
-		double miss = width > 0 ? (mx * dx + my * dy + mz * dz) / width : 0;
-		double fixedSq = Math.Max(0, mx * mx + my * my + mz * mz - miss * miss);
-		return new AimLine(depth, along / length, miss, width / length, fixedSq)
-			.Closest(0, length, out contact, directOnly: ray.DirectOnly);
+	private static double Dot(FastVec3d a, FastVec3d b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+
+	private static bool TryLine(GripRay ray, FastVec3d start, FastVec3d axis, double first, double length,
+		bool aimedAtFace, out Contact contact) {
+		contact = default;
+		var look = new FastVec3d(ray.Look.X, ray.Look.Y, ray.Look.Z);
+		double scale = look.Length();
+		if (scale is not > 0) return false;
+
+		look /= scale;
+		double depth = GripAim.Dot(start, look);
+		double alignment = GripAim.Dot(axis, look);
+
+		// project the edge or shaft onto the plane perpendicular to the ray
+		var projected = axis - look * alignment;
+		var offset = start - look * depth;
+		double slope = projected.Length();
+		double miss = slope > 0 ? GripAim.Dot(offset, projected) / slope : 0;
+		double fixedSq = Math.Max(0, GripAim.Dot(offset, offset) - miss * miss);
+		return new AimLine(depth, alignment, miss, slope, fixedSq)
+			.Closest(first, length, out contact, aimedAtFace, ray.DirectOnly);
 	}
 
 	private readonly record struct AimLine(double Depth, double Alignment, double MovingMiss, double ViewSlope, double FixedMissSq) {
-		public bool Closest(double start, double length, out Contact contact, bool aimedAtFace = false, bool directOnly = false) {
+		public bool Closest(double start, double length, out Contact contact, bool aimedAtFace, bool directOnly) {
 			contact = default;
 			double min = 0, max = length;
 			if (!GripAim.ClipLinear(-this.Depth, -this.Alignment, ref min, ref max)) return false;

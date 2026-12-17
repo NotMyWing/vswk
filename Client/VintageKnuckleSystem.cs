@@ -320,7 +320,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		(this.left.Available && HandCompat.CanGrip(player, true)) || (this.right.Available && HandCompat.CanGrip(player, false));
 
 	private void UpdateAim(EntityPlayer player, bool hasInput, bool catchAtPose = true) {
-		var lip = hasInput && this.HasFreeHand(player) ? LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos)) : null;
+		var lip = hasInput && this.HasFreeHand(player) ? Handholds.Find(player, this.View()) : null;
 		if (catchAtPose && lip != null) {
 			var (left, right) = this.Reaching(player);
 			this.ReachForGrips(left, right, lip);
@@ -352,9 +352,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	}
 
 	private void CatchAt(Grip hand, Ledge lip) {
-		var world = this.api.World;
-		var block = lip.SpearId.HasValue ? null : lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId);
-		if (!hand.Catch(lip.WithHandhold(block))) return;
+		if (!hand.Catch(lip)) return;
 
 		if (hand == this.right && this.api.Input.InWorldMouseButton.Left) {
 			this.attackingWith = null;
@@ -362,6 +360,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		}
 		if (lip.SpearId.HasValue) return;
 
+		var world = this.api.World;
+		var block = lip.Piton?.Block ?? world.BlockAccessor.GetBlock(lip.BlockId);
 		var selection = new BlockSelection {
 			Block = block, Position = new BlockPos(lip.X, lip.Y, lip.Z, lip.Dimension),
 			Face = BlockFacing.FromNormal(new Vec3i(lip.FaceX, 0, lip.FaceZ)),
@@ -373,7 +373,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private void PlaySlip(Ledge lip, int dimension) {
 		var pos = this.api.World.Player.Entity.Pos;
-		if (lip.Dimension == dimension && pos.Dimension == dimension && WindmillGrip.Resolve(this.api.World, lip, out _) is { } point)
+		if (lip.Dimension == dimension && pos.Dimension == dimension && Handholds.Resolve(this.api.World, lip, out _) is { } point)
 			this.api.World.PlaySoundAt(VintageKnuckleSystem.SlipSound, point.HitX, point.Top + pos.InternalY - pos.Y, point.HitZ, null, false, 12, 0.6f);
 	}
 

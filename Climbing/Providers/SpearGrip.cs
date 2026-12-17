@@ -14,22 +14,24 @@ internal static class SpearGrip {
 	internal static bool IsSpear(Entity entity) => entity is EntityProjectileBase projectile &&
 		(projectile.ProjectileStack?.Collectible?.Tool == EnumTool.Spear || projectile.Code?.FirstCodePart() == "spear");
 
-	public static Ledge? Find(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, float bestScore, List<EntityProjectileBase> spears) {
+	public static Ledge? Find(GripSearch search, GripRay ray, float bestScore) {
+		var spears = search.Spears;
 		Ledge? bestGrip = null;
 		for (int i = 0; i < spears.Count; i++) {
 			var spear = spears[i];
 			if (SpearGrip.ShaftAt(spear, ray.Eye) is not { } segment) continue;
-			if (segment.Find(player, ray, boxes, ref bestScore, spear) is { } hit)
-				bestGrip = Ledge.OnSpear(spear.EntityId, player.Pos.Dimension, hit.X, hit.Y, hit.Z);
+			if (segment.Find(search, ray, ref bestScore, spear) is { } hit)
+				bestGrip = Ledge.OnSpear(spear.EntityId, search.Player.Pos.Dimension, hit.X, hit.Y, hit.Z);
 		}
 		return bestGrip;
 	}
 
-	public static Ledge? CheckGrip(EntityPlayer player, Vec3d eye, Vec3d point, long id, out bool waitForPosition) {
+	public static Ledge? CheckGrip(GripSearch search, Vec3d point, long id, out bool waitForPosition) {
+		var player = search.Player;
 		waitForPosition = false;
 		var spear = SpearGrip.AtPoint(player, id, point);
 		if (spear == null) return null;
-		waitForPosition = !LedgeFinder.Visible(player, eye, point, ignore: spear);
+		waitForPosition = !search.VisibleAt(point, spear);
 		return waitForPosition ? null : Ledge.OnSpear(id, player.Pos.Dimension, point.X, point.Y, point.Z);
 	}
 

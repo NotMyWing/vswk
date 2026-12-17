@@ -39,11 +39,6 @@ public sealed record Ledge {
 		this.EdgeMax = this.EdgeMin + 1;
 	}
 
-	internal Ledge WithHandhold(Block? block) {
-		var handhold = this.Piton?.Grip ?? Handhold.For(block);
-		return this.Handhold == handhold ? this : this with { Handhold = handhold };
-	}
-
 	internal static Ledge OnSpear(long spearId, int dimension, double x, double y, double z) =>
 		new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z), dimension,
 			blockId: 0, faceX: 0, faceZ: 1, hitX: x, hitZ: z) {
@@ -58,15 +53,20 @@ public sealed record Ledge {
 	internal bool SameBlock(Ledge? other) => other != null && this.X == other.X && this.Y == other.Y && this.Z == other.Z &&
 		this.Dimension == other.Dimension && this.BlockId == other.BlockId;
 
-	internal bool HasSupport(EntityPlayer player, BlockPos pos, Vec3d point, out Piton? piton) {
+	internal bool HasSupport(EntityPlayer player, BlockPos? pos, Vec3d? point, out Piton? piton) {
 		piton = null;
-		if (this.SpearId is long id) return SpearGrip.AtPoint(player, id, point) != null;
+		if (this.Dimension != player.Pos.Dimension) return false;
+		if (this.SpearId is long id) return SpearGrip.AtPoint(player, id, point ?? this.Position) != null;
+
+		pos ??= new BlockPos(this.X, this.Y, this.Z, this.Dimension);
+		if (this.SailPoint is { } local) return WindmillGrip.Support(player.World, this, pos, local) != null;
 
 		var blocks = player.World.BlockAccessor;
 		if (this.OnBeam) return BeamGrip.Supports(blocks, pos, this);
 		var block = blocks.GetBlock(pos);
-		if (block.Id != this.BlockId) return false;
-		if (this.SailPoint.HasValue) return true;
+		if (block.Id != this.BlockId || !GripBlocks.CanGrip(block)) return false;
+
+		point ??= this.Position;
 		if (this.Piton != null) {
 			piton = this.Piton.Current(blocks, pos);
 			return piton?.ContainsPoint(point.X - this.X, point.Y - this.Y,

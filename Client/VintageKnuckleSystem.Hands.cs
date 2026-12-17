@@ -123,7 +123,7 @@ public sealed partial class VintageKnuckleSystem {
 		var player = this.api.World.Player.Entity;
 		if (!this.CanReach(player) || !hand.CanCatch || !HandCompat.CanGrip(player, hand == this.left)) return;
 
-		var aimed = LedgeFinder.FindAt(player, this.View(), LedgeFinder.Feet(player.Pos));
+		var aimed = Handholds.Find(player, this.View(), onPress: true);
 		if ((aimed ?? hand.Recall(player)) is not { } grip) return;
 
 		if (aimed != null) this.ShowReach(player, grip);

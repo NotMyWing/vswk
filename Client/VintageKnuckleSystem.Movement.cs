@@ -40,7 +40,7 @@ public sealed partial class VintageKnuckleSystem {
 		using var search = GripSearch.Open(entity, cacheShapes: true);
 		var lip = GripSweep.Turn(entity, previousAim, currentAim, feet);
 		this.ReachForGrips(left, right, lip);
-		this.ShowReach(entity, lip != null && this.HasFreeHand(entity) ? LedgeFinder.FindAt(entity, this.View(), feet) : null);
+		this.ShowReach(entity, lip != null && this.HasFreeHand(entity) ? Handholds.Find(entity, this.View(), feet) : null);
 		this.checkedAim = true;
 		this.SyncGrips();
 	}
@@ -51,7 +51,7 @@ public sealed partial class VintageKnuckleSystem {
 		var (left, right) = this.Reaching(player);
 		if (!left && !right) return;
 
-		var lip = LedgeFinder.FindAt(player, view ?? this.View(), feet ?? LedgeFinder.Feet(pos), dt);
+		var lip = Handholds.Find(player, view ?? this.View(), feet ?? LedgeFinder.Feet(pos), sailStep: dt);
 		this.ReachForGrips(left, right, lip);
 	}
 
@@ -237,7 +237,7 @@ public sealed partial class VintageKnuckleSystem {
 
 	private HangingHand? HangingGrip(EntityPlayer player, Grip hand, int dimension, float scale, float dt) {
 		if (hand.Hold is not { } hold) return null;
-		if (hold.Dimension != dimension || WindmillGrip.Resolve(player.World, hold, out var carry) is not { } lip) {
+		if (hold.Dimension != dimension || Handholds.Resolve(player.World, hold, out var carry) is not { } lip) {
 			hand.LoseSupport();
 			return null;
 		}
@@ -371,17 +371,17 @@ public sealed partial class VintageKnuckleSystem {
 
 		using var search = GripSearch.Open(player, cacheShapes: true);
 		var lip = continuous ? GripSweep.Step(player, this.stepView, this.stepStart, end, includeStart: false)
-			: LedgeFinder.FindAt(player, this.stepView, end);
+			: Handholds.Find(player, this.stepView, end);
 		if (lip?.CaughtFrom is { } caughtFrom                         &&
-			WindmillGrip.Resolve(player.World, lip, out _) is { } anchor &&
+			Handholds.Resolve(player.World, lip, out _) is { } anchor &&
 			((player.OnGround && caughtFrom.Y > end.Y && this.stepMotion.Y < 0) ||
 			!LedgeFinder.InHoldReach(player, anchor.HitX, anchor.Top, anchor.HitZ, from: end))) {
 			if (this.RewindToGrip(player, pos, end, caughtFrom)) end.Set(caughtFrom);
-			else lip = LedgeFinder.FindAt(player, this.stepView, end);
+			else lip = Handholds.Find(player, this.stepView, end);
 		}
 		this.ReachForGrips(left, right, lip);
 		if (lip?.CaughtFrom is { } from && end.SquareDistanceTo(from) > 0)
-			lip = this.HasFreeHand(player) ? LedgeFinder.FindAt(player, this.stepView, end) : null;
+			lip = this.HasFreeHand(player) ? Handholds.Find(player, this.stepView, end) : null;
 		this.ShowReach(player, lip);
 		this.checkedAim = true;
 	}

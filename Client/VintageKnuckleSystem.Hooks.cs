@@ -206,7 +206,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private void CheckRecoilGrip(Grip hand, EntityPlayer player, Vec3d feet, float scale, Vector3 recoil) {
-		if (WindmillGrip.Resolve(player.World, hand.Hold, out _) is not { } lip || lip.Dimension != player.Pos.Dimension) return;
+		if (Handholds.Resolve(player.World, hand.Hold, out _) is not { } lip || lip.Dimension != player.Pos.Dimension) return;
 
 		Vector3 arm = VintageKnuckleSystem.FromLip(feet, lip, scale);
 		if (!ClimbMotion.RecoilBreaksGrip(recoil, arm)) return;

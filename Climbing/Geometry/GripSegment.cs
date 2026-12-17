@@ -1,5 +1,4 @@
 using System.Numerics;
-using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.MathTools;
 
@@ -93,20 +92,20 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		return near < far;
 	}
 
-	public Vec3d? Find(EntityPlayer player, GripRay ray, List<CollisionBox> boxes, ref float bestScore,
-		Entity? spear = null, BlockPos? anchor = null, int targetBlockId = 0) {
+	public Vec3d? Find(GripSearch search, GripRay ray, ref float bestScore,
+		Entity? owner = null, BlockPos? anchor = null, int targetBlockId = 0) {
 		if (this.Start == this.End || this.InReach(ray, Vector3.Zero, 0, tolerance: 0) is not { } reachable) return null;
 		if (!GripAim.TryShaft(ray, reachable, out var contact) || contact.Score >= bestScore) return null;
 
 		var delta = reachable.End - reachable.Start;
 		float length = delta.Length();
 		var axis = length > 0 ? delta / length : Vector3.Zero;
-		var sight = new ShaftSight(player, ray, reachable.Start, axis, boxes, spear, anchor, targetBlockId);
+		var sight = new ShaftSight(search, ray, reachable.Start, axis, search.Boxes, owner, anchor, targetBlockId);
 		double at = contact.At;
 		float score = sight.Score(at);
 		if ((ray.DirectOnly || float.IsFinite(score)) && score >= bestScore) return null;
 		if (!float.IsFinite(score) || !sight.Visible(at, out _)) {
-			var visible = GripSearch.For(player)?.VisibleShaft(reachable, sight);
+			var visible = search.VisibleShaft(reachable, sight);
 			if (!contact.AroundBlocker(sight, visible, bestScore, out at, out score)) return null;
 		}
 
@@ -114,8 +113,8 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		return sight.PointAt(at);
 	}
 
-	internal readonly record struct ShaftSight(EntityPlayer Player, GripRay Ray, Vector3 Start, Vector3 Axis,
-		List<CollisionBox> Boxes, Entity? Spear, BlockPos? Anchor, int BlockId) : GripAim.ISightLine {
+	internal readonly record struct ShaftSight(GripSearch Search, GripRay Ray, Vector3 Start, Vector3 Axis,
+		List<CollisionBox> Boxes, Entity? Owner, BlockPos? Anchor, int BlockId) : GripAim.ISightLine {
 		public Vec3d PointAt(double at) {
 			var point = this.Start + (float)at * this.Axis;
 			return this.Ray.Eye.AddCopy(point.X, point.Y, point.Z);
@@ -124,6 +123,6 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		public float Score(double at) => this.Ray.Score(this.Start + (float)at * this.Axis);
 		public Vec3d Eye => this.Ray.Eye;
 		public bool Visible(double at, out SightBlocker? blocker) =>
-			LedgeFinder.Visible(this.Player, this.Eye, this.PointAt(at), this.Boxes, this.Spear, this.Anchor, this.BlockId, out blocker);
+			this.Search.Visible(this.Eye, this.PointAt(at), this.Boxes, out blocker, this.Owner, this.Anchor, this.BlockId);
 	}
 }

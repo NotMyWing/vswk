@@ -40,10 +40,11 @@ internal sealed partial class GripSearch {
 		public void Trim(BlockEdge edge, List<(double Min, double Max)> spans, Vec3d eye, Vec3d? end = null) {
 			var box = this.Bounds;
 			if (end == null) {
-				if (this.BlocksFromInside || !box.Contains(eye.X, eye.Y, eye.Z)) edge.TrimShadow(spans, box, eye);
+				if (this.BlocksFromInside || !box.Contains(eye.X, eye.Y, eye.Z))
+					edge.TrimShadow(spans, box, eye, padForRounding: true);
 				return;
 			}
-			if (!this.PassesInside(eye, end)) edge.TrimWall(spans, box, eye, end);
+			if (!this.PassesInside(eye, end)) edge.TrimShadow(spans, box, eye, end);
 		}
 
 		public bool PassesInside(Vec3d eye, Vec3d end) {
