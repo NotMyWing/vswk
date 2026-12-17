@@ -1,0 +1,194 @@
+# Handholds
+
+## Block attributes
+
+I want to halve the stamina drain on rope ladders. Do I need the API for this?
+
+No. Add `vintageKnuckleGrip` to your block's `attributes`. For example, [here's what I did to both rope ladders and support ropes](assets/vintageknuckle/patches/rope-grips.json).
+
+```json
+{
+	"attributes": {
+		"vintageKnuckleGrip": {
+			"drag": 50,
+			"strain": 0.5,
+			"carry": 3
+		}
+	}
+}
+```
+
+If all you want to do is halve the stamina drain, feel free to get rid of `drag` and `carry`. `"strain": 0.5` is all you need.
+
+Say you're holding onto a rope ladder with your left hand and a block of granite with your right. Only your left hand will drain stamina half as fast. Jumping off of the ladder still costs as much as it did before. If you want to halve that as well, add `"jumpStrain": 0.5`.
+
+Both `strain` and `jumpStrain` are clamped between 0 and 1. Putting 2 there will get you 1.
+
+I've also increased `drag` from 10 to 50, which dampens your swing considerably. `carry` determines how much of the handhold's motion is transferred to the player. You can probably imagine how much a rope ladder moves.
+
+See [Handhold.cs](Climbing/Handhold.cs) for the full list of properties and their defaults.
+
+## Handhold API
+
+You'll need to reference `VintageKnuckle.dll` with `Private="false"`, add `vintageknuckle` to your dependencies in `modinfo.json` and add `using VintageKnuckle;` to your code.
+
+If you've built VK yourself and the DLL has a hash in its name, [build it with `-p:PublicRelease=true`](README.md#build). Otherwise your mod will depend on that particular build of VK.
+
+### `Handhold.For(block)` => `Handhold`
+
+Returns the climbing properties of the given block. If the block doesn't have the `vintageKnuckleGrip` attribute, returns `Handhold.Default`.
+
+For example, `Handhold.For(ropeLadder).Strain` should now give you 0.5. If you'd like to know what the player's actually aiming at, see below.
+
+### `Handholds.Find(player, view, feet = null, onPress = false, sailStep = 0)` => `Ledge?`
+
+Returns the ledge VK finds in the given direction (`Vec3f`), or `null` if there's nothing to grab. `player` is an `EntityPlayer`.
+
+```csharp
+var ledge = Handholds.Find(player, view);
+if (ledge == null) return;
+
+var point = ledge.Position;
+var strain = ledge.Handhold.Strain;
+```
+
+Stand within reach of the rope ladder and aim at the top of it. `point` is where your hand would go and `strain` should be 0.5. Now aim at the top edge of the granite block and run the same code again. You should get 1.
+
+Calling `Find` doesn't actually grab anything, consume stamina or cause VK to remember the ledge.
+
+- `feet` lets you override the player's position (`Vec3d`). Keep in mind that VK adds the player's eye height to it. If you pass the position of their eyes, it'll be added twice.
+- `onPress` indicates whether this is the initial click. Currently has no effect.
+- `sailStep` is the amount of time in seconds to look back when checking for windmill sails (max. 0.1).
+
+### `Handholds.Verify(player, ledge)` => `Ledge?`
+
+Keep the `ledge` you got from looking at the granite and walk ten blocks away. `Handholds.Verify(player, ledge)` should now return `null`.
+
+`Verify` checks the player's current reach, line of sight, dimension and the ledge itself. Returns the updated ledge if successful, otherwise `null`. If you supplied `feet` to `Find`, keep in mind that `Verify` uses the player's actual position.
+
+### `Handholds.HasSupport(player, ledge)` => `bool`
+
+Is the granite still there?
+
+Assuming nobody's mined it in the meantime, `HasSupport` should still return `true`. It checks the support in the player's dimension without checking reach. Walk back, mine the block and try again. You should get `false`.
+
+### `Handholds.Resolve(world, ledge, out velocity)` => `Ledge?`
+
+Say you've grabbed the tip of a windmill sail. Half a revolution later, where's your hand?
+
+`Resolve` returns the updated ledge and the velocity at that particular point in blocks per second (`Vector3`). If the sail is gone, returns `null`.
+
+Try it on the block of granite you've just mined. You'll get the original ledge back and a velocity of zero. `Resolve` only updates windmill sails. Use `HasSupport` to check if there's still anything to hold onto.
+
+## Handhold providers
+
+Can I make my lift climbable?
+
+Not yet. You can register a provider and look up a particular handhold as the lift moves, but VK doesn't call `Collect` when looking for something to grab.
+
+Let's give the lift a handrail and follow one end of it upstairs. I'm assuming you already have a working lift, that the lift itself is an entity and that it doesn't rotate.
+
+### `HandholdId`
+
+We'll need a way to tell which handrail we're talking about. For now we have exactly one, so `new HandholdId(lift.EntityId, "rail")` will do.
+
+- `EntityId` is the ID of the entity the part belongs to. For blocks, pass 0 and supply the block's position as `Owner` in the same dimension you're querying.
+- `Part` is the name of the part, in our case `"rail"`. Can't be blank or longer than 128 characters.
+- `Index` defaults to 0 and can't be negative.
+
+Say you've got a handrail on either side of the lift. Both belong to the same entity and both are called `rail`. Give the one on the left an `Index` of 0 and the one on the right an `Index` of 1. Feel free to do it the other way around. Just make sure the same ID gets you the same handrail upstairs.
+
+### `HandholdSurface`
+
+I'm placing the center of the handrail one block above the lift's position and making the handrail one block wide and 0.1 blocks thick.
+
+- `Center` is the position of the center of the box in the world.
+- `HalfSize` is half the size of the box along each of its local axes. Hence the `new Vector3(0.5f, 0.05f, 0.05f)` below. If you put 1 there instead of 0.5, congratulations, your handrail is now two blocks wide.
+- `Rotation` is a unit quaternion. We're using `Quaternion.Identity`.
+- `Velocity` is the velocity at the center of the box in blocks per second. VS gives you motion in blocks per tick, hence the 60 below.
+- `AngularVelocity` is in radians per second in world space. We can leave it at zero.
+- `Grip` lets you override the climbing properties of the surface. Remember the rope ladder? `new Handhold { Strain = 0.5f }`.
+- `AllowPitons` is reserved for pitons on moving surfaces. Can't be set to `true` for lines.
+
+You can also make a flat surface by setting `HalfSize.Z` to 0, or a line by setting both Y and Z to 0. X must always be positive.
+
+### `IHandholdProvider`
+
+`TryResolve` gets the lift's current position and motion and gives us the handrail. If the ID belongs to something else or the lift's gone, it returns `false`.
+
+`Collect` appends every surface intersecting `bounds` to `results`. Since we've only got one handrail, we can just call `TryResolve` and check whether any part of the handrail is inside the box.
+
+```csharp
+using System.Collections.Generic;
+using System.Numerics;
+using VintageKnuckle;
+using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+
+sealed class LiftRail(long entityId) : IHandholdProvider {
+	private readonly HandholdId rail = new(entityId, "rail");
+
+	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) {
+		if (!this.TryResolve(world, dimension, this.rail, out var surface)) return;
+
+		var p = surface.Center;
+		var h = surface.HalfSize;
+		if (p.X + h.X < bounds.X1 || p.X - h.X > bounds.X2 ||
+			p.Y + h.Y < bounds.Y1 || p.Y - h.Y > bounds.Y2 ||
+			p.Z + h.Z < bounds.Z1 || p.Z - h.Z > bounds.Z2) return;
+		results.Add(surface);
+	}
+
+	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) {
+		surface = default;
+		if (id != this.rail || world.GetEntityById(id.EntityId) is not { Alive: true } lift ||
+			lift.Pos.Dimension != dimension) return false;
+
+		var pos = lift.Pos;
+		var center = new Vec3d(pos.X, pos.Y + 1, pos.Z);
+		var motion = pos.Motion;
+		surface = new HandholdSurface(id, center, new Vector3(0.5f, 0.05f, 0.05f), Quaternion.Identity) {
+			Velocity = 60 * new Vector3((float)motion.X, (float)motion.Y, (float)motion.Z)
+		};
+		return true;
+	}
+}
+```
+
+### `Handholds.Register(world, code, provider)` => `IDisposable`
+
+Once the lift has loaded, register the provider on both the client and the server. Yes, even in singleplayer.
+
+```csharp
+var registration = Handholds.Register(world, "example:rail", new LiftRail(lift.EntityId));
+var id = new HandholdId(lift.EntityId, "rail");
+```
+
+Save `registration` for when the lift unloads. We'll use `id` every time we look up the handrail. The provider code has to be unique within the world and can't be blank or longer than 128 characters.
+
+### `Handholds.TryResolve(world, dimension, code, id, out surface)` => `bool`
+
+Let's find the eastern end of the handrail.
+
+```csharp
+if (Handholds.TryResolve(world, lift.Pos.Dimension, "example:rail", id, out var rail)) {
+	var end = rail.World(new Vector3(rail.HalfSize.X, 0, 0));
+	var velocity = rail.Motion(end);
+}
+```
+
+If everything's set up correctly, `end` should be half a block east of the lift and one block above it. `World` converts a point on the handrail to world coordinates. `Local` does the opposite. `Motion` takes a **world** position and gives you the velocity at that point, accounting for rotation.
+
+Now send the lift up five blocks and run just the above snippet again. Same ID, same end of the handrail, five blocks higher. If you'd also like to see a nonzero `velocity`, you might want to do this *while* the lift is moving.
+
+If `TryResolve` returns `false`, check the world, dimension, provider code and ID. Even if your provider returns `true`, VK will discard a surface with a different ID or [invalid dimensions, rotation, motion or grip](Climbing/HandholdSurface.cs).
+
+When the lift unloads, call `registration.Dispose()`. Try the lookup once more. It should now return `false`.
+
+### What if I have two lifts?
+
+If you copy and paste the above for your second lift, you'll get an exception. Both lifts are trying to register `example:rail`.
+
+Register the provider once per world. Get rid of the `entityId` constructor argument and the `rail` field, check `id.Part` and `id.Index` in `TryResolve` and use `id.EntityId` to look up the lift. Make sure it's actually one of your lifts. In `Collect`, do the above bounds check for each nearby lift.
+
+You can now unload either lift without unregistering the handrails of every other lift in the world. Dispose of the registration when the world unloads.

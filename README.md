@@ -10,6 +10,8 @@ Adds a (fairly?) expensive Jonas flashlight. Right-click to crank it in your mai
 
 Optionally supports [ConfigLib](https://mods.vintagestory.at/configlib) and [ImGui](https://mods.vintagestory.at/imgui). If present, you can edit settings in **Mods Settings > Vintage Knuckle**.
 
+Mod authors can [query handholds and register providers](HANDHOLDS.md).
+
 ## Build
 
 Set `VINTAGE_STORY` to your game install and build with the .NET 10.0.4xx SDK or newer.
@@ -18,7 +20,7 @@ Set `VINTAGE_STORY` to your game install and build with the .NET 10.0.4xx SDK or
 dotnet build -c Release
 ```
 
-I'm too lazy to make sure it builds on your machine:tm:.
+Use `dotnet build -c Release -p:PublicRelease=true` to ship a stable `VintageKnuckle.dll` for other mods to reference. Local builds keep the hash in the assembly name so VS can tell builds of the same version apart.
 
 ## Code and assets
 

@@ -3,7 +3,7 @@ using Vintagestory.API.Datastructures;
 
 namespace VintageKnuckle;
 
-internal sealed record Handhold {
+public sealed record Handhold {
 	public const float MaxStrain = 1, MaxJumpStrain = 1;
 	public static readonly Handhold Default = new();
 
@@ -18,6 +18,18 @@ internal sealed record Handhold {
 	public float Response { get; init; } = 1;
 	public float Gravity { get; init; }
 	public float Carry { get; init; } = 1;
+
+	internal bool Valid => this is {
+		Drag: >= 0 and <= float.MaxValue,
+		Strain: >= 0 and <= Handhold.MaxStrain,
+		Jump: >= 0 and <= float.MaxValue,
+		JumpStrain: >= 0 and <= Handhold.MaxJumpStrain,
+		Climb: >= 0 and <= float.MaxValue,
+		Speed: >= 0 and <= float.MaxValue,
+		Response: >= 0 and <= float.MaxValue,
+		Gravity: >= float.MinValue and <= float.MaxValue,
+		Carry: >= 0 and <= float.MaxValue
+	};
 
 	public static Handhold For(Block? block) {
 		if (block?.Attributes is not { } attributes || !attributes.KeyExists("vintageKnuckleGrip")) return Handhold.Default;

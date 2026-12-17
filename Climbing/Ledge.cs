@@ -4,40 +4,61 @@ using Vintagestory.API.MathTools;
 
 namespace VintageKnuckle;
 
-internal sealed record Ledge(int X, int Y, int Z, int Dimension, int BlockId,
-	int FaceX, int FaceZ, double HitX, double HitZ) {
-	public Vec3d? CaughtFrom { get; init; }
-	public Vector3? SailPoint { get; init; }
-	public long? SpearId { get; init; }
-	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
-	public bool OnBeam { get; init; }
-	public Piton? Piton { get; init; }
-	public Handhold Handhold { get; init; } = Handhold.Default;
-	public float CollapseDelay { get; init; }
-	public double Top { get; init; } = Y + 1;
-	public double EdgeMin { get; init; } = FaceX == 0 ? X : Z;
-	public double EdgeMax { get; init; } = (FaceX == 0 ? X : Z) + 1;
+public sealed record Ledge {
+	internal Vec3d? CaughtFrom { get; init; }
+	internal Vector3? SailPoint { get; init; }
+	internal long? SpearId { get; init; }
+	internal Piton? Piton { get; init; }
+	internal float CollapseDelay { get; init; }
 
-	public Ledge WithHandhold(Block? block) {
+	public int X { get; }
+	public int Y { get; }
+	public int Z { get; }
+	public int Dimension { get; }
+	public int BlockId { get; }
+	public int FaceX { get; }
+	public int FaceZ { get; }
+	public double HitX { get; }
+	public double HitZ { get; }
+	public bool OnPiton => this.Piton != null;
+	public bool OnBeam { get; internal init; }
+	public Vec3d Position => new(this.HitX, this.Top, this.HitZ);
+	public Handhold Handhold { get; internal init; } = Handhold.Default;
+	public double Top { get; internal init; }
+	public double EdgeMin { get; internal init; }
+	public double EdgeMax { get; internal init; }
+
+	internal Ledge(int x, int y, int z, int dimension, int blockId, int faceX, int faceZ, double hitX, double hitZ) {
+		(this.X, this.Y, this.Z) = (x, y, z);
+		this.Dimension = dimension;
+		this.BlockId = blockId;
+		(this.FaceX, this.FaceZ) = (faceX, faceZ);
+		(this.HitX, this.HitZ) = (hitX, hitZ);
+		this.Top = y + 1d;
+		this.EdgeMin = faceX == 0 ? x : z;
+		this.EdgeMax = this.EdgeMin + 1;
+	}
+
+	internal Ledge WithHandhold(Block? block) {
 		var handhold = this.Piton?.Grip ?? Handhold.For(block);
 		return this.Handhold == handhold ? this : this with { Handhold = handhold };
 	}
 
-	public static Ledge OnSpear(long spearId, int dimension, double x, double y, double z) =>
+	internal static Ledge OnSpear(long spearId, int dimension, double x, double y, double z) =>
 		new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z), dimension,
-			BlockId: 0, FaceX: 0, FaceZ: 1, HitX: x, HitZ: z) {
+			blockId: 0, faceX: 0, faceZ: 1, hitX: x, hitZ: z) {
 			SpearId = spearId, Top = y, EdgeMin = x, EdgeMax = x
 		};
 
-	public static Ledge OnSupportBeam(BlockPos anchor, int blockId, Vec3d point) =>
+	internal static Ledge OnSupportBeam(BlockPos anchor, int blockId, Vec3d point) =>
 		new(anchor.X, anchor.Y, anchor.Z, anchor.dimension, blockId, 0, 1, point.X, point.Z) {
 			OnBeam = true, Top = point.Y, EdgeMin = point.X, EdgeMax = point.X
 		};
 
-	public bool SameBlock(Ledge? other) => other != null && this.X == other.X && this.Y == other.Y && this.Z == other.Z &&
+	internal bool SameBlock(Ledge? other) => other != null && this.X == other.X && this.Y == other.Y && this.Z == other.Z &&
 		this.Dimension == other.Dimension && this.BlockId == other.BlockId;
 
-	public bool HasSupport(EntityPlayer player, BlockPos pos, Vec3d point, out Piton? piton) {
+	internal bool HasSupport(EntityPlayer player, BlockPos pos, Vec3d point, out Piton? piton) {
 		piton = null;
 		if (this.SpearId is long id) return SpearGrip.AtPoint(player, id, point) != null;
 

@@ -54,7 +54,7 @@ internal static class LedgeFinder {
 		var end = search.End.Set(eye).Add(look.X * range, look.Y * range, look.Z * range);
 
 		var boxes = search.Boxes;
-		LedgeFinder.CollectBoxes(player.World.BlockAccessor, pos.Dimension, eye, end, search, boxes);
+		if (!LedgeFinder.CollectBoxes(player.World.BlockAccessor, pos.Dimension, eye, end, search, boxes)) return null;
 		search.Entities(ray);
 		float bestScore = float.PositiveInfinity;
 		double directDistanceSquared = double.PositiveInfinity;
@@ -241,7 +241,10 @@ internal static class LedgeFinder {
 		return false;
 	}
 
-	internal static void CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
+	// leave room for both neighbors and the final loop increment
+	private static bool CanScan(double min, double max) => min >= int.MinValue + 1 && max < int.MaxValue - 1;
+
+	internal static bool CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
 		List<CollisionBox> boxes, bool body = false, double? padding = null) {
 		boxes.Clear();
 		var pos = search == null ? new BlockPos(dimension) : null;
@@ -250,6 +253,9 @@ internal static class LedgeFinder {
 		double minX = Math.Min(eye.X, end.X) - margin, maxX = Math.Max(eye.X, end.X) + margin;
 		double minY = Math.Min(eye.Y, end.Y) - margin, maxY = Math.Max(eye.Y, end.Y) + margin;
 		double minZ = Math.Min(eye.Z, end.Z) - margin, maxZ = Math.Max(eye.Z, end.Z) + margin;
+		if (!LedgeFinder.CanScan(minX, maxX) ||
+			!LedgeFinder.CanScan(minY, maxY) ||
+			!LedgeFinder.CanScan(minZ, maxZ)) return false;
 
 		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
 		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)
@@ -267,5 +273,6 @@ internal static class LedgeFinder {
 				}
 			}
 		}
+		return true;
 	}
 }

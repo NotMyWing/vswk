@@ -19,7 +19,7 @@
 		<Reference Include="OpenTK.Graphics" HintPath="$(VintageStoryPath)/Lib/OpenTK.Graphics.dll" Private="false" />
 		<ModAsset Include="assets/**/*" />
 	</ItemGroup>
-	<Target Name="NameModAssembly" BeforeTargets="CoreCompile">
+	<Target Name="NameModAssembly" BeforeTargets="CoreCompile" Condition="'$(PublicRelease)' != 'true'">
 		<GetFileHash Files="@(Compile);$(MSBuildProjectFullPath)">
 			<Output TaskParameter="Items" ItemName="ModSourceHash" />
 		</GetFileHash>
