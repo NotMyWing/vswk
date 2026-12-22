@@ -33,7 +33,7 @@ internal abstract class CollisionScene : IHandholdProvider {
 		};
 	}
 
-	private static CollisionScene? For(IWorldAccessor world) =>
+	internal static CollisionScene? For(IWorldAccessor world) =>
 		Handholds.For(world)?.GetValueOrDefault(CollisionScene.Code) as CollisionScene;
 
 	internal static bool BodyBlocked(EntityPlayer player, Vec3d start, Vec3d delta, Cuboidf body) {
@@ -70,6 +70,7 @@ internal abstract class CollisionScene : IHandholdProvider {
 
 	internal abstract void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results,
 		bool placing, Batch? batch);
+	internal abstract void CollectBeams(IWorldAccessor world, int dimension, Cuboidd bounds, HashSet<BEBehaviorSupportBeam> beams);
 	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) =>
 		this.Resolve(world, dimension, id, out surface, null);
 
@@ -318,6 +319,17 @@ internal abstract class CollisionScene : IHandholdProvider {
 			return new HandholdSurface(id, center, half, orientation) {
 				Collider = collider, AllowPitons = true, AngularVelocity = pose.AngularVelocity
 			};
+		}
+
+		internal override void CollectBeams(IWorldAccessor world, int dimension, Cuboidd bounds, HashSet<BEBehaviorSupportBeam> beams) {
+			if (this.scene(world) is not { } scene) return;
+
+			using var buffer = Buffer<TCollider>.Rent();
+			this.query(scene, bounds, dimension, buffer.Values, solid);
+			foreach (var collider in buffer.Values) {
+				if (this.transformed(collider) || this.position(collider) is not { } pos || pos.dimension != dimension) continue;
+				if (world.BlockAccessor.GetBlockEntity(pos)?.GetBehavior<BEBehaviorSupportBeam>() is { } holder) beams.Add(holder);
+			}
 		}
 
 		// a selection position can be shared by a beam and another solid

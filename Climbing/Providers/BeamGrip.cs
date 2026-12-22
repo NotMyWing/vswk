@@ -19,7 +19,7 @@ internal sealed class BeamGrip(HandholdChunks chunks) : IHandholdProvider {
 			var pos = beam.Anchor;
 			var fromAnchor = BeamGrip.FromAnchor(eye, pos);
 			if (targetAnchor != null && pos.Equals(targetAnchor) && beam.Block.Id == targetBlockId &&
-				BeamGrip.Contains(beam.Path.Sections, fromAnchor + delta)) continue;
+				BeamGrip.Contains(beam, fromAnchor + delta)) continue;
 			foreach (var section in beam.Path.Sections) {
 				if (section.BlocksSight(fromAnchor, delta, beam.Bounds)) return new SightBlocker(section, fromAnchor, beam.Bounds);
 			}
@@ -30,21 +30,19 @@ internal sealed class BeamGrip(HandholdChunks chunks) : IHandholdProvider {
 	private static Vector3 FromAnchor(Vec3d eye, BlockPos pos) =>
 		new Vector3((float)(eye.X - pos.X), (float)(eye.Y - pos.Y), (float)(eye.Z - pos.Z));
 
-	private static bool Contains(ReadOnlySpan<GripSegment> sections, Vector3 point) {
-		foreach (var section in sections) {
-			if (section.Contains(point)) return true;
+	private static bool Contains(in Beam beam, Vector3 point) {
+		foreach (var section in beam.Path.Sections) {
+			if (section.Contains(point) || section.BlocksSight(point, Vector3.Zero, beam.Bounds)) return true;
 		}
 		return false;
 	}
 
 	internal void Gather(IWorldAccessor world, int dimension, Vec3d eye, double range, List<Beam> beams) {
 		chunks.Refresh(world, dimension, eye.X, eye.Y, eye.Z, range);
-		double reach = BeamGrip.SearchRadius + range;
 		foreach (var holder in chunks.Beams) {
 			if (holder.Beams is not { Length: > 0 } placed) continue;
 			var pos = holder.Blockentity.Pos;
-			if (eye.SquareDistanceTo(pos.X, pos.Y, pos.Z) > reach * reach ||
-				world.BlockAccessor.GetBlockEntity(pos) != holder.Blockentity) continue;
+			if (world.BlockAccessor.GetBlockEntity(pos) != holder.Blockentity) continue;
 
 			var local = BeamGrip.FromAnchor(eye, pos);
 			foreach (var beam in placed) {
@@ -81,7 +79,8 @@ internal sealed class BeamGrip(HandholdChunks chunks) : IHandholdProvider {
 	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) {
 		surface = default;
 		if (id.EntityId != 0 || id.Owner is not { } pos || pos.dimension != dimension ||
-			world.BlockAccessor.GetBlockEntity(pos)?.GetBehavior<BEBehaviorSupportBeam>()?.Beams is not { } beams) return false;
+			world.BlockAccessor.GetBlockEntity(pos) is not { } entity || !entity.Pos.Equals(pos) ||
+			entity.GetBehavior<BEBehaviorSupportBeam>()?.Beams is not { } beams) return false;
 
 		foreach (var beam in beams) {
 			if (beam.Block == null) continue;
@@ -102,9 +101,9 @@ internal sealed class BeamGrip(HandholdChunks chunks) : IHandholdProvider {
 		float length = axis.Length();
 		if (length == 0) return default;
 
-		axis /= length;
-		var up = Math.Abs(axis.Y) < 0.99f ? Vector3.UnitY : Vector3.UnitZ;
-		var rotation = Quaternion.CreateFromRotationMatrix(Matrix4x4.CreateWorld(Vector3.Zero, Vector3.Cross(up, axis), up));
+		var rotation = axis.X < 0
+			? PoseMath.Turn(-Vector3.UnitX, axis / length) * new Quaternion(Vector3.UnitY, 0)
+			: PoseMath.Turn(Vector3.UnitX, axis / length);
 		return new HandholdSurface(id, center, new Vector3(length / 2, 0, 0), rotation) {
 			Grip = Handhold.For(block), Beam = block
 		};

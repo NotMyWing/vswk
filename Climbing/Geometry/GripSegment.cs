@@ -98,15 +98,12 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		return near < far;
 	}
 
-	public Vec3d? Find(GripSearch search, GripRay ray, ref float bestScore,
-		Entity? owner = null, BlockPos? anchor = null, int targetBlockId = 0) {
+	public Vector3? Find(GripSearch search, GripRay ray, ref float bestScore, Entity? owner, in HandholdSurface surface) {
 		if (this.Start == this.End || this.InReach(ray, Vector3.Zero, 0, tolerance: 0) is not { } reachable) return null;
 		if (!GripAim.TryShaft(ray, reachable, out var contact) || contact.Score >= bestScore) return null;
 
-		var delta = reachable.End - reachable.Start;
-		float length = delta.Length();
-		var axis = length > 0 ? delta / length : Vector3.Zero;
-		var sight = new ShaftSight(search, ray, reachable.Start, axis, search.Boxes, owner, anchor, targetBlockId);
+		float start = Vector3.Distance(this.Start, reachable.Start) - surface.HalfSize.X;
+		var sight = new ShaftSight(search, ray, surface, start, search.Boxes, owner);
 		double at = contact.At;
 		float score = sight.Score(at);
 		if ((ray.DirectOnly || float.IsFinite(score)) && score >= bestScore) return null;
@@ -116,17 +113,16 @@ internal readonly record struct GripSegment(Vector3 Start, Vector3 End) {
 		}
 
 		bestScore = score;
-		return sight.PointAt(at);
+		return sight.Local(at);
 	}
 
-	internal readonly record struct ShaftSight(GripSearch Search, GripRay Ray, Vector3 Start, Vector3 Axis,
-		List<CollisionBox> Boxes, Entity? Owner, BlockPos? Anchor, int BlockId) : GripAim.ISightLine {
-		public Vec3d PointAt(double at) {
-			var point = this.Start + (float)at * this.Axis;
-			return this.Ray.Eye.AddCopy(point.X, point.Y, point.Z);
-		}
-
-		public float Score(double at) => this.Ray.Score(this.Start + (float)at * this.Axis);
+	internal readonly record struct ShaftSight(GripSearch Search, GripRay Ray, HandholdSurface Surface,
+		float Start, List<CollisionBox> Boxes, Entity? Owner) : GripAim.ISightLine {
+		public BlockPos? Anchor => this.Surface.Beam == null ? null : this.Surface.Id.Owner;
+		public int BlockId => this.Surface.Beam?.Id ?? 0;
+		public Vector3 Local(double at) => new(Math.Clamp(this.Start + (float)at, -this.Surface.HalfSize.X, this.Surface.HalfSize.X), 0, 0);
+		public Vec3d PointAt(double at) => this.Surface.World(this.Local(at));
+		public float Score(double at) => this.Ray.Score(GripSegment.Offset(this.Surface.WorldPoint(this.Local(at)), this.Eye));
 		public Vec3d Eye => this.Ray.Eye;
 		public bool Visible(double at, out SightBlocker? blocker) =>
 			this.Search.Visible(this.Eye, this.PointAt(at), this.Boxes, out blocker, this.Owner, this.Anchor, this.BlockId);

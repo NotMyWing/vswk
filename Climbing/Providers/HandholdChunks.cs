@@ -13,7 +13,8 @@ internal sealed class HandholdChunks {
 	private (int X, int Y, int Z) min, max;
 	private int dimension;
 	internal readonly List<WindmillGrip> Rotors = [];
-	internal readonly List<BEBehaviorSupportBeam> Beams = [];
+	internal readonly HashSet<BEBehaviorSupportBeam> Beams = [];
+	private readonly Cuboidd beamBounds = new();
 
 	private static (int X, int Y, int Z) Chunk(double x, double y, double z) => (
 		(int)Math.Floor(x / GlobalConstants.ChunkSize),
@@ -27,7 +28,8 @@ internal sealed class HandholdChunks {
 
 	internal void Refresh(IWorldAccessor world, int dimension, double x, double y, double z, double reach) {
 		long now = world.ElapsedMilliseconds;
-		y += dimension * BlockPos.DimensionBoundary;
+		int offset = dimension * BlockPos.DimensionBoundary;
+		y += offset;
 		double radius = reach + Math.Max(BeamGrip.SearchRadius, WindmillGrip.SearchRadius);
 		var min = HandholdChunks.Chunk(x - radius, y - radius, z - radius);
 		var max = HandholdChunks.Chunk(x + radius, y + radius, z + radius);
@@ -48,6 +50,12 @@ internal sealed class HandholdChunks {
 		for (int cx = min.X; cx <= max.X; cx++) {
 			if (blocks.GetChunk(cx, cy, cz) is { } chunk) HandholdChunks.Scan(chunk, dimension, this);
 		}
+
+		int size = GlobalConstants.ChunkSize;
+		const int margin = BeamGrip.SearchRadius;
+		this.beamBounds.Set(min.X * size + margin, min.Y * size + margin - offset, min.Z * size + margin,
+			(max.X + 1) * size - margin, (max.Y + 1) * size - margin - offset, (max.Z + 1) * size - margin);
+		CollisionScene.For(world)?.CollectBeams(world, dimension, this.beamBounds, this.Beams);
 	}
 
 	private static ScanChunk BindChunkSearch() {

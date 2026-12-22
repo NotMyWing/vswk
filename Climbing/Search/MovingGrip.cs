@@ -228,11 +228,8 @@ internal static class MovingGrip {
 			var aim = damaging ? ray with { DirectOnly = true } : ray;
 			var owner = surface.Id.EntityId == 0 ? null : player.World.GetEntityById(surface.Id.EntityId);
 			var segment = surface.Segment(ray.Eye);
-			if (segment.Find(search, aim, ref bestScore, owner,
-				surface.Beam != null ? surface.Id.Owner : null, surface.Beam?.Id ?? 0) is not { } hit) continue;
+			if (segment.Find(search, aim, ref bestScore, owner, surface) is not { } local) continue;
 
-			float x = Math.Clamp(surface.Local(hit).X, -surface.HalfSize.X, surface.HalfSize.X);
-			var local = new Vector3(x, 0, 0);
 			var anchor = HandholdPoint.At(target.Provider, surface.Id, player.Pos.Dimension, local, BlockFacing.NORTH.Index);
 			best = MovingGrip.At(anchor, surface.WorldPoint(local), surface.Profile(null), null);
 		}
@@ -275,8 +272,6 @@ internal static class MovingGrip {
 		var eye = search.Eye;
 		if (anchor.Entity != 0 && anchor.Entity == player.EntityId) return null;
 		double allowance = Math.Max(retryReach, KnuckleConfig.Game.CatchAllowance);
-		if (anchor is { Provider: BeamGrip.Code, Owner: { } pos } &&
-			!LedgeFinder.CatchInReach(player, pos.X, pos.Y, pos.Z, BeamGrip.SearchRadius + allowance, from)) return null;
 		if (anchor.OnSail && (anchor.Owner is not { } hub || !LedgeFinder.CatchInReach(player,
 			hub.X + 0.5, hub.Y + 0.5, hub.Z + 0.5, WindmillGrip.SearchRadius + allowance, from))) return null;
 
