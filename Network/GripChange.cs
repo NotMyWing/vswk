@@ -1,5 +1,6 @@
 using ProtoBuf;
 using Vintagestory.API.Client;
+using Vintagestory.API.MathTools;
 
 namespace VintageKnuckle;
 
@@ -23,6 +24,7 @@ internal sealed class GripChange {
 		channel.RegisterMessageType<PitonHammer.Swing>();
 		channel.RegisterMessageType<PitonPlacement.Request>();
 		channel.RegisterMessageType<PitonHammer.Hit>();
+		channel.RegisterMessageType<Vec3d>();
 		return channel;
 	}
 }

@@ -20,7 +20,7 @@ internal sealed partial class GripSearch {
 	private float radius;
 
 	public readonly List<EntityShadow> Shadows = [];
-	public readonly List<EntityProjectileBase> Spears = [];
+	public readonly List<Entity> Spears = [];
 	public bool HasCustomRay => this.customEntities.Count != 0;
 
 	internal readonly record struct EntityShadow(Entity Entity, Cuboidd Bounds, bool BlocksFromInside) {
@@ -180,7 +180,7 @@ internal sealed partial class GripSearch {
 		this.nativeBoxes.Clear();
 		foreach (var entity in entities) {
 			if (entity == player || entity.Pos.Dimension != player.Pos.Dimension) continue;
-			if (entity is EntityProjectileBase { Alive: true, Stuck: true } spear && SpearGrip.IsSpear(spear)) this.Spears.Add(spear);
+			if (SpearGrip.IsStuck(entity)) this.Spears.Add(entity);
 			if (!entity.IsInteractable) continue;
 			if (GripSearch.CustomRay(entity)) {
 				this.customEntities.Add(entity);

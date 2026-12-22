@@ -27,6 +27,15 @@ public sealed class VintageKnuckleServer : ModSystem {
 		this.channel.SetMessageHandler<PitonPlacement.Request>(this.PlacePiton);
 		this.channel.SetMessageHandler<PitonHammer.Swing>(this.SwingHammer);
 		this.channel.SetMessageHandler<GripChange>(this.Change);
+
+		var projectile = api.ModLoader?.GetModSystem("CombatOverhaul.CombatOverhaulSystem")?.GetType().Assembly
+			.GetType("CombatOverhaul.RangedSystems.ProjectileEntity");
+		if (projectile != null) {
+			if (AccessTools.DeclaredMethod(projectile, nameof(Entity.CanCollect), [typeof(Entity)]) is { } pickup)
+				this.harmony.Patch(pickup, postfix: new(VintageKnuckleServer.CheckSpearPickup));
+			api.Event.OnEntitySpawn += this.OverhaulThrow;
+		}
+
 		api.Event.PlayerNowPlaying += this.Join;
 		api.Event.PlayerDisconnect += this.Disconnect;
 		api.Event.PlayerDeath += this.Died;
@@ -65,7 +74,15 @@ public sealed class VintageKnuckleServer : ModSystem {
 			postfix: new(VintageKnuckleServer.CheckFallDamage));
 	}
 
-	private static void CheckSpearPickup(EntityProjectileBase __instance, Entity byEntity, ref bool __result) {
+	// combat overhaul launches on the server and clients can receive the throw as a chunk load
+	private void OverhaulThrow(Entity entity) {
+		if (!SpearGrip.IsOverhaulSpear(entity) || entity.GetType().GetProperty("ShooterId")?.GetValue(entity) is not long id ||
+			this.api.World.GetEntityById(id) is not EntityPlayer { Player: IServerPlayer owner } player || !this.InStance(player)) return;
+
+		this.channel.SendPacket(entity.Pos.Motion, owner);
+	}
+
+	private static void CheckSpearPickup(Entity __instance, Entity byEntity, ref bool __result) {
 		if (!__result || __instance.World.Side != EnumAppSide.Server || !SpearGrip.IsSpear(__instance)) return;
 		var server = __instance.Api.ModLoader.GetModSystem<VintageKnuckleServer>();
 		if (server.InStance(byEntity) || server.HoldingSpear(__instance.EntityId)) __result = false;
@@ -74,7 +91,8 @@ public sealed class VintageKnuckleServer : ModSystem {
 	private static void CheckDroppedSpearPickup(EntityItem __instance, Entity byEntity, ref bool __result) {
 		if (!__result || __instance.World.Side != EnumAppSide.Server) return;
 		var slot = __instance.Slot;
-		if (slot.Itemstack?.Collectible?.GetTool(slot) != EnumTool.Spear) return;
+		if (slot.Itemstack?.Collectible is not { } item ||
+			item.GetTool(slot) != EnumTool.Spear && item.Code?.BeginsWith("armory", "javelin-") != true) return;
 		if (__instance.Api.ModLoader.GetModSystem<VintageKnuckleServer>().InStance(byEntity)) __result = false;
 	}
 
@@ -641,6 +659,7 @@ public sealed class VintageKnuckleServer : ModSystem {
 		foreach (var (player, cooldown) in this.mainHandPlacements) cooldown.Cancel(player.World);
 		this.mainHandPlacements.Clear();
 		this.api.Event.UnregisterGameTickListener(this.tick);
+		this.api.Event.OnEntitySpawn -= this.OverhaulThrow;
 		this.api.Event.PlayerNowPlaying -= this.Join;
 		this.api.Event.PlayerDisconnect -= this.Disconnect;
 		this.api.Event.PlayerDeath -= this.Died;

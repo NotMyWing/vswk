@@ -47,6 +47,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		this.climbChannel = GripChange.Register(api.Network.RegisterChannel(GripChange.Channel))
 			.SetMessageHandler<PitonHammer.Hit>(this.HammerHit)
+			.SetMessageHandler<Vec3d>(VintageKnuckleSystem.ApplyRecoil)
 			.SetMessageHandler<GripState>(this.UpdateGrips)
 			.SetMessageHandler<ObservedGrip>(this.ObserveGrip);
 		VintageKnuckleSystem.active = this;

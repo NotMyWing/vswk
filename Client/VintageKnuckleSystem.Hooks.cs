@@ -187,11 +187,15 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static void AfterThrow([HarmonyArgument(0)] Entity projectile, [HarmonyArgument(1)] EntityAgent thrower) {
-		if (VintageKnuckleSystem.active is not { stance: true } mod || thrower is not EntityPlayer player) return;
-		if (player != mod.api.World.Player.Entity || !SpearGrip.IsSpear(projectile)) return;
+		if (VintageKnuckleSystem.InStance(thrower) && SpearGrip.IsSpear(projectile))
+			VintageKnuckleSystem.ApplyRecoil(projectile.Pos.Motion);
+	}
 
-		var flight = projectile.Pos.Motion;
+	private static void ApplyRecoil(Vec3d flight) {
+		if (VintageKnuckleSystem.active is not { stance: true } mod || mod.api.World.Player?.Entity is not { } player) return;
+
 		var kick = new Vector3((float)flight.X, (float)flight.Y, (float)flight.Z) * -KnuckleConfig.Game.RecoilFraction;
+		if (!float.IsFinite(kick.LengthSquared())) return;
 		player.Pos.Motion.Add(kick.X, kick.Y, kick.Z);
 
 		if (mod.Holding) {

@@ -12,8 +12,16 @@ internal sealed class SpearGrip : IHandholdProvider {
 	internal const string Code = "vintageknuckle:spear";
 	private static readonly ConditionalWeakTable<ICoreAPI, ConcurrentDictionary<CompositeShape, GripSegment?>> Shafts = new();
 
-	internal static bool IsSpear(Entity entity) => entity is EntityProjectileBase projectile &&
-		(projectile.ProjectileStack?.Collectible?.Tool == EnumTool.Spear || projectile.Code?.FirstCodePart() == "spear");
+	internal static bool IsOverhaulSpear(Entity entity) => entity.Properties?.Class == "CombatOverhaul:Projectile" &&
+		entity.Code is { } code && (code.BeginsWith("combatoverhaul", "spear-") || code.BeginsWith("armory", "javelin-"));
+
+	internal static bool IsSpear(Entity entity) => entity is EntityProjectileBase projectile
+		? projectile.ProjectileStack?.Collectible?.Tool == EnumTool.Spear || projectile.Code?.FirstCodePart() == "spear"
+		: SpearGrip.IsOverhaulSpear(entity);
+
+	internal static bool IsStuck(Entity entity) => entity is EntityProjectileBase projectile
+		? projectile.Alive && projectile.Stuck && SpearGrip.IsSpear(projectile)
+		: SpearGrip.IsOverhaulSpear(entity) && entity.Alive && entity.WatchedAttributes.GetBool("stuck");
 
 	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) {
 		if (GripSearch.For(world, dimension) is not { } search) return;
@@ -26,8 +34,8 @@ internal sealed class SpearGrip : IHandholdProvider {
 	public bool TryResolve(IWorldAccessor world, int dimension, HandholdId id, out HandholdSurface surface) {
 		surface = default;
 		if (id is not { EntityId: > 0, Part: "shaft", Index: 0, Owner: null } ||
-			world.GetEntityById(id.EntityId) is not EntityProjectileBase { Alive: true, Stuck: true } spear ||
-			spear.Pos.Dimension != dimension || !SpearGrip.IsSpear(spear) || SpearGrip.Surface(spear) is not { } shaft) return false;
+			world.GetEntityById(id.EntityId) is not { } spear || spear.Pos.Dimension != dimension ||
+			!SpearGrip.IsStuck(spear) || SpearGrip.Surface(spear) is not { } shaft) return false;
 
 		surface = shaft;
 		return true;
