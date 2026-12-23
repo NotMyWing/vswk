@@ -167,9 +167,14 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private void HammerHit(PitonHammer.Hit hit) {
-		if (this.api.World.Player?.Entity is not { Alive: true } player || player.EntityId != hit.EntityId) return;
+		var world = this.api.World;
+		if (world.Player?.Entity is not { Alive: true } player || player.EntityId != hit.EntityId) return;
 
-		this.api.World.AddCameraShake(0.15f * ClimbMotion.WhiteKnuckleScale);
+		if (hit.TargetId != 0) {
+			var pos = (world.GetEntityById(hit.TargetId) ?? player).Pos;
+			world.PlaySoundAt(HammerAttack.Slap, pos.X, pos.InternalY, pos.Z, world.Player);
+		}
+		world.AddCameraShake(hit.TargetId == 0 ? 0.15f * ClimbMotion.WhiteKnuckleScale : GameCompat.HammerShake);
 	}
 
 	private BlockSelection? AimPiton(EntityPlayer player) {
@@ -185,7 +190,7 @@ public sealed partial class VintageKnuckleSystem {
 		if (!this.climbChannel.Connected) return false;
 
 		if (swing.Pending) this.PlacePiton(player, swing, swing == this.rightPiton || this.CanReach(player));
-		return swing.Press(player);
+		return swing.Press(player, this.climbChannel);
 	}
 
 	private void PlacePiton(EntityPlayer player, PitonPlacement swing, bool active) {

@@ -1,4 +1,5 @@
 using ProtoBuf;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -47,6 +48,7 @@ internal sealed class PitonPlacement(bool left) {
 		[ProtoMember(9)] public Vec3f? Hit;
 		[ProtoMember(10)] public int PositionVersion;
 		[ProtoMember(11)] public HandholdPoint? Moving;
+		[ProtoMember(12)] public bool Windup;
 
 		internal void Apply(IPlayer player, Climber? climber, Cooldown hand) {
 			var entity = player.Entity;
@@ -55,7 +57,8 @@ internal sealed class PitonPlacement(bool left) {
 			if (PitonPlacement.Held(entity, this.Left) is not { Itemstack.Block: PitonBlock piton } slot ||
 				this.Item != StowedHands.ItemKey(entity, this.Left)) return;
 
-			if (this.Resolve(entity) is not { } selection || !piton.Place(player, slot, selection, this.BlockId)) return;
+			PitonAnimation.Set(entity, PitonPlacement.Animation(this.Left), this.Windup);
+			if (this.Windup || this.Resolve(entity) is not { } selection || !piton.Place(player, slot, selection, this.BlockId)) return;
 			hand.Ready = entity.World.ElapsedMilliseconds + PitonPlacement.ReadyMs;
 		}
 
@@ -77,7 +80,7 @@ internal sealed class PitonPlacement(bool left) {
 	private PositionVersion position;
 	private bool hit;
 	internal bool Pending => this.stack != null && !this.hit;
-	private string Animation => left ? "vkplacepitonleft" : "vkplacepiton";
+	private static string Animation(bool left) => left ? "vkplacepitonleft" : "vkplacepiton";
 
 	internal static ItemSlot? Held(EntityPlayer player, bool left) {
 		var slot = StowedHands.VisibleHand(player, left);
@@ -85,7 +88,7 @@ internal sealed class PitonPlacement(bool left) {
 			player.Player?.WorldData.CurrentGameMode != EnumGameMode.Spectator ? slot : null;
 	}
 
-	internal bool Press(EntityPlayer player) {
+	internal bool Press(EntityPlayer player, IClientNetworkChannel channel) {
 		if (!player.Alive || PitonPlacement.Held(player, left) is not { } slot) return false;
 
 		long now = player.World.ElapsedMilliseconds;
@@ -95,14 +98,15 @@ internal sealed class PitonPlacement(bool left) {
 		this.started = now;
 		this.position = PositionVersion.At(player);
 		this.hit = false;
-		PitonAnimation.Play(player, this.Animation);
+		PitonAnimation.Set(player, PitonPlacement.Animation(left), true);
+		channel.SendPacket(this.RequestFor(player, windup: true));
 		return true;
 	}
 
 	internal void Cancel(EntityPlayer player) {
 		if (this.stack == null) return;
 		this.stack = null;
-		PitonAnimation.Stop(player, this.Animation);
+		PitonAnimation.Set(player, PitonPlacement.Animation(left), false);
 	}
 
 	internal bool Impact(EntityPlayer player, bool active) {
@@ -121,12 +125,14 @@ internal sealed class PitonPlacement(bool left) {
 		return true;
 	}
 
+	private Request RequestFor(EntityPlayer player, bool windup = false) => new() {
+		Left = left, Item = StowedHands.ItemKey(player, left), Windup = windup,
+		Dimension = this.position.Dimension, PositionVersion = this.position.Number
+	};
+
 	internal Request? Aim(EntityPlayer player, Vec3f view) {
 		if (PitonAim.Find(player, view) is not { } selection) return null;
-		var request = new Request {
-			Left = left, Item = StowedHands.ItemKey(player, left),
-			Dimension = this.position.Dimension, PositionVersion = this.position.Number
-		};
+		var request = this.RequestFor(player);
 		if (selection is PitonAim.MovingSelection moving) {
 			request.Moving = moving.Anchor;
 		} else {

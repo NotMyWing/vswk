@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Vintagestory.API.Client;
@@ -44,6 +45,9 @@ public sealed partial class VintageKnuckleSystem {
 			new(VintageKnuckleSystem.CanFlipSlots), new(VintageKnuckleSystem.HandsFlipped));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
 			prefix: new(VintageKnuckleSystem.RenderPlayer), transpiler: new(VintageKnuckleSystem.HandProjection));
+		var renderer = typeof(EntityShapeRenderer);
+		harmony.Patch(renderer.GetMethod("DrawItemModel", AccessTools.allDeclared) ?? AccessTools.DeclaredMethod(renderer, "RenderItem"),
+			transpiler: new(VintageKnuckleSystem.HeldItemGlow));
 		PlayerAnimations.Patch(harmony);
 
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.SpawnProjectile)),
@@ -169,6 +173,28 @@ public sealed partial class VintageKnuckleSystem {
 	private static bool RenderPlayer(EntityPlayerShapeRenderer __instance, bool isShadowPass) =>
 		isShadowPass || PlayerAnimations.RenderModeOf(__instance) != RenderMode.FirstPerson ||
 		VintageKnuckleSystem.active?.armFade?.Defer(__instance) != true;
+
+	private static IEnumerable<CodeInstruction> HeldItemGlow(IEnumerable<CodeInstruction> code, MethodBase __originalMethod) {
+		// apply the flash after vanilla sets heat glow
+		var glow = new CodeMatcher(code).MatchStartForward(new CodeMatch(OpCodes.Ldstr, "rgbaGlowIn"))
+			.MatchStartForward(new CodeMatch(OpCodes.Callvirt));
+		if (glow.IsValid) {
+			var stack = __originalMethod.GetParameters().Single(p => p.ParameterType == typeof(ItemStack));
+			glow.Advance(1).Insert(CodeInstruction.LoadArgument(stack.Position + 1),
+				CodeInstruction.Call(typeof(VintageKnuckleSystem), nameof(VintageKnuckleSystem.FlashHammer)));
+		}
+		return glow.InstructionEnumeration();
+	}
+
+	private static void FlashHammer(ItemStack stack) {
+		if (VintageKnuckleSystem.active is not { stance: true, physicsPlayer: { } player } mod) return;
+		float flash = mod.hammer.ChargeFlash(player, stack);
+		if (flash <= 0) return;
+
+		var shader = mod.api.Render.CurrentActiveShader;
+		shader.Uniform("extraGlow", (int)(255 * flash));
+		shader.Uniform("rgbaGlowIn", 1f, 1f, 1f, 1f);
+	}
 
 	private static IEnumerable<CodeInstruction> HandProjection(IEnumerable<CodeInstruction> code) =>
 		code.MethodReplacer(AccessTools.Method(typeof(IRenderAPI), nameof(IRenderAPI.Set3DProjection)),

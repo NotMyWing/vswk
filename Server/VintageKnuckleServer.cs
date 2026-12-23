@@ -42,6 +42,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 
 	private static void PatchServer(Harmony harmony) {
 		CatchImpact.Patch(harmony);
+		HammerAttack.Patch(harmony);
 		LadderMovement.Patch(harmony, EnumAppSide.Server);
 
 		var slots = new HarmonyMethod(StowedHands.ReplaceSlots);
@@ -179,16 +180,16 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 		} else hand = this.mainHandPlacements.GetOrCreateValue(player);
 
 		long wait = hand.Ready - player.World.ElapsedMilliseconds;
-		if (wait > 0) {
+		if (!request.Windup && wait > 0) {
 			if (wait <= PitonPlacement.RecoveryMs) hand.Queue(this, sender, request, (int)wait);
 			return;
 		}
-		hand.Cancel(player.World);
+		if (!request.Windup) hand.Cancel(player.World);
 		request.Apply(sender, climber, hand);
 	}
 
-	internal void HammerHit(IServerPlayer player) =>
-		this.channel.SendPacket(new PitonHammer.Hit { EntityId = player.Entity.EntityId }, player);
+	internal void HammerHit(IServerPlayer player, long targetId = 0) =>
+		this.channel.SendPacket(new PitonHammer.Hit { EntityId = player.Entity.EntityId, TargetId = targetId }, player);
 
 	private void SwingHammer(IServerPlayer sender, PitonHammer.Swing swing) {
 		if (this.climbers.TryGetValue(sender.PlayerUID, out var climber) && climber.Entity == sender.Entity)

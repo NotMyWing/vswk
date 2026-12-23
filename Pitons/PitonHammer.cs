@@ -12,6 +12,7 @@ internal sealed class PitonHammer {
 	[ProtoContract]
 	internal sealed class Hit {
 		[ProtoMember(1)] public long EntityId;
+		[ProtoMember(2)] public long TargetId;
 	}
 
 	[ProtoContract]
@@ -23,9 +24,13 @@ internal sealed class PitonHammer {
 		[ProtoMember(5)] public int PositionVersion;
 		[ProtoMember(6)] public long Item;
 		[ProtoMember(7)] public bool? Charged;
+		[ProtoMember(8)] public long SwingId;
+		[ProtoMember(9)] public long TargetId;
+		[ProtoMember(10)] public Vec3d? HitPosition;
 	}
 
-	private const int HitMs = 67, RecoveryMs = 200, SwingMs = 667;
+	private const int HitFrame = 4, HitMs = (PitonHammer.HitFrame * 1000 + 30) / 60;
+	private const int RecoveryMs = 200, SwingMs = 667;
 	private const int ChargeMs = 800, InputBufferMs = 50;
 	private const int FollowUpMs = 800;
 
@@ -33,6 +38,9 @@ internal sealed class PitonHammer {
 	private bool left;
 	private long pressed, ready, callback, item;
 	private Climber? pending;
+	private Swing? strike;
+	private (bool Left, ItemStack Stack, PositionVersion Position)? queued;
+	private (AnimationManager Manager, AnimFrameCallback Frame)? trigger;
 	private bool charging, charged, followUp;
 	private bool carryLeft, carryRight;
 	private PositionVersion position;
@@ -54,8 +62,7 @@ internal sealed class PitonHammer {
 	private static ItemStack? Held(EntityPlayer player, bool left) {
 		var slot = StowedHands.VisibleHand(player, left);
 		if (slot?.Itemstack is not { } stack || stack.Item is not ItemStone && HandCompat.Tool(slot) != EnumTool.Hammer) return null;
-		if (HandCompat.InUse(player, left)) return null;
-		if (left && HandCompat.Tool(StowedHands.RightHand(player)) == EnumTool.Chisel) return null;
+		if (HandCompat.InUse(player, left) || left && HandCompat.Tool(StowedHands.RightHand(player)) == EnumTool.Chisel) return null;
 
 		return stack;
 	}
@@ -68,19 +75,33 @@ internal sealed class PitonHammer {
 				(pin.Mount?.Anchor.Entity is not > 0 || pin.Mount.Anchor.Entity != selection.Entity?.EntityId)) return false;
 		}
 
-		if (!this.charging && this.Begin(player, left, stack)) channel.SendPacket(this.Message());
+		if (this.charging || this.queued != null) return true;
+		if (this.Begin(player, left, stack)) channel.SendPacket(this.Message());
+		else if (stack.Item is not ItemStone) this.queued = (left, stack, PositionVersion.At(player));
 		return true;
 	}
 
-	private Swing Message(bool release = false, bool cancel = false) => new() {
+	private void StartQueued(EntityPlayer player, IClientNetworkChannel channel) {
+		if (this.queued is not { } press) return;
+		if (!channel.Connected || !player.Alive || !press.Position.Matches(player) ||
+			press.Stack != PitonHammer.Held(player, press.Left)) {
+			this.queued = null;
+		} else if (this.Begin(player, press.Left, press.Stack)) {
+			this.pressed = this.ready;
+			channel.SendPacket(this.Message());
+		}
+	}
+
+	private Swing Message(bool release = false, bool cancel = false, EntitySelection? hit = null) => new() {
 		Left = this.left, Release = release, Cancel = cancel, Charged = release ? this.charged : null,
-		Dimension = this.position.Dimension, PositionVersion = this.position.Number, Item = this.item
+		Dimension = this.position.Dimension, PositionVersion = this.position.Number, Item = this.item,
+		SwingId = this.ready, TargetId = hit?.Entity.EntityId ?? 0, HitPosition = hit?.HitPosition
 	};
 
 	private bool Begin(EntityPlayer player, bool left, ItemStack stack, int bufferMs = 0) {
 		long now = player.World.ElapsedMilliseconds;
 		if (now + bufferMs < this.ready || this.pending != null) return false;
-		if (this.hammer != null) this.Cancel(player);
+		this.Cancel(player);
 
 		this.hammer = stack;
 		this.left = left;
@@ -88,11 +109,15 @@ internal sealed class PitonHammer {
 		this.position = PositionVersion.At(player);
 		this.pressed = now;
 		this.charging = true;
-		PitonAnimation.Play(player, this.Windup);
+		PitonAnimation.Set(player, this.Windup, true);
 		return true;
 	}
 
 	internal void Release(EntityPlayer player, bool left, IClientNetworkChannel channel) {
+		if (this.queued?.Left == left) {
+			this.StartQueued(player, channel);
+			this.queued = null;
+		}
 		if (!this.charging || this.left != left) return;
 
 		if (!channel.Connected || !this.Valid(player)) {
@@ -102,9 +127,31 @@ internal sealed class PitonHammer {
 
 		this.SwingAt(player);
 		channel.SendPacket(this.Message(release: true));
+		if (this.hammer?.Item is ItemStone || player.AnimManager is not AnimationManager manager) return;
+
+		var frame = new AnimFrameCallback {
+			Animation = this.Strike, Frame = PitonHammer.HitFrame, Callback = () => this.ReportHit(player, channel)
+		};
+		this.trigger = (manager, frame);
+		manager.RegisterFrameCallback(frame);
+	}
+
+	private void ReportHit(EntityPlayer player, IClientNetworkChannel channel) {
+		this.trigger = null;
+		if (player.EntitySelection is not { Entity: EntityAgent, HitPosition: not null } hit ||
+			player.World.ElapsedMilliseconds >= this.ready || !channel.Connected || !this.Valid(player)) return;
+
+		channel.SendPacket(this.Message(release: true, hit: hit));
 	}
 
 	private bool FollowUp(long now) => this.ready != 0 && now - this.ready < PitonHammer.FollowUpMs;
+
+	internal float ChargeFlash(EntityPlayer player, ItemStack stack) {
+		if (!this.charging || stack != this.hammer || stack.Item is ItemStone) return 0;
+		float frame = (player.World.ElapsedMilliseconds - this.pressed - PitonHammer.ChargeMs) * 0.06f;
+		if (frame is <= 0 or >= 10 || !this.Valid(player)) return 0;
+		return 0.324f * GameMath.SmoothStep(frame < 4 ? frame / 4 : (10 - frame) / 6);
+	}
 
 	private int SwingAt(EntityPlayer player, bool? charged = null) {
 		this.charging = false;
@@ -115,8 +162,8 @@ internal sealed class PitonHammer {
 		this.charged = charged.HasValue && Math.Abs(held - PitonHammer.ChargeMs) <= PitonHammer.InputBufferMs ?
 			charged.Value : held > PitonHammer.ChargeMs;
 		this.ready = released + wait + PitonHammer.RecoveryMs;
-		PitonAnimation.Stop(player, this.Windup);
-		PitonAnimation.Play(player, this.Strike);
+		PitonAnimation.Set(player, this.Windup, false);
+		PitonAnimation.Set(player, this.Strike, true);
 		return wait + PitonHammer.HitMs;
 	}
 
@@ -130,9 +177,13 @@ internal sealed class PitonHammer {
 	}
 
 	internal void Cancel(EntityPlayer player) {
+		if (this.trigger is { } trigger) trigger.Manager.Triggers?.Remove(trigger.Frame);
+		this.trigger = null;
+		this.queued = null;
+		this.strike = null;
 		if (this.pending != null) player.World.UnregisterCallback(this.callback);
 		this.pending = null;
-		if (this.hammer != null) PitonAnimation.Stop(player, this.charging ? this.Windup : this.Strike);
+		if (this.hammer != null) PitonAnimation.Set(player, this.charging ? this.Windup : this.Strike, false);
 		this.hammer = null;
 		this.charging = false;
 	}
@@ -140,18 +191,27 @@ internal sealed class PitonHammer {
 	internal void Receive(Climber climber, Swing swing) {
 		var player = climber.Entity;
 		var position = new PositionVersion(swing.Dimension, swing.PositionVersion);
+		if ((swing.Cancel || swing.Release) && (swing.Left != this.left || position != this.position || swing.Item != this.item)) return;
 		if (swing.Cancel) {
-			if (this.charging && this.left == swing.Left && this.position == position && this.item == swing.Item)
-				this.Cancel(player);
+			if (this.charging) this.Cancel(player);
 			return;
 		}
 		if (!position.Matches(player) || swing.Item != StowedHands.ItemKey(player, swing.Left)) return;
 		if (!PitonHammer.CanStrike(climber, swing.Left) || PitonHammer.Held(player, swing.Left) is not { } stack) return;
 
 		if (!swing.Release) {
-			this.Begin(player, swing.Left, stack, PitonHammer.InputBufferMs);
-		} else if (this.charging && swing.Left == this.left && this.Valid(player)) {
+			if (swing.HitPosition == null) this.Begin(player, swing.Left, stack, PitonHammer.InputBufferMs);
+			return;
+		}
+		if (this.hammer != stack) return;
+		if (swing.HitPosition != null) {
+			if (this.strike is not { HitPosition: null } release || release.SwingId != swing.SwingId ||
+				player.World.ElapsedMilliseconds >= this.ready) return;
+			this.strike = swing;
+			if (this.pending == null) this.HitEntity(climber);
+		} else if (this.charging) {
 			int delay = this.SwingAt(player, swing.Charged);
+			if (stack.Item is not ItemStone) this.strike = swing;
 			this.pending = climber;
 			this.callback = player.World.RegisterCallback(this.Impact, delay);
 		}
@@ -161,13 +221,19 @@ internal sealed class PitonHammer {
 		if (this.pending is not { } climber) return;
 		this.pending = null;
 		var player = climber.Entity;
-		if (climber.Owner.Entity != player || !PitonHammer.CanStrike(climber, this.left) || !this.Valid(player)) return;
+		if (climber.Owner.Entity != player || !PitonHammer.CanStrike(climber, this.left) || !this.Valid(player)) {
+			this.Cancel(player);
+		} else if (PitonHammer.Aim(player, player.Pos.GetViewVector(), this.followUp) is { } piton) {
+			this.strike = null;
+			float strength = this.charged ? 1 : Piton.Strike;
+			PitonSystem.StrikePiton(climber.Owner, piton, this.hammer?.Item is ItemStone ? strength / 2 : strength);
+		} else this.HitEntity(climber);
+	}
 
-		if (PitonHammer.Aim(player, player.Pos.GetViewVector(), this.followUp) is not { } piton) return;
-
-		float strength = this.charged ? 1 : Piton.Strike;
-		if (this.hammer?.Item is ItemStone) strength *= 0.5f;
-		PitonSystem.StrikePiton(climber.Owner, piton, strength);
+	private void HitEntity(Climber climber) {
+		if (this.strike is not { HitPosition: { } hit } swing) return;
+		this.strike = null;
+		HammerAttack.Strike(climber.Owner, StowedHands.VisibleHand(climber.Entity, this.left), this.charged, swing.TargetId, hit);
 	}
 
 	internal void LoseInput(EntityPlayer player, IClientNetworkChannel? channel) {
@@ -189,22 +255,15 @@ internal sealed class PitonHammer {
 		PitonAnimation.Hold(player, "vkcarryhammer", ref this.carryRight, right);
 	}
 
-	internal void Tick(EntityPlayer player, bool active) => this.Advance(player, active, null);
+	internal void Tick(EntityPlayer player, bool active) => this.UpdateInput(player, active, true, null);
 
-	internal void UpdateInput(EntityPlayer player, bool stance, bool hasInput, IClientNetworkChannel channel) {
+	internal void UpdateInput(EntityPlayer player, bool stance, bool hasInput, IClientNetworkChannel? channel) {
 		this.Carry(player, stance);
-		this.Advance(player, stance && hasInput, channel);
-	}
-
-	private void Advance(EntityPlayer player, bool active, IClientNetworkChannel? channel) {
+		if (stance && hasInput && channel != null) this.StartQueued(player, channel);
 		if (this.hammer == null) return;
-		if (!active || !this.Valid(player)) {
-			this.LoseInput(player, channel);
-			return;
-		}
-
-		if (!this.charging && this.pending == null &&
-			player.World.ElapsedMilliseconds - this.ready >= PitonHammer.SwingMs - PitonHammer.RecoveryMs) this.hammer = null;
+		if (!stance || !hasInput || !this.Valid(player)) this.LoseInput(player, channel);
+		else if (!this.charging && this.pending == null &&
+			player.World.ElapsedMilliseconds - this.ready >= PitonHammer.SwingMs - PitonHammer.RecoveryMs) this.Cancel(player);
 	}
 
 	internal static Piton? Aim(EntityPlayer player, Vec3f look, bool followUp) {

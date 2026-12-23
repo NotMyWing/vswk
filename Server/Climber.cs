@@ -216,6 +216,7 @@ internal sealed class Climber {
 
 	public void CancelTools() {
 		this.Hammer.Cancel(this.Entity);
+		this.Hammer.Carry(this.Entity, false);
 		this.OffhandPlacement?.Cancel(this.Entity.World);
 	}
 

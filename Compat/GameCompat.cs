@@ -8,6 +8,7 @@ namespace VintageKnuckle;
 internal static class GameCompat {
 	// GameVersion.ShortGameVersion gets inlined at build time
 	public static readonly string Version = (string)typeof(GameVersion).GetField(nameof(GameVersion.ShortGameVersion))!.GetValue(null)!;
+	public static readonly float HammerShake = GameCompat.Version.StartsWith("1.22.", StringComparison.Ordinal) ? 0.25f : 0.35f;
 	public static readonly bool RecenterReadyArms = GameCompat.Version.StartsWith("1.23.0-", StringComparison.Ordinal) &&
 		GameVersion.ReleaseType is EnumReleaseType.Preview or EnumReleaseType.Candidate;
 
