@@ -101,7 +101,8 @@ internal sealed class FlashlightBeams : IRenderer {
 
 	private static bool DelayHeld(EntityShapeRenderer __instance, bool isShadowPass, ItemStack stack,
 		AttachmentPointAndPose apap, ItemRenderInfo renderInfo) {
-		if (FlashlightBeams.DeferredPass(isShadowPass, stack) is not { } beams) return true;
+		if (FlashlightBeams.DeferredPass(isShadowPass, stack) is not { } beams ||
+			beams.api.Render.CurrentRenderStage == EnumRenderStage.AfterOIT) return true;
 
 		beams.held.Add((__instance, stack, apap, renderInfo));
 		return false;

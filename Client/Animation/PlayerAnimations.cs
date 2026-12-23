@@ -44,14 +44,15 @@ internal sealed class PlayerAnimations : IRenderer {
 			?? AccessTools.DeclaredMethod(renderer, "RenderItem");
 
 		harmony.Patch(AccessTools.DeclaredMethod(renderer, nameof(EntityShapeRenderer.DoRender3DOpaqueBatched)),
-			transpiler: new(PlayerAnimations.ReplaceJointMatrixRead));
+			transpiler: new(PlayerAnimations.PoseAndDraw));
 		harmony.Patch(itemMatrix, transpiler: new(PlayerAnimations.PoseItem));
 		AirborneGait.Patch(harmony);
 	}
 
-	private static IEnumerable<CodeInstruction> ReplaceJointMatrixRead(IEnumerable<CodeInstruction> code) {
+	private static IEnumerable<CodeInstruction> PoseAndDraw(IEnumerable<CodeInstruction> code) {
 		var matrices = AccessTools.PropertyGetter(typeof(IAnimator), nameof(IAnimator.Matrices));
-		foreach (var instruction in code) {
+		var draw = AccessTools.Method(typeof(IRenderAPI), nameof(IRenderAPI.RenderMultiTextureMesh));
+		foreach (var instruction in code.MethodReplacer(draw, AccessTools.Method(typeof(ArmFade), nameof(ArmFade.DrawMesh)))) {
 			if (instruction.Calls(matrices)) {
 				yield return CodeInstruction.LoadArgument(0).MoveLabelsFrom(instruction);
 				yield return CodeInstruction.LoadArgument(2);

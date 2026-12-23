@@ -65,6 +65,7 @@ internal sealed class KnuckleSettings {
 	public bool AutoUnpocket = false;
 	public bool ControllerAimAssist = false;
 
+	public int MinimumArmOpacity = 20;
 	public float HandSize = 70;
 	public float IdleOpacity = 0.48f;
 	public float CycleSeconds = 1.6f;

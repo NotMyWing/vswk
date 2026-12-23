@@ -5,6 +5,7 @@ using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.Client.NoObf;
+using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
@@ -28,8 +29,10 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private int revision, leftRevision, rightRevision, sentDimension;
 	private GripHud? hud;
 	private PitonCursor? pitonCursor;
+	private ArmFade? armFade;
 	private PlayerAnimations? animations;
 	internal static PlayerAnimations? Animations => VintageKnuckleSystem.active?.animations;
+	internal static bool Climbing => VintageKnuckleSystem.active is { stance: true } or { Holding: true };
 
 	private volatile bool stance;
 	private bool autoSprinting;
@@ -95,6 +98,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		this.api.CollectibleTagRegistry.TryCreateTagSet(out this.meleeWeapons, "weapon-melee");
 		this.pitonCursor = new PitonCursor(this.api, this.AimPiton);
+		if (this.api.ModLoader.GetModSystem<ModSystemFpHands>() is { } hands) this.armFade = new ArmFade(this.api, hands);
 		this.animations = new PlayerAnimations(this.api, new ClimbingAnimation(this.api, this.left, this.right));
 	}
 
@@ -493,6 +497,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		this.pitonCursor?.Dispose();
 		this.pitonCursor = null;
+		this.armFade?.Dispose();
+		this.armFade = null;
 		this.animations?.Dispose();
 		this.animations = null;
 		this.hud?.Dispose();

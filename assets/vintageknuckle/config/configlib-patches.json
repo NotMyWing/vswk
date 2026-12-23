@@ -13,6 +13,7 @@
 		{"code": "AutoJump", "type": "boolean", "ingui": "Auto-jump in VK stance (hold jump)", "default": true, "clientSide": true},
 		{"code": "AutoUnpocket", "type": "boolean", "ingui": "Unpocket when switching hotbar slots or swapping hands", "default": false, "clientSide": true},
 		{"code": "ControllerAimAssist", "type": "boolean", "ingui": "Controller aim assist", "default": false, "clientSide": true, "comment": "Widens grip aim by 50%. Enable this when using a controller through Steam Input."},
+		{"code": "MinimumArmOpacity", "type": "integer", "ingui": "Minimum climbing arm opacity (%)", "default": 20, "range": {"min": 0, "max": 100}, "clientSide": true},
 		{"code": "HandSize", "type": "float", "ingui": "Hand size (pixels)", "default": 70, "range": {"min": 16, "max": 160}, "clientSide": true},
 		{"code": "IdleOpacity", "type": "float", "ingui": "Idle hand opacity", "default": 0.48, "range": {"min": 0, "max": 1}, "clientSide": true},
 		{"code": "CycleSeconds", "type": "float", "ingui": "Hand sway period (s)", "default": 1.6, "range": {"min": 0.1, "max": 10}, "clientSide": true},

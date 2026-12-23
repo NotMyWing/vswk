@@ -43,7 +43,7 @@ public sealed partial class VintageKnuckleSystem {
 		GripSlots.Patch(harmony, new(VintageKnuckleSystem.CheckHandSlot),
 			new(VintageKnuckleSystem.CanFlipSlots), new(VintageKnuckleSystem.HandsFlipped));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),
-			transpiler: new(VintageKnuckleSystem.HandProjection));
+			prefix: new(VintageKnuckleSystem.RenderPlayer), transpiler: new(VintageKnuckleSystem.HandProjection));
 		PlayerAnimations.Patch(harmony);
 
 		harmony.Patch(AccessTools.Method(typeof(EntityProjectileBase), nameof(EntityProjectileBase.SpawnProjectile)),
@@ -165,6 +165,10 @@ public sealed partial class VintageKnuckleSystem {
 		mod.SetPockets(player, false, false);
 		mod.SetStowed(player, default);
 	}
+
+	private static bool RenderPlayer(EntityPlayerShapeRenderer __instance, bool isShadowPass) =>
+		isShadowPass || PlayerAnimations.RenderModeOf(__instance) != RenderMode.FirstPerson ||
+		VintageKnuckleSystem.active?.armFade?.Defer(__instance) != true;
 
 	private static IEnumerable<CodeInstruction> HandProjection(IEnumerable<CodeInstruction> code) =>
 		code.MethodReplacer(AccessTools.Method(typeof(IRenderAPI), nameof(IRenderAPI.Set3DProjection)),
