@@ -35,8 +35,9 @@ public static class Handholds {
 		if (hold.Moving == null &&
 			!LedgeFinder.CatchInReach(player, hold.HitX, hold.Top, hold.HitZ, allowance: 0)) return null;
 
+		const double roundoff = 0.00001;
 		var live = GripValidation.Verify(player, GripPoint.ForCatch(hold), out _, graceMs: 0);
-		return live != null && LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, allowance: 0) ? live : null;
+		return live != null && LedgeFinder.CatchInReach(player, live.HitX, live.Top, live.HitZ, roundoff) ? live : null;
 	}
 
 	public static bool HasSupport(EntityPlayer player, Ledge hold) =>

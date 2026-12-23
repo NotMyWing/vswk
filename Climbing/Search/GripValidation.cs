@@ -19,7 +19,7 @@ internal static class GripValidation {
 		if (hit == null) return null;
 
 		var point = search.SightPoint.Set(hit.HitX, hit.Top, hit.HitZ);
-		if (MovingGrip.Blocked(search, search.Eye, point, hit.Moving)) {
+		if (MovingGrip.Blocked(search, search.Eye, point, request, graceMs)) {
 			waitForPosition = true;
 			return null;
 		}

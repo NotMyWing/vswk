@@ -32,8 +32,15 @@ internal static class MovingGrip {
 
 		internal readonly record struct Hit(Vector3 Eye, Vector3 Look, double At);
 
-		internal bool Blocks(GripRay ray, double padding) =>
-			this.Intersect(ray, padding, out var hit) && (hit.At > 0 || this.Piton == null);
+		internal bool Blocks(GripRay ray, double padding, HandholdPoint? exposed = null) {
+			if (!this.Intersect(ray, padding, out var hit)) return false;
+			if (this.Piton != null) return hit.At > 0;
+			if (exposed is not { OnSail: true, Pin: 0 } || this.Provider != Windmills.Code ||
+				this.Surface.Id.Owner != exposed.Id.Owner) return true;
+
+			var gap = this.Surface.HalfSize - Vector3.Abs(this.Point(hit));
+			return Math.Min(gap.X, gap.Y) > CollisionBox.ContactTolerance;
+		}
 
 		internal Vector3 Point(in Hit hit) => Vector3.Clamp(hit.Eye + (float)hit.At * hit.Look, this.Min, this.Max);
 
@@ -207,7 +214,7 @@ internal static class MovingGrip {
 			for (int i = 0; i < targets.Length; i++) {
 				ref readonly var target = ref targets[i];
 				if (rotor != null && target.Provider == Windmills.Code && target.Surface.Id.Owner == rotor) continue;
-				if (!target.Blocks(ray, padding)) continue;
+				if (!target.Blocks(ray, padding, exposed)) continue;
 				// a grazing ray can re-enter its own face after the world-space round trip
 				if (exposed == null || !target.SameFace(exposed, ray.Eye, point)) return i;
 			}
@@ -298,26 +305,39 @@ internal static class MovingGrip {
 		}
 
 		var hit = search.SightPoint.Set(point);
+		if (anchor.OnSail && piton == null) {
+			var ray = MovingGrip.SightRay(eye, hit);
+			var offset = ray.Look * ray.Range;
+			hit.Set(eye).Add(offset.X, offset.Y, offset.Z);
+		}
 		if (!search.CollectBoxes(eye, hit) || !MovingGrip.Visible(search, eye, hit, surface)) return null;
 
 		wait = false;
 		return MovingGrip.At(anchor, point, surface.Profile(piton), piton);
 	}
 
-	private static GripRay SightRay(Vec3d eye, Vec3d point) {
+	internal static GripRay SightRay(Vec3d eye, Vec3d point) {
 		var delta = GripSegment.Offset(point, eye);
 		float length = delta.Length();
 		const float clearance = (float)CollisionBox.ContactTolerance;
 		return length <= clearance ? default : new GripRay(eye, delta / length, length - clearance);
 	}
 
-	internal static bool Blocked(GripSearch search, Vec3d eye, Vec3d point, HandholdPoint? exposed = null) {
+	internal static bool Blocked(GripSearch search, Vec3d eye, Vec3d point, GripPoint? request = null, int graceMs = 0) {
 		if (search.Moving is not { } query) return false;
 
 		var ray = MovingGrip.SightRay(eye, point);
 		if (ray.Range <= 0) return false;
 		query.Gather(ray);
-		return query.BlockingIndex(ray, point, only: -1, padding: 0, exposed) >= 0;
+		int index = query.BlockingIndex(ray, point, only: -1, padding: 0, request?.Moving);
+		if (index < 0) return false;
+		if (graceMs <= 0 || request?.Moving is not { OnSail: true, Pin: 0 } sail) return true;
+
+		ref readonly var blocker = ref CollectionsMarshal.AsSpan(query.Targets)[index];
+		var hub = sail.Id.Owner;
+		if (blocker.Provider != Windmills.Code || blocker.Surface.Id.Owner != hub) return true;
+		return query.BlockingIndex(ray, point, -1, 0, sail, hub) >= 0 ||
+			!WindmillGrip.VisibleAtCatch(search, request, point, blocker.Surface.AngularVelocity, graceMs);
 	}
 
 	internal static Ledge Snapshot(in Handholds.Pose pose) {

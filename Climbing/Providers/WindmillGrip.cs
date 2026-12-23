@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.GameContent.Mechanics;
@@ -273,6 +274,39 @@ internal sealed class WindmillGrip {
 	// the rotor can't block itself at a different angle
 	private static bool VisibleAtPhase(GripSearch search, Vec3d eye, Vec3d point, BlockPos? hub) =>
 		search.Moving?.BlockingIndex(eye, point, padding: 0, rotor: hub) is not >= 0 && search.Visible(eye, point, checkMoving: false);
+
+	internal static bool VisibleAtCatch(GripSearch search, GripPoint request, Vec3d live, Vector3 angular, int graceMs) {
+		float speed = angular.Length();
+		if (speed == 0 || request.Moving?.Id.Owner is not { } hub) return false;
+
+		var point = request.Position;
+		var eye = search.Eye;
+		double reach = LedgeFinder.CatchRange(search.Player) + (double)KnuckleConfig.Game.CatchAllowance;
+		if (eye.SquareDistanceTo(point) > reach * reach) return false;
+
+		var center = new Vec3d(hub.X + 0.5, hub.Y + 0.5, hub.Z + 0.5);
+		var before = GripSegment.Offset(point, center);
+		var after = GripSegment.Offset(live, center);
+		var axis = angular / speed;
+		var tangent = Vector3.Cross(axis, before);
+		float angle = MathF.Atan2(Vector3.Dot(after, tangent), Vector3.Dot(after, Vector3.Cross(tangent, axis)));
+		if (Math.Abs(angle) > speed * graceMs / 1000) return false;
+
+		var turn = Quaternion.CreateFromAxisAngle(axis, angle);
+		if (Vector3.Distance(Vector3.Transform(before, turn), after) > CollisionBox.ContactTolerance) return false;
+
+		var offset = Vector3.Transform(GripSegment.Offset(eye, center), turn);
+		var ray = MovingGrip.SightRay(center.Add(offset.X, offset.Y, offset.Z), live);
+		if (ray.Range <= 0) return false;
+
+		var query = search.Moving!;
+		query.Gather(new GripRay(eye, default, (float)eye.DistanceTo(live) + ray.Range));
+		foreach (ref readonly var target in CollectionsMarshal.AsSpan(query.Targets)) {
+			if (target.Provider == Windmills.Code && target.Surface.Id.Owner == hub &&
+				target.Blocks(ray, 0, request.Moving) && !target.SameFace(request.Moving, ray.Eye, live)) return false;
+		}
+		return search.CollectBoxes(eye, point) && WindmillGrip.VisibleAtPhase(search, eye, point, hub);
+	}
 
 	internal static bool PhaseVisible(GripSearch search, Ledge sail, Vector3 angular, int graceMs) {
 		var eye = search.Eye;

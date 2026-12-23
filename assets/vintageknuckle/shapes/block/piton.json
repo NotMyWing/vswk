@@ -15,16 +15,11 @@
     "metal": [
       16,
       16
-    ],
-    "wrap": [
-      16,
-      16
     ]
   },
   "textures": {
     "string": "item/resource/fibers",
-    "metal": "block/metal/ingot/iron",
-    "wrap": "block/cloth/burlap/sides"
+    "metal": "block/metal/ingot/iron"
   },
   "elements": [
     {

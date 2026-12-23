@@ -37,6 +37,9 @@ internal struct SailCollision {
 
 			// sweep one physics tick either side of the server's rotor angle
 			var turn = SailCollision.Turn(pose.Angular, 1 / ClimbMotion.PhysicsTicksPerSecond);
+			if (SailCollision.SupportsFeet(pose.Shape, turn * rotation, feet, half, down) ||
+				SailCollision.SupportsFeet(pose.Shape, Quaternion.Conjugate(turn) * rotation, feet, half, down)) return true;
+
 			var ahead = Vector3.Transform(feet, turn);
 			var behind = Vector3.Transform(feet, Quaternion.Conjugate(turn));
 			if (ahead.Y < behind.Y) (ahead, behind) = (behind, ahead);

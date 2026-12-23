@@ -12,16 +12,13 @@ internal sealed class SpearGrip : IHandholdProvider {
 	internal const string Code = "vintageknuckle:spear";
 	private static readonly ConditionalWeakTable<ICoreAPI, ConcurrentDictionary<CompositeShape, GripSegment?>> Shafts = new();
 
-	internal static bool IsOverhaulSpear(Entity entity) => entity.Properties?.Class == "CombatOverhaul:Projectile" &&
-		entity.Code is { } code && (code.BeginsWith("combatoverhaul", "spear-") || code.BeginsWith("armory", "javelin-"));
-
 	internal static bool IsSpear(Entity entity) => entity is EntityProjectileBase projectile
 		? projectile.ProjectileStack?.Collectible?.Tool == EnumTool.Spear || projectile.Code?.FirstCodePart() == "spear"
-		: SpearGrip.IsOverhaulSpear(entity);
+		: CombatOverhaul.IsSpear(entity);
 
 	internal static bool IsStuck(Entity entity) => entity is EntityProjectileBase projectile
 		? projectile.Alive && projectile.Stuck && SpearGrip.IsSpear(projectile)
-		: SpearGrip.IsOverhaulSpear(entity) && entity.Alive && entity.WatchedAttributes.GetBool("stuck");
+		: CombatOverhaul.IsStuck(entity);
 
 	public void Collect(IWorldAccessor world, int dimension, Cuboidd bounds, List<HandholdSurface> results) {
 		if (GripSearch.For(world, dimension) is not { } search) return;
