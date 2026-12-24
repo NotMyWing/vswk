@@ -67,9 +67,13 @@ public sealed partial class VintageKnuckleSystem {
 
 		bool groundJump = this.HasGroundJump(player);
 		int dimension = player.Pos.Dimension;
-		return VintageKnuckleSystem.GripJumpAllowed(this.left.Hold, dimension, groundJump) ||
-			VintageKnuckleSystem.GripJumpAllowed(this.right.Hold, dimension, groundJump);
+		return VintageKnuckleSystem.CanLaunch(this.left.Hold, dimension, groundJump) ||
+			VintageKnuckleSystem.CanLaunch(this.right.Hold, dimension, groundJump);
 	}
+
+	private static bool CanLaunch(Ledge? hold, int dimension, bool groundJump) =>
+		hold is { Handhold.Jump: > 0 } or { Piton.Clipped: true } &&
+		VintageKnuckleSystem.GripJumpAllowed(hold, dimension, groundJump);
 
 	private static bool GripJumpAllowed(Ledge? hold, int dimension, bool groundJump) =>
 		hold is { } lip && lip.Dimension == dimension && lip.Handhold.CanJump(groundJump);
@@ -111,8 +115,8 @@ public sealed partial class VintageKnuckleSystem {
 
 	private bool GripJumpStillHeld(GripJump jump, int dimension) {
 		var (left, right) = jump.Remaining(this.left, this.right);
-		return VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump) ||
-			VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump);
+		return VintageKnuckleSystem.CanLaunch(left, dimension, jump.GroundJump) ||
+			VintageKnuckleSystem.CanLaunch(right, dimension, jump.GroundJump);
 	}
 
 	private static void BeforeJump(Entity entity, EntityPos pos, ref long ___lastJump, out JumpState __state) {
@@ -180,7 +184,12 @@ public sealed partial class VintageKnuckleSystem {
 		int hands = (left?.Dimension == dimension ? 1 : 0) + (right?.Dimension == dimension ? 1 : 0);
 		if (!VintageKnuckleSystem.GripJumpAllowed(left, dimension, jump.GroundJump)) left = null;
 		if (!VintageKnuckleSystem.GripJumpAllowed(right, dimension, jump.GroundJump)) right = null;
-		if (left == null && right == null) {
+
+		const float baseJumpSpeed = 8.2f;
+		float strength = ((left?.Handhold.Jump ?? 0) + (right?.Handhold.Jump ?? 0)) / Math.Max(1, hands);
+		double launch = jump.Impulse * (ClimbMotion.GripJumpSpeed / baseJumpSpeed) * LedgeFinder.ModelScale(player) * strength;
+		double boost = Carabiner.JumpBoost(player, left?.Piton, right?.Piton);
+		if (launch + boost is not (> 0 and < double.PositiveInfinity)) {
 			this.jumpedFromGrip = false;
 			return;
 		}
@@ -190,9 +199,6 @@ public sealed partial class VintageKnuckleSystem {
 		var carry = airborne && !jump.GroundJump ? this.ReleaseVelocity(player, pos, left, right) : Vector3.Zero;
 		this.gripCarry = this.gripCarry.Keep(this.left.Hold != null, this.right.Hold != null);
 
-		const float baseJumpSpeed = 8.2f;
-		float strength = ((left?.Handhold.Jump ?? 0) + (right?.Handhold.Jump ?? 0)) / hands;
-		double launch = jump.Impulse * (ClimbMotion.GripJumpSpeed / baseJumpSpeed) * LedgeFinder.ModelScale(player) * strength;
 		var direction = Vector3.UnitY;
 		if (airborne && jump.Remaining(this.left, this.right) is not (null, null)) {
 			var normal = this.ClimbContact(player);
@@ -200,7 +206,7 @@ public sealed partial class VintageKnuckleSystem {
 		}
 		pos.Motion.X += launch * direction.X;
 		pos.Motion.Y = Math.Max(Math.Max(0, pos.Motion.Y), launch * direction.Y);
-		pos.Motion.Y += Carabiner.JumpBoost(player, left?.Piton, right?.Piton);
+		pos.Motion.Y += boost;
 		pos.Motion.Z += launch * direction.Z;
 		pos.Motion.Add(carry.X, carry.Y, carry.Z);
 		if (integrate && !player.FeetInLiquid && player.Controls is { Gliding: false, IsClimbing: false }) {

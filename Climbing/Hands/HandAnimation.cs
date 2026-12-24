@@ -2,11 +2,11 @@ using Vintagestory.API.Common;
 
 namespace VintageKnuckle;
 
-internal static class PitonAnimation {
+internal static class HandAnimation {
 	internal static void Hold(EntityPlayer player, string code, ref bool playing, bool held) {
 		if (playing == held) return;
 
-		PitonAnimation.Set(player, code, held);
+		HandAnimation.Set(player, code, held);
 		playing = held;
 	}
 

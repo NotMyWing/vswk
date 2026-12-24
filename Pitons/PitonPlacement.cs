@@ -57,7 +57,7 @@ internal sealed class PitonPlacement(bool left) {
 			if (PitonPlacement.Held(entity, this.Left) is not { Itemstack.Block: PitonBlock piton } slot ||
 				this.Item != StowedHands.ItemKey(entity, this.Left)) return;
 
-			PitonAnimation.Set(entity, PitonPlacement.Animation(this.Left), this.Windup);
+			HandAnimation.Set(entity, PitonPlacement.Animation(this.Left), this.Windup);
 			if (this.Windup || this.Resolve(entity) is not { } selection || !piton.Place(player, slot, selection, this.BlockId)) return;
 			hand.Ready = entity.World.ElapsedMilliseconds + PitonPlacement.ReadyMs;
 		}
@@ -98,7 +98,7 @@ internal sealed class PitonPlacement(bool left) {
 		this.started = now;
 		this.position = PositionVersion.At(player);
 		this.hit = false;
-		PitonAnimation.Set(player, PitonPlacement.Animation(left), true);
+		HandAnimation.Set(player, PitonPlacement.Animation(left), true);
 		channel.SendPacket(this.RequestFor(player, windup: true));
 		return true;
 	}
@@ -106,7 +106,7 @@ internal sealed class PitonPlacement(bool left) {
 	internal void Cancel(EntityPlayer player) {
 		if (this.stack == null) return;
 		this.stack = null;
-		PitonAnimation.Set(player, PitonPlacement.Animation(left), false);
+		HandAnimation.Set(player, PitonPlacement.Animation(left), false);
 	}
 
 	internal bool Impact(EntityPlayer player, bool active) {

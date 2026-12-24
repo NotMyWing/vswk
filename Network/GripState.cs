@@ -18,4 +18,5 @@ internal sealed class GripState {
 	[ProtoMember(12)] public float RightRecoveryDelay;
 	[ProtoMember(13)] public bool LeftSlip;
 	[ProtoMember(14)] public bool RightSlip;
+	[ProtoMember(15)] public bool Stance;
 }

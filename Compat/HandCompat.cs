@@ -3,6 +3,9 @@ using Vintagestory.API.Common;
 namespace VintageKnuckle;
 
 internal static class HandCompat {
+	public static bool InStance(EntityPlayer player) => player.World.Side == EnumAppSide.Client
+		? VintageKnuckleSystem.InStance(player) : player.Api.ModLoader.GetModSystem<VintageKnuckleServer>().InStance(player);
+
 	public static EnumTool? Tool(ItemSlot? slot) => slot?.Itemstack?.Collectible.GetTool(slot);
 
 	private static bool UsesOffhand(EnumTool? tool) => tool is EnumTool.Bow or EnumTool.Hoe or EnumTool.Chisel;

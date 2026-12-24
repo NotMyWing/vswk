@@ -8,7 +8,7 @@ using Vintagestory.API.Server;
 namespace VintageKnuckle;
 
 public sealed class FlashlightSystem : ModSystem {
-	private const string Channel = "vintageknuckle-flashlight", Clock = "vkFlashlightClock";
+	private const string Channel = "vintageknuckle-flashlight-v2", Clock = "vkFlashlightClock";
 	internal const string Pocket = "vkPocketLight", OnBelt = "vkBeltLight";
 	private static readonly AssetLocation ChargeSound = new("vintageknuckle", "sounds/flashlight/charge.ogg");
 	private ICoreServerAPI? server;
@@ -19,7 +19,8 @@ public sealed class FlashlightSystem : ModSystem {
 	private readonly Dictionary<long, ILoadedSound> sounds = [];
 	private readonly Dictionary<ItemSlot, QueuedCrank> queuedCranks = [];
 	private PocketLight? localPocket;
-	private long clockOffset;
+	private readonly Dictionary<string, long> lastStroke = [];
+	private long clockOffset, strokeRevision;
 	internal bool WearsFlashlight => this.localPocket?.Worn == true;
 	internal long LocalPocket => this.localPocket?.Until ?? 0;
 	internal FlashlightBeams? Beams { get; private set; }
@@ -34,13 +35,7 @@ public sealed class FlashlightSystem : ModSystem {
 	[ProtoContract]
 	private sealed class CrankStroke {
 		[ProtoMember(1)] public int Slot;
-		[ProtoMember(3)] public long Finish;
-		[ProtoMember(4)] public long Until;
-
-		public void Apply(ItemStack stack) {
-			stack.Attributes.SetLong(CrankFlashlight.Stroke, this.Finish);
-			stack.Attributes.SetLong(CrankFlashlight.Until, this.Until);
-		}
+		[ProtoMember(2)] public long Revision;
 	}
 
 	[ProtoContract]
@@ -92,7 +87,7 @@ public sealed class FlashlightSystem : ModSystem {
 	}
 
 	private void WatchPocket(IServerPlayer player) {
-		this.Disconnect(player);
+		if (this.pockets.Remove(player.PlayerUID, out var pocket)) pocket.Dispose();
 		this.pockets[player.PlayerUID] = new PocketLight(player, this);
 	}
 
@@ -101,6 +96,7 @@ public sealed class FlashlightSystem : ModSystem {
 	}
 
 	private void Disconnect(IServerPlayer player) {
+		this.lastStroke.Remove(player.PlayerUID);
 		if (this.pockets.Remove(player.PlayerUID, out var pocket)) pocket.Dispose();
 	}
 
@@ -145,17 +141,20 @@ public sealed class FlashlightSystem : ModSystem {
 		}
 
 		this.CancelQueuedCrank(hand);
-		long remainingCharge = Math.Max(0, stack.Attributes.GetLong(CrankFlashlight.Until) - now);
-		long charge = Math.Clamp(remainingCharge + KnuckleConfig.Game.CrankSeconds * 1000,
-			(long)(CrankFlashlight.MaxChargeMs * KnuckleConfig.Game.MinimumCharge), CrankFlashlight.MaxChargeMs);
-		var stroke = new CrankStroke {
-			Slot = hand.Inventory.GetSlotId(hand), Finish = now + KnuckleConfig.Game.StrokeMs, Until = now + charge
-		};
-		stroke.Apply(stack);
+		FlashlightSystem.ApplyStroke(stack, now);
 		FlashlightSystem.AnimateCrank(player, left);
 		this.PlaySound(player, true);
 		player.World.RegisterCallback(this.Shake, KnuckleConfig.Game.StrokeMs);
-		if (this.clientChannel?.Connected == true) this.clientChannel.SendPacket(stroke);
+		if (this.clientChannel?.Connected == true)
+			this.clientChannel.SendPacket(new CrankStroke { Slot = hand.Inventory.GetSlotId(hand), Revision = ++this.strokeRevision });
+	}
+
+	private static void ApplyStroke(ItemStack stack, long now) {
+		long remainingCharge = Math.Max(0, stack.Attributes.GetLong(CrankFlashlight.Until) - now);
+		long charge = Math.Clamp(remainingCharge + KnuckleConfig.Game.CrankSeconds * 1000,
+			(long)(CrankFlashlight.MaxChargeMs * KnuckleConfig.Game.MinimumCharge), CrankFlashlight.MaxChargeMs);
+		stack.Attributes.SetLong(CrankFlashlight.Stroke, now + KnuckleConfig.Game.StrokeMs);
+		stack.Attributes.SetLong(CrankFlashlight.Until, now + charge);
 	}
 
 	private sealed record QueuedCrank(FlashlightSystem System, EntityPlayer Player, ItemSlot Hand, ItemStack Stack) {
@@ -175,6 +174,9 @@ public sealed class FlashlightSystem : ModSystem {
 	}
 
 	private void ReceiveStroke(IServerPlayer sender, CrankStroke stroke) {
+		if (stroke.Revision <= this.lastStroke.GetValueOrDefault(sender.PlayerUID)) return;
+		this.lastStroke[sender.PlayerUID] = stroke.Revision;
+
 		var hotbar = sender.InventoryManager.GetHotbarInventory();
 		if (stroke.Slot < 0 || stroke.Slot >= hotbar.Count ||
 			hotbar[stroke.Slot] is not { Itemstack: { Block: CrankFlashlight } stack } hand) return;
@@ -182,7 +184,13 @@ public sealed class FlashlightSystem : ModSystem {
 		bool left = hand == player.LeftHandItemSlot;
 		bool held = left || hand == player.RightHandItemSlot;
 		if (CarryOn.HandsFull(player) || held && StowedHands.IsStowed(player, left)) return;
-		stroke.Apply(stack);
+
+		long now = this.Now;
+		if (stack.Attributes.GetLong(CrankFlashlight.Stroke) > now) {
+			hand.MarkDirty();
+			return;
+		}
+		FlashlightSystem.ApplyStroke(stack, now);
 
 		if (held) {
 			FlashlightSystem.AnimateCrank(player, left);
@@ -254,6 +262,7 @@ public sealed class FlashlightSystem : ModSystem {
 		this.SaveClock();
 		foreach (var pocket in this.pockets.Values) pocket.Dispose();
 		this.pockets.Clear();
+		this.lastStroke.Clear();
 		this.server.Event.OnEntitySpawn -= CrankFlashlight.TurnDroppedLight;
 		this.server.Event.SaveGameLoaded -= this.LoadClock;
 		this.server.Event.GameWorldSave -= this.SaveClock;

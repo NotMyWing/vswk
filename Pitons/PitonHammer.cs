@@ -109,7 +109,7 @@ internal sealed class PitonHammer {
 		this.position = PositionVersion.At(player);
 		this.pressed = now;
 		this.charging = true;
-		PitonAnimation.Set(player, this.Windup, true);
+		HandAnimation.Set(player, this.Windup, true);
 		return true;
 	}
 
@@ -162,8 +162,8 @@ internal sealed class PitonHammer {
 		this.charged = charged.HasValue && Math.Abs(held - PitonHammer.ChargeMs) <= PitonHammer.InputBufferMs ?
 			charged.Value : held > PitonHammer.ChargeMs;
 		this.ready = released + wait + PitonHammer.RecoveryMs;
-		PitonAnimation.Set(player, this.Windup, false);
-		PitonAnimation.Set(player, this.Strike, true);
+		HandAnimation.Set(player, this.Windup, false);
+		HandAnimation.Set(player, this.Strike, true);
 		return wait + PitonHammer.HitMs;
 	}
 
@@ -183,7 +183,7 @@ internal sealed class PitonHammer {
 		this.strike = null;
 		if (this.pending != null) player.World.UnregisterCallback(this.callback);
 		this.pending = null;
-		if (this.hammer != null) PitonAnimation.Set(player, this.charging ? this.Windup : this.Strike, false);
+		if (this.hammer != null) HandAnimation.Set(player, this.charging ? this.Windup : this.Strike, false);
 		this.hammer = null;
 		this.charging = false;
 	}
@@ -251,8 +251,8 @@ internal sealed class PitonHammer {
 		if (right && player.AnimManager is PlayerAnimationManager animations && animations.HeldRightReadyAnimChanged(null))
 			animations.StopHeldReadyAnim();
 
-		PitonAnimation.Hold(player, "vkcarryhammerleft", ref this.carryLeft, left);
-		PitonAnimation.Hold(player, "vkcarryhammer", ref this.carryRight, right);
+		HandAnimation.Hold(player, "vkcarryhammerleft", ref this.carryLeft, left);
+		HandAnimation.Hold(player, "vkcarryhammer", ref this.carryRight, right);
 	}
 
 	internal void Tick(EntityPlayer player, bool active) => this.UpdateInput(player, active, true, null);

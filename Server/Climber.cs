@@ -11,6 +11,7 @@ internal sealed class Climber {
 	public readonly IServerPlayer Owner;
 	private readonly IInventory? hotbar;
 	public readonly PitonHammer Hammer = new();
+	public readonly OffhandEating Eating = new();
 	public PitonPlacement.Cooldown? OffhandPlacement;
 	public readonly GripPositions Positions = new();
 	public readonly GripStamina Stamina = new();
@@ -69,6 +70,7 @@ internal sealed class Climber {
 
 	public void SetStowed(StowedHands hands) {
 		if (this.Stowed == hands) return;
+		if (hands.Left != 0) this.Eating.Cancel();
 		this.Stowed = hands;
 		hands.Publish(this.Entity);
 	}
@@ -215,6 +217,7 @@ internal sealed class Climber {
 	}
 
 	public void CancelTools() {
+		this.Eating.Cancel();
 		this.Hammer.Cancel(this.Entity);
 		this.Hammer.Carry(this.Entity, false);
 		this.OffhandPlacement?.Cancel(this.Entity.World);
@@ -237,7 +240,7 @@ internal sealed class Climber {
 	}
 
 	public GripState Snapshot() => new() {
-		Revision = this.Revision, Stowed = this.Stowed,
+		Revision = this.Revision, Stance = this.Stance, Stowed = this.Stowed,
 		LeftStamina = this.Left.Stamina.Amount, RightStamina = this.Right.Stamina.Amount,
 		LeftRest = this.Left.Stamina.Rest, RightRest = this.Right.Stamina.Rest,
 		LeftRecoveryDelay = this.Left.Stamina.RecoveryDelay, RightRecoveryDelay = this.Right.Stamina.RecoveryDelay,

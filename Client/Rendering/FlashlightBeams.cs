@@ -1,4 +1,5 @@
 using HarmonyLib;
+using OpenTK.Graphics.OpenGL;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -120,8 +121,9 @@ internal sealed class FlashlightBeams : IRenderer {
 
 		var render = this.api.Render;
 		var previous = render.CurrentActiveShader;
+		bool blending = GL.IsEnabled(EnableCap.Blend);
 		previous?.Stop();
-		render.GlToggleBlend(true);
+		if (!blending) render.GlToggleBlend(true);
 		this.drawingItems = true;
 		try {
 			foreach (var item in this.dropped) item.DoRender3DOpaque(dt, false);
@@ -139,7 +141,7 @@ internal sealed class FlashlightBeams : IRenderer {
 			this.held.Clear();
 			this.dropped.Clear();
 			this.drawingItems = false;
-			render.GlToggleBlend(false);
+			if (!blending) render.GlToggleBlend(false);
 			previous?.Use();
 		}
 	}
@@ -151,21 +153,29 @@ internal sealed class FlashlightBeams : IRenderer {
 		int start = vertex.IndexOf("vec4 applyLight(", StringComparison.Ordinal);
 		if (start < 0) return;
 
-		bool terrain = __instance.PassName is "chunkopaque" or "chunktopsoil" or "chunktransparent" or "chunkliquid";
-		if (terrain && __instance.FragmentShader?.Code is { } fragment   &&
-			fragment.Contains("in vec4 rgba;", StringComparison.Ordinal) &&
-			fragment.Contains("void main()", StringComparison.Ordinal)) {
-			__instance.VertexShader.Code = vertex.Insert(start, "out vec4 vkLampPosition;\n")
-				.Replace(FlashlightBeams.Sunlight,
-					FlashlightBeams.Sunlight + "\n\tvkLampPosition = " + FlashlightBeams.LightPosition + ";");
-			__instance.FragmentShader.Code = fragment.Replace("void main()", "void vkShadeTerrain(vec4 rgba)")
-				.Replace("in float blockBrightness;", "in float blockBrightness;\nfloat vkLampShadow;")
-				.Replace("b + blockBrightness", "b + vkLampShadow") + "\n#define VK_TERRAIN\n" + beams.shader;
-		} else {
+		if (__instance.PassName is not ("chunkopaque" or "chunktopsoil" or "chunktransparent" or "chunkliquid")) {
 			__instance.VertexShader.Code = vertex.Insert(start, beams.shader + "\n")
 				.Replace(FlashlightBeams.Sunlight, FlashlightBeams.Sunlight + "\n\tblockLightColor += vkLampTint * flashlightAt(" +
 					FlashlightBeams.LightPosition + ", vec2(dot(blockLightColor, vkLampMean))).x;");
+			return;
 		}
+
+		const string main = "void main()", brightness = "in float blockBrightness;", shadow = "b + blockBrightness";
+		if (__instance.FragmentShader?.Code is not { } fragment ||
+			!fragment.Contains("in vec4 rgba;")                 ||
+			!fragment.Contains(main)                            ||
+			!fragment.Contains(brightness)                      ||
+			!fragment.Contains(shadow)) {
+			beams.api.Logger.Warning("Vintage Knuckle skipped flashlight lighting for incompatible shader {0}.", __instance.PassName);
+			return;
+		}
+
+		__instance.VertexShader.Code = vertex.Insert(start, "out vec4 vkLampPosition;\n")
+			.Replace(FlashlightBeams.Sunlight,
+				FlashlightBeams.Sunlight + "\n\tvkLampPosition = " + FlashlightBeams.LightPosition + ";");
+		__instance.FragmentShader.Code = fragment.Replace(main, "void vkShadeTerrain(vec4 rgba)")
+			.Replace(brightness, brightness + "\nfloat vkLampShadow;")
+			.Replace(shadow, "b + vkLampShadow") + "\n#define VK_TERRAIN\n" + beams.shader;
 	}
 
 	private static void SetLights(ShaderProgramBase __instance) {
@@ -297,7 +307,7 @@ internal sealed class FlashlightBeams : IRenderer {
 	}
 
 	private void Add(long expiry, long now, float scale, FastVec3d origin, FastVec3d aim) {
-		if (expiry <= now || this.count == FlashlightBeams.Capacity) return;
+		if (expiry <= now || scale <= 0 || this.count == FlashlightBeams.Capacity) return;
 
 		float charge = Math.Min(1, (expiry - now) / (float)CrankFlashlight.MaxChargeMs);
 		float brightness = charge * (2 - charge) * scale;

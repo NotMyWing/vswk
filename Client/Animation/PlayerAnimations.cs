@@ -79,6 +79,8 @@ internal sealed class PlayerAnimations : IRenderer {
 		if (match.IsValid) {
 			match.SetAndAdvance(OpCodes.Ldarg_0, null)
 				.Set(OpCodes.Call, AccessTools.DeclaredMethod(typeof(PlayerAnimations), nameof(PlayerAnimations.ApplyAttachment)));
+		} else {
+			VintageKnuckleSystem.Logger?.Warning("Vintage Knuckle could not find the held item transform. Items will use vanilla poses.");
 		}
 		return match.InstructionEnumeration();
 	}

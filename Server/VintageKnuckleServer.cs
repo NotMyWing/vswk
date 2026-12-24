@@ -27,6 +27,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 		this.StartCombatOverhaul(this.harmony);
 		this.channel.SetMessageHandler<PitonPlacement.Request>(this.PlacePiton);
 		this.channel.SetMessageHandler<PitonHammer.Swing>(this.SwingHammer);
+		this.channel.SetMessageHandler<OffhandEating.Request>(this.EatOffhand);
 		this.channel.SetMessageHandler<GripChange>(this.Change);
 
 		api.Event.PlayerNowPlaying += this.Join;
@@ -43,6 +44,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 	private static void PatchServer(Harmony harmony) {
 		CatchImpact.Patch(harmony);
 		HammerAttack.Patch(harmony);
+		VintageKnuckleServer.PatchFood(harmony);
 		LadderMovement.Patch(harmony, EnumAppSide.Server);
 
 		var slots = new HarmonyMethod(StowedHands.ReplaceSlots);
@@ -115,7 +117,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 	private void UseHand(IServerPlayer player, EnumHandInteractNw action, float seconds, ref EnumHandling handling) {
 		if (action >= EnumHandInteractNw.StartBlockUse || !this.climbers.TryGetValue(player.PlayerUID, out var climber)) return;
 
-		if (StowedHands.IsStowed(player.Entity, false)) {
+		if (climber.Eating.Active || StowedHands.IsStowed(player.Entity, false)) {
 			handling = EnumHandling.PreventDefault;
 			return;
 		}
@@ -194,6 +196,11 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 	private void SwingHammer(IServerPlayer sender, PitonHammer.Swing swing) {
 		if (this.climbers.TryGetValue(sender.PlayerUID, out var climber) && climber.Entity == sender.Entity)
 			climber.Hammer.Receive(climber, swing);
+	}
+
+	private void EatOffhand(IServerPlayer sender, OffhandEating.Request request) {
+		if (this.climbers.TryGetValue(sender.PlayerUID, out var climber) && climber.Entity == sender.Entity)
+			climber.Eating.Apply(climber, request);
 	}
 
 	private void Change(IServerPlayer sender, GripChange change) {
@@ -509,6 +516,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 		try {
 			foreach (var climber in this.climbers.Values) {
 				climber.Hammer.Tick(climber.Entity, climber.Stance);
+				climber.Eating.Tick(climber);
 				this.Update(climber, dt);
 			}
 		} finally {
@@ -563,10 +571,7 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 		}
 		if (supported && hand.CollapseAt != 0 && this.api.World.ElapsedMilliseconds >= hand.CollapseAt && climber.Stamina.CanCover(left)) {
 			hand.CollapseAt = 0;
-			var block = this.api.World.BlockAccessor.GetBlock(hand.Block);
-			if (BlockCollapse.Delay(this.api.World, block) == 0) return;
-			supported = climber.CanCatch(hand) && GripValidation.Verify(player, GripPoint.ForCatch(hold), out _) != null;
-			if (supported) supported = !BlockCollapse.TryCollapse(this.api.World, climber.Owner, hold);
+			supported = !BlockCollapse.TryCollapse(this.api.World, climber.Owner, hold);
 		}
 		if (supported) return;
 		this.Release(climber, left, !left, jump: false);

@@ -10,8 +10,9 @@ public sealed partial class VintageKnuckleSystem {
 	private TagSet meleeWeapons;
 	private bool swallowLeftUp, swallowRightUp;
 	private readonly PitonHammer hammer = new();
+	private readonly OffhandEating eating = new();
 	private readonly PitonPlacement leftPiton = new(true), rightPiton = new(false);
-	private ItemStack? attackingWith;
+	private ItemStack? attackingWith, rightFood;
 	private bool forwardingMouse;
 
 	private void MouseDown(MouseEvent e) {
@@ -21,6 +22,10 @@ public sealed partial class VintageKnuckleSystem {
 		bool left = e.Button == EnumMouseButton.Left;
 		ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
 		var hand = left ? this.left : this.right;
+		if (!left && this.eating.Active && !StowedHands.RightHand(player).Empty) {
+			swallow = e.Handled = true;
+			return;
+		}
 		if (hand.Hold == null && (!left && MovingPitons.For(player.World)?.TryPry(player, this.api.Network) == true ||
 			(!left || this.stance) && this.PressPiton(player, left ? this.leftPiton : this.rightPiton))) {
 			swallow = e.Handled = true;
@@ -37,6 +42,10 @@ public sealed partial class VintageKnuckleSystem {
 
 		if (left) {
 			if (this.CanChisel(player)) return;
+			if (hand.Hold == null && this.eating.Press(player, this.climbChannel)) {
+				swallow = e.Handled = true;
+				return;
+			}
 			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
 				this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
 			} else if (hand.Hold != null || !this.hammer.Press(player, true, this.climbChannel)) this.PressHand(hand);
@@ -86,9 +95,39 @@ public sealed partial class VintageKnuckleSystem {
 		if (!on || action is not (EnumEntityAction.InWorldLeftMouseDown or EnumEntityAction.InWorldRightMouseDown)) return;
 		if ((!this.stance && !this.Holding) || this.api.World.Player?.Entity is not { } player) return;
 
-		if (this.right.Hold is not null || StowedHands.IsStowed(player, false) ||
+		bool repeatBite = action == EnumEntityAction.InWorldRightMouseDown && this.rightFood != null;
+		if (this.eating.Active || repeatBite    ||
+			this.right.Hold != null             ||
+			StowedHands.IsStowed(player, false) ||
 			!HandCompat.CanUse(player, HandCompat.Tool(player.RightHandItemSlot), this.left.Hold is not null))
 			handling = EnumHandling.PreventSubsequent;
+	}
+
+	private void UpdateEating(EntityPlayer player, bool hasInput) {
+		if (!hasInput) {
+			this.CancelEating(player);
+			return;
+		}
+
+		if (this.eating.Active) this.eating.Step(player, this.left.Hold == null, this.api.Input.MouseButton.Left);
+		if (player.Controls.HandUse != EnumHandInteract.HeldItemInteract || !this.api.Input.MouseButton.Right) return;
+
+		var slot = StowedHands.RightHand(player);
+		if (this.rightFood == null) {
+			if (Food.CanEat(player, slot)) this.rightFood = slot.Itemstack;
+		} else if (this.rightFood != slot.Itemstack) this.CancelEating(player);
+	}
+
+	private void CancelEating(EntityPlayer player) {
+		this.eating.Cancel();
+		if (this.rightFood is not { } food) return;
+
+		this.rightFood = null;
+		if (player.Controls.HandUse != EnumHandInteract.HeldItemInteract) return;
+		if (player.RightHandItemSlot.Itemstack == food) player.TryStopHandAction(true, EnumItemUseCancelReason.ChangeSlot);
+		else player.Controls.HandUse = EnumHandInteract.None;
+		this.api.Network.SendHandInteraction((int)EnumMouseButton.Right, null, null, EnumHandInteract.HeldItemInteract,
+			(int)EnumHandInteractNw.CancelHeldItemUse, false, EnumItemUseCancelReason.ChangeSlot);
 	}
 
 	private bool TryUseDoor(ref bool swallow) {
@@ -136,13 +175,20 @@ public sealed partial class VintageKnuckleSystem {
 		if (e.Button is EnumMouseButton.Left or EnumMouseButton.Right) {
 			bool left = e.Button == EnumMouseButton.Left;
 			ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
-			if (!left) this.EndAttack();
+			var player = this.stance ? this.api.World.Player?.Entity : null;
+			bool hasInput = player != null && this.CanReach(player);
+			if (!left) {
+				this.rightFood = null;
+				this.EndAttack();
+			} else if (this.eating.Active) {
+				if (player == null) this.eating.Cancel();
+				else this.eating.Step(player, hasInput && this.left.Hold == null, held: false);
+			}
 			(left ? this.left : this.right).Release();
 			if (swallow) e.Handled = true;
 			swallow = false;
 
-			if (this.stance && this.api.World.Player?.Entity is { } player) {
-				bool hasInput = this.CanReach(player);
+			if (player != null) {
 				if (hasInput) this.hammer.Release(player, left, this.climbChannel);
 				else this.hammer.LoseInput(player, this.climbChannel);
 				this.UpdateAim(player, hasInput, catchAtPose: false);

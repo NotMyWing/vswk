@@ -1,3 +1,4 @@
+using OpenTK.Graphics.OpenGL;
 using Vintagestory.API.Client;
 
 namespace VintageKnuckle;
@@ -29,6 +30,7 @@ internal sealed class GroundFlashlights : IRenderer {
 		var camera = player.CameraPos;
 		long now = this.system.Now;
 		IShaderProgram? shader = null;
+		bool enableBlend = false;
 		try {
 			foreach (var lamp in this.Lamps) {
 				var pos = lamp.Pos;
@@ -49,7 +51,8 @@ internal sealed class GroundFlashlights : IRenderer {
 						this.viewProjection.Set(render.CurrentProjectionMatrix).Mul(render.CurrentModelviewMatrix);
 					} else {
 						shader = render.StandardShader;
-						render.GlToggleBlend(true);
+						enableBlend = !GL.IsEnabled(EnableCap.Blend);
+						if (enableBlend) render.GlToggleBlend(true);
 					}
 				}
 
@@ -69,7 +72,7 @@ internal sealed class GroundFlashlights : IRenderer {
 			if (shader != null) {
 				if (shadow && shader == previous) shader.UniformMatrix("mvpMatrix", this.viewProjection.Values);
 				shader.Stop();
-				if (!shadow) render.GlToggleBlend(false);
+				if (enableBlend) render.GlToggleBlend(false);
 				previous?.Use();
 			}
 		}

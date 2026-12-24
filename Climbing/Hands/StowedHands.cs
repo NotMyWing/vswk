@@ -77,6 +77,8 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 		var right = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.RightHand));
 		var active = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.ActiveHand));
 		return code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityAgent), nameof(EntityAgent.LeftHandItemSlot)), left)
+			.MethodReplacer(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldTpIdleAnimation)),
+				AccessTools.Method(typeof(EatingAnimation), nameof(EatingAnimation.Idle)))
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityPlayer), nameof(EntityPlayer.LeftHandItemSlot)), left)
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityAgent), nameof(EntityAgent.RightHandItemSlot)), right)
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityPlayer), nameof(EntityPlayer.RightHandItemSlot)), right)

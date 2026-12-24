@@ -107,6 +107,7 @@ public sealed partial class VintageKnuckleSystem {
 	private void SetStowed(EntityPlayer player, StowedHands hands) {
 		if (this.stowed == hands) return;
 
+		if (hands.Left != 0) this.eating.Cancel();
 		bool rightChanged = this.stowed.Right != hands.Right;
 		this.stowed = hands;
 		if (rightChanged && hands.Right != 0) this.api.Gui.OpenedGuis.OfType<GuiDialogToolMode>().FirstOrDefault()?.TryClose();

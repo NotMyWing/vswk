@@ -1,3 +1,4 @@
+using OpenTK.Graphics.OpenGL;
 using Vintagestory.API.Client;
 using Vintagestory.API.Config;
 using Vintagestory.GameContent;
@@ -7,6 +8,7 @@ namespace VintageKnuckle;
 internal sealed class ArmFade : IRenderer {
 	private const string Pass = "vkarms";
 	private const int DepthOnly = -1;
+	private static readonly int[] ColorMask = new int[4];
 	private readonly ICoreClientAPI api;
 	private readonly ModSystemFpHands hands;
 	private IShaderProgram? original, shader;
@@ -78,11 +80,13 @@ internal sealed class ArmFade : IRenderer {
 	}
 
 	private static void DrawDepth(IRenderAPI render, MultiTextureMeshRef mesh, string texture, int unit) {
+		var mask = ArmFade.ColorMask;
+		GL.GetInteger(GetPName.ColorWritemask, mask);
 		render.GlColorMask(false, false, false, false);
 		try {
 			render.RenderMultiTextureMesh(mesh, texture, unit);
 		} finally {
-			render.GlColorMask(true, true, true, true);
+			render.GlColorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
 		}
 	}
 

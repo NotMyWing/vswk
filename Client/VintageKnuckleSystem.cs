@@ -32,6 +32,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private ArmFade? armFade;
 	private PlayerAnimations? animations;
 	internal static PlayerAnimations? Animations => VintageKnuckleSystem.active?.animations;
+	internal static ILogger? Logger => VintageKnuckleSystem.active?.api.Logger;
 	internal static bool Climbing => VintageKnuckleSystem.active is { stance: true } or { Holding: true };
 
 	private volatile bool stance;
@@ -209,6 +210,10 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var rightSlip = this.UpdateGrip(state, this.right, ref this.sentRight, this.rightRevision);
 		if (leftSlip != null) this.PlaySlip(leftSlip, this.sentDimension);
 		if (rightSlip != null && rightSlip != leftSlip) this.PlaySlip(rightSlip, this.sentDimension);
+		if (state.Revision == this.revision && this.stance && !state.Stance) {
+			this.sentStance = false;
+			this.Stop();
+		}
 	}
 
 	private Ledge? UpdateGrip(GripState state, Grip hand, ref Ledge? sent, int revision) {
@@ -244,6 +249,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 		ClientCompat.PlayerChanged(player);
 		if (this.physicsPlayer != null) {
+			this.CancelEating(this.physicsPlayer);
 			this.hammer.Reset(this.physicsPlayer);
 			this.leftPiton.Cancel(this.physicsPlayer);
 			this.rightPiton.Cancel(this.physicsPlayer);
@@ -281,6 +287,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var controls = player.Controls;
 		bool canMove = player.Alive && player.MountedOn == null && !controls.IsFlying && !controls.NoClip;
 		bool hasInput = canMove && this.api.Input.MouseGrabbed;
+		if (this.stance) this.UpdateEating(player, hasInput);
 		this.PlacePiton(player, this.leftPiton, this.stance && hasInput && this.left.Hold == null);
 		this.PlacePiton(player, this.rightPiton, this.api.Input.MouseGrabbed && this.right.Hold == null);
 		this.hammer.UpdateInput(player, this.stance, hasInput, this.climbChannel);
@@ -451,6 +458,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 	private void Stop(bool keepGrips = false) {
 		this.EndAttack();
 		if (this.physicsPlayer != null) {
+			this.CancelEating(this.physicsPlayer);
 			this.leftPiton.Cancel(this.physicsPlayer);
 			this.hammer.Cancel(this.physicsPlayer);
 			this.hammer.Carry(this.physicsPlayer, false);

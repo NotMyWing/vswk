@@ -63,6 +63,8 @@ internal sealed class StowedItems {
 	}
 
 	public static void PatchAnimations(Harmony harmony, HarmonyMethod hands) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(ShapeTesselatorManager), "LoadShape"),
+			postfix: new(EatingAnimation.Load));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.HandleSeraphHandAnimations)),
 			transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.OnActiveSlotChanged)),

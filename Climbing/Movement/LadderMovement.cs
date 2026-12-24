@@ -35,8 +35,7 @@ internal static class LadderMovement {
 		}
 	}
 
-	private static bool InStance(Entity entity) => entity is EntityPlayer player && (player.World.Side == EnumAppSide.Client
-		? VintageKnuckleSystem.InStance(player) : player.Api.ModLoader.GetModSystem<VintageKnuckleServer>().InStance(player));
+	private static bool InStance(Entity entity) => entity is EntityPlayer player && HandCompat.InStance(player);
 
 	private static bool CanClimb(Block block, BlockPos pos, Entity entity) => block.IsClimbable(pos) && !LadderMovement.InStance(entity);
 

@@ -12,6 +12,18 @@ internal static class GameCompat {
 	public static readonly bool RecenterReadyArms = GameCompat.Version.StartsWith("1.23.0-", StringComparison.Ordinal) &&
 		GameVersion.ReleaseType is EnumReleaseType.Preview or EnumReleaseType.Candidate;
 
+	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "MemberwiseClone")]
+	private static extern object Copy(object instance);
+
+	public static AnimationKeyFrameElement Mirror(AnimationKeyFrameElement arm) {
+		// 1.23 changed the double fields to float properties
+		dynamic key = GameCompat.Copy(arm);
+		if (key.RotationX != null) key.RotationX = -key.RotationX;
+		if (key.RotationY != null) key.RotationY = -key.RotationY;
+		if (key.OffsetZ != null) key.OffsetZ = -key.OffsetZ;
+		return key;
+	}
+
 	public static (RunningAnimation? Idle, RunningAnimation? Walk) ReadyAnimations(IAnimator animator, string? left, string? right) {
 		if (left is null || right is null) return default;
 

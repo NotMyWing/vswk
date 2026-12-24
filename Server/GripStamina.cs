@@ -26,16 +26,17 @@ internal sealed class GripStamina {
 
 		public Balance Copy() {
 			var copy = new Balance { last = this.last, spent = this.spent };
-			copy.Stamina.Set(this.Stamina.Amount, this.Stamina.Rest, this.Stamina.RecoveryDelay);
+			this.Stamina.CopyTo(copy.Stamina);
 			return copy;
 		}
 	}
 
-	private enum Action { Tick, Release, Start, Burn }
+	private enum Action { Tick, Release, Start, Burn, Restore }
 
 	private readonly record struct Step(GripAttempt? Left, GripAttempt? Right, HandStamina.Rates Rates,
 		long Milliseconds = 0, Action Kind = Action.Tick, bool ReleaseLeft = false, bool ReleaseRight = false,
-		bool Jump = false, bool GroundJump = false, float RegrabSeconds = 0, float JumpRegrabSeconds = 0) {
+		bool Jump = false, bool GroundJump = false, float RegrabSeconds = 0, float JumpRegrabSeconds = 0,
+		float Percentage = 0) {
 		public float Seconds => this.Milliseconds / 1000f;
 		public bool Waiting => this.Kind != Action.Start &&
 			(this.Left is { Valid: null, Eligible: not false } || this.Right is { Valid: null, Eligible: not false });
@@ -46,6 +47,11 @@ internal sealed class GripStamina {
 		};
 
 		public void Apply(Balance left, Balance right, bool predict = false) {
+			if (this.Kind == Action.Restore) {
+				left.Stamina.Restore(this.Percentage);
+				right.Stamina.Restore(this.Percentage);
+				return;
+			}
 			if (this.Kind == Action.Burn) {
 				(this.ReleaseLeft ? left : right).Stamina.Burn();
 				return;
@@ -128,6 +134,9 @@ internal sealed class GripStamina {
 		}
 		return false;
 	}
+
+	public void Restore(float percentage) =>
+		this.Record(new Step(null, null, default, Kind: Action.Restore, Percentage: percentage));
 
 	public void Burn(GripAttempt grip, bool left) {
 		var burn = new Step(null, null, default, Kind: Action.Burn, ReleaseLeft: left, ReleaseRight: !left);
