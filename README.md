@@ -1,6 +1,6 @@
 # Vintage Knuckle
 
-[White Knuckle](https://store.steampowered.com/app/3195790/White_Knuckle/)-style climbing for Vintage Story 1.22.7 and 1.23.0-pre.1 through pre.3.
+[White Knuckle](https://store.steampowered.com/app/3195790/White_Knuckle/)-style climbing for Vintage Story 1.22.7 and 1.23.0-pre.4.
 
 Free up a hand and press **V** to climb. Left-click and right-click grab with the matching hand. Jump to push off. Works with support beams and windmills!
 
@@ -12,7 +12,7 @@ Adds a (fairly?) expensive Jonas flashlight. Right-click to crank it in your mai
 
 Optionally supports [ConfigLib](https://mods.vintagestory.at/configlib) and [ImGui](https://mods.vintagestory.at/imgui). If present, you can edit settings in **Mods Settings > Vintage Knuckle**.
 
-Mod authors can [query handholds and register providers](HANDHOLDS.md).
+Mod authors can [query handholds and register providers](https://github.com/NotMyWing/vswk/wiki/Handholds).
 
 ## Build
 
