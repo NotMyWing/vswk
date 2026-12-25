@@ -24,12 +24,12 @@ internal static class Carabiner {
 	}
 
 	internal static double JumpBoost(EntityPlayer player, Piton? left, Piton? right) {
-		int count = left is { Clipped: true } ? 1 : 0;
-		if (right is { Clipped: true } && (left is not { Clipped: true } || !right.SameAnchor(left))) count++;
+		int count = left is { BoostsJump: true } ? 1 : 0;
+		if (right is { BoostsJump: true } && (left is not { BoostsJump: true } || !right.SameAnchor(left))) count++;
 		if (count == 0) return 0;
 
 		const float boost = 0.3f / 10 * 175 * ClimbMotion.WhiteKnuckleScale / ClimbMotion.PhysicsTicksPerSecond;
-		return count * boost * LedgeFinder.ModelScale(player);
+		return count * boost * LedgeFinder.ModelScale(player) * KnuckleConfig.Game.CarabinerJumpMultiplier;
 	}
 
 	internal static void Attach(ICoreClientAPI api, ITesselatorAPI tess, PitonBlock block, MeshData mesh) {

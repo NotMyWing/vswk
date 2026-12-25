@@ -10,10 +10,19 @@ public sealed class PitonAnchor : BlockEntity;
 
 public sealed partial class PitonBlock : Block {
 	private static readonly AssetLocation Tap = new("vintageknuckle", "sounds/piton-impact");
-	internal float BreakChance { get; private set; }
+	internal float BreakChance {
+		get => Math.Clamp(field * KnuckleConfig.Game.PitonBreakChanceMultiplier, 0, 1);
+		private set;
+	}
 	private Handhold? grip, clippedGrip;
 	internal Handhold Grip => this.grip ??= Handhold.For(this);
-	internal Handhold ClippedGrip => this.clippedGrip ??= this.Grip with { Strain = this.Grip.Strain * 0.5f };
+	internal Handhold ClippedGrip {
+		get {
+			float strain = this.Grip.Strain * KnuckleConfig.Game.CarabinerGripStrain;
+			if (this.clippedGrip?.Strain != strain) this.clippedGrip = this.Grip with { Strain = strain };
+			return this.clippedGrip;
+		}
+	}
 
 	public override void OnLoaded(ICoreAPI api) {
 		base.OnLoaded(api);
@@ -100,7 +109,7 @@ public sealed partial class PitonBlock : Block {
 		handling = EnumHandHandling.PreventDefault;
 	}
 
-	internal const float BaseReach = 2.8f;
+	internal static float BaseReach => 2.8f * KnuckleConfig.Game.PitonReachMultiplier;
 	internal static float Reach(EntityPlayer player) => PitonBlock.BaseReach * ClimbMotion.WhiteKnuckleScale * LedgeFinder.ModelScale(player);
 
 	internal static bool CanReach(IPlayer player, BlockSelection selection) {
@@ -117,7 +126,7 @@ public sealed partial class PitonBlock : Block {
 		var world = entity.World;
 		if (world.Side != EnumAppSide.Server || slot.Itemstack?.Block != this) return false;
 
-		var carabiner = Carabiner.WornBy(player);
+		var carabiner = KnuckleConfig.Game.Carabiners ? Carabiner.WornBy(player) : null;
 		if (selection is PitonAim.MovingSelection moving) {
 			if (MovingPitons.For(world) is not { } pins) return false;
 			var pos = moving.Position;

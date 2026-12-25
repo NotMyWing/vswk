@@ -6,7 +6,16 @@ namespace VintageKnuckle;
 internal sealed class KnuckleSettings {
 	private const int TimeswitchHotbarIndex = 10;
 	public bool Flashlight = true;
+	public bool Pitons = true;
+	public bool AutoSecurePitons = false;
+	public bool Carabiners = true;
 	public bool DisableVKInDevastation = true;
+
+	public float PitonReachMultiplier = 1;
+	public float PitonSlipMultiplier = 1;
+	public float PitonBreakChanceMultiplier = 1;
+	public float CarabinerJumpMultiplier = 1;
+	public float CarabinerGripStrain = 0.5f;
 
 	public int GrabMemoryMs = 200;
 	public float Reach = 2.055556f;
@@ -66,6 +75,7 @@ internal sealed class KnuckleSettings {
 	public bool ControllerAimAssist = false;
 
 	public int MinimumArmOpacity = 20;
+	public bool ShowPitonCursor = true;
 	public float HandSize = 70;
 	public float IdleOpacity = 0.48f;
 	public float CycleSeconds = 1.6f;

@@ -45,7 +45,7 @@
 		"*": "Metal"
 	},
 	"attributes": {
-		"handbookByType": { "*-wrap*": { "exclude": true } },
+		"handbookByType": { "*-wrap*": { "exclude": true }, "*": { "exclude": false } },
 		"vintageKnuckleGripByType": {
 			"*-wrapdrygrass": { "strain": 0.9, "jump": 1.05 },
 			"*-wrapflaxtwine": { "strain": 0.8, "jump": 1.1 },

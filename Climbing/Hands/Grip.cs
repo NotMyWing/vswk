@@ -199,7 +199,8 @@ internal sealed class Grip {
 
 	public Ledge? Tick(float dt, int hands, HandStamina.Rates rates) {
 		var lip = this.Hold;
-		if (!this.stamina.Tick(dt, lip != null, hands, rates, lip?.Handhold.Strain ?? 1)) return null;
+		var profile = lip?.Piton?.Grip ?? lip?.Handhold;
+		if (!this.stamina.Tick(dt, lip != null, hands, rates, profile?.Strain ?? 1)) return null;
 
 		this.releasedLocally = true;
 		this.hold = null;

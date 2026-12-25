@@ -1,5 +1,6 @@
 [
 	{
+		"enabled": true,
 		"name": "vintageknuckle:8pitons",
 		"code": "vintageknuckle:8pitons-{metal}",
 		"ingredient": {
@@ -19,6 +20,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-{metal}", "stacksize": 8 }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:16pitons",
 		"code": "vintageknuckle:16pitons-{metal}",
 		"ingredient": {

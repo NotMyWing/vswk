@@ -1,5 +1,6 @@
 [
 	{
+		"enabled": true,
 		"name": "vintageknuckle:wrappiton",
 		"shapeless": true,
 		"recipeGroup": 2,
@@ -13,6 +14,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}" }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:wrappiton",
 		"shapeless": true,
 		"showInCreatedBy": false,
@@ -26,6 +28,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}", "quantity": 8 }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:wrappiton",
 		"shapeless": true,
 		"recipeGroup": 2,
@@ -37,6 +40,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-{tier}" }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:wrappiton",
 		"shapeless": true,
 		"showInCreatedBy": false,

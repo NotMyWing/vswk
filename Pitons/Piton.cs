@@ -23,10 +23,14 @@ internal sealed class Piton : Cuboidf {
 	public readonly Vec3f Anchor;
 	public readonly BlockFacing Face;
 	public bool Clipped { get; init; }
-	internal Handhold Grip => this.Clipped ? this.Block.ClippedGrip : this.Block.Grip;
+	private bool ActiveClip => this.Clipped && KnuckleConfig.Game.Carabiners;
+	internal bool BoostsJump => this.ActiveClip && KnuckleConfig.Game.CarabinerJumpMultiplier > 0;
+	internal Handhold Grip => this.ActiveClip ? this.Block.ClippedGrip : this.Block.Grip;
 	internal BlockPos Position => this.Mount?.LastPosition ?? this.Owner.Pos;
-	internal static float StartingSecurity(bool clipped) => clipped ? 0.7f : Piton.InitialSecurity;
+	internal static float StartingSecurity(bool clipped) =>
+		KnuckleConfig.Game.AutoSecurePitons ? 1 : clipped ? 0.7f : Piton.InitialSecurity;
 	public float Security { get; private set; }
+	internal bool Secured => this.Security >= 1 || KnuckleConfig.Game.AutoSecurePitons;
 	public int Depth => this.Security switch {
 		>= 1 => 3,
 		>= 0.65f => 2,
@@ -174,7 +178,7 @@ internal sealed class Piton : Cuboidf {
 	}
 
 	public void Drive(float strength) {
-		if (this.Security >= 1) return;
+		if (this.Secured) return;
 
 		this.Security = Math.Min(1, this.Security + strength);
 		this.UpdateDepth();
@@ -217,13 +221,14 @@ internal sealed class Piton : Cuboidf {
 	}
 
 	public bool Load(IPlayer player, long tick, float dt, in HandholdSurface surface) {
-		if (this.Security >= 1 || this.lastLoad == tick) return false;
+		float slip = KnuckleConfig.Game.PitonSlipMultiplier;
+		if (slip == 0 || this.Secured || this.lastLoad == tick) return false;
 		bool allowed = this.Mount?.Allowed(player, surface, silent: true) ?? this.CanModify(player, silent: true);
 		if (!allowed) return false;
 
 		this.lastLoad = tick;
 		int depth = this.Depth;
-		this.Security -= Piton.SlipPerSecond * dt * (this.Block.BlockMaterial == EnumBlockMaterial.Wood ? 3 : 1);
+		this.Security -= Piton.SlipPerSecond * dt * slip * (this.Block.BlockMaterial == EnumBlockMaterial.Wood ? 3 : 1);
 		if (this.Security <= 0) this.Drop(canBreak: false);
 		else if (this.Depth != depth) return true;
 		else if (this.Mount != null) this.Mount.SaveSecurity();

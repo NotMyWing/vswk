@@ -1,5 +1,6 @@
 [
 	{
+		"enabled": true,
 		"name": "vintageknuckle:piton-wood",
 		"width": 2, "height": 1, "ingredientPattern": "WK",
 		"ingredients": {
@@ -9,6 +10,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-wood", "quantity": 1 }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:piton-bone",
 		"width": 3, "height": 1, "ingredientPattern": "BKB",
 		"ingredients": {

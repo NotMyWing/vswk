@@ -1,5 +1,6 @@
 [
 	{
+		"enabled": true,
 		"name": "vintageknuckle:piton-flint",
 		"ingredient": { "type": "item", "code": "game:flint" },
 		"pattern": [[
@@ -13,6 +14,7 @@
 		"output": { "type": "block", "code": "vintageknuckle:piton-flint", "stacksize": 4 }
 	},
 	{
+		"enabled": true,
 		"name": "vintageknuckle:piton-obsidian",
 		"ingredient": { "type": "item", "code": "game:stone-obsidian" },
 		"pattern": [[

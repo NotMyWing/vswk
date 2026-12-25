@@ -83,6 +83,8 @@ internal sealed class PitonPlacement(bool left) {
 	private static string Animation(bool left) => left ? "vkplacepitonleft" : "vkplacepiton";
 
 	internal static ItemSlot? Held(EntityPlayer player, bool left) {
+		if (!KnuckleConfig.Game.Pitons) return null;
+
 		var slot = StowedHands.VisibleHand(player, left);
 		return slot?.Itemstack?.Block is PitonBlock && !HandCompat.InUse(player, left) &&
 			player.Player?.WorldData.CurrentGameMode != EnumGameMode.Spectator ? slot : null;

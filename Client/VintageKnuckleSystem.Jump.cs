@@ -72,7 +72,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private static bool CanLaunch(Ledge? hold, int dimension, bool groundJump) =>
-		hold is { Handhold.Jump: > 0 } or { Piton.Clipped: true } &&
+		hold is { Handhold.Jump: > 0 } or { Piton.BoostsJump: true } &&
 		VintageKnuckleSystem.GripJumpAllowed(hold, dimension, groundJump);
 
 	private static bool GripJumpAllowed(Ledge? hold, int dimension, bool groundJump) =>

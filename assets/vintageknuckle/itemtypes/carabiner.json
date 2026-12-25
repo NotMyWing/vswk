@@ -5,6 +5,7 @@
 	"storageFlags": 128,
 	"behaviors": [{ "name": "Wearable" }],
 	"attributes": {
+		"handbook": { "exclude": false },
 		"wearableAttachment": true,
 		"clothescategory": "waist"
 	},
@@ -15,7 +16,6 @@
 		"gate": { "base": "game:block/metal/ingot/silver" },
 		"lock": { "base": "game:block/metal/ingot/steel" }
 	},
-	"creativeinventory": { "general": ["*"], "items": ["*"], "clothing": ["*"] },
 	"renderAlphaTest": 0.25,
 	"guiTransform": {
 		"rotate": false,

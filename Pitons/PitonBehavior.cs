@@ -261,7 +261,7 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 		if (this.Pitons.Length == 0 || forPlayer.CurrentBlockSelection?.HitPosition is not { } hit ||
 			this.Target(hit) is not { } piton) return;
 
-		dsc.AppendLine(piton.Depth == 3 ? Lang.Get("vintageknuckle:piton-secure") :
+		dsc.AppendLine(piton.Secured ? Lang.Get("vintageknuckle:piton-secure") :
 			Lang.Get("vintageknuckle:piton-loose", piton.Depth));
 	}
 

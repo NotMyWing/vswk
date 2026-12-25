@@ -1,5 +1,6 @@
 [
 	{
+		"enabled": true,
 		"op": "add",
 		"file": "game:config/tradelists/trader-treasurehunter.json",
 		"path": "/selling/list/-",
@@ -10,9 +11,17 @@
 		}
 	},
 	{
+		"enabled": true,
 		"op": "add",
 		"file": "game:itemtypes/meta/stackrandomizer.json",
 		"path": "/attributesByType/*-accessory-highstatus/stacks/-",
 		"value": { "type": "item", "code": "vintageknuckle:carabiner", "chance": 0.2 }
+	},
+	{
+		"enabled": true,
+		"op": "add",
+		"file": "vintageknuckle:itemtypes/carabiner.json",
+		"path": "/creativeinventory",
+		"value": { "general": ["*"], "items": ["*"], "clothing": ["*"] }
 	}
 ]

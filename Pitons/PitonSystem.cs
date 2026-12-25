@@ -107,7 +107,7 @@ public sealed class PitonSystem : ModSystem {
 		var pos = piton.Position;
 		piton.Drive(strength);
 		player.Entity.Api.ModLoader.GetModSystem<VintageKnuckleServer>().HammerHit(player);
-		world.PlaySoundAt(piton.Security >= 1 ? PitonSystem.Seated : PitonSystem.Strike, pos, 0, null, true, 16, 0.6f);
+		world.PlaySoundAt(piton.Secured ? PitonSystem.Seated : PitonSystem.Strike, pos, 0, null, true, 16, 0.6f);
 		return true;
 	}
 

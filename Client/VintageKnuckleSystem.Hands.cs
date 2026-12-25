@@ -224,7 +224,7 @@ public sealed partial class VintageKnuckleSystem {
 	}
 
 	private BlockSelection? AimPiton(EntityPlayer player) {
-		if (!this.climbChannel.Connected) return null;
+		if (!KnuckleConfig.Local.ShowPitonCursor || !this.climbChannel.Connected) return null;
 
 		if (this.right.Hold == null && PitonPlacement.Held(player, false) != null ||
 			this.stance && this.left.Hold == null && PitonPlacement.Held(player, true) != null)
