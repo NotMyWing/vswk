@@ -20,7 +20,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private static readonly AssetLocation StretchSound = new("game", "sounds/effect/ropestretch.ogg");
 	private static readonly AssetLocation SlipSound = new("game", "sounds/effect/roperip.ogg");
-	private static readonly AssetLocation BurnSound = new("game", "sounds/sizzle.ogg");
+	private static readonly AssetLocation BurnSound = new("game", "sounds/effect/extinguish1.ogg");
 	private ILoadedSound? strainSound;
 
 	private IClientNetworkChannel climbChannel = null!;
@@ -194,8 +194,8 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		this.climbChannel.SendPacket(change);
 
 		if (change.Left?.Touch == true || change.Right?.Touch == true) {
-			this.api.World.PlaySoundAt(VintageKnuckleSystem.BurnSound, player, null, 1.5f, 12, 0.6f);
-			this.api.World.AddCameraShake(0.12f);
+			this.api.World.PlaySoundAt(VintageKnuckleSystem.BurnSound, player, null, 1f, 12, 0.8f);
+			this.api.World.AddCameraShake(0.3f);
 		}
 	}
 
