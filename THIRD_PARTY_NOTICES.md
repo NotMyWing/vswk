@@ -1,4 +1,10 @@
-# Third-party notices
+# Credits
+
+Vintage Knuckle is a free, unofficial fan mod. If I’ve used your work and you’d like me to take it down, let me know and I will!
+
+## Vintage Story
+
+Since this is obviously a Vintage Story mod, I used assets from Anego Studios’ *Vintage Story* for the banner and icon.
 
 ## Jonas flashlight and pitons
 
@@ -6,9 +12,9 @@
 
 ## White Knuckle
 
-Dark Machine Games developed *White Knuckle*, published by DreadXP. Its climbing mechanics inspired Vintage Knuckle. [Official game page](https://store.steampowered.com/app/3195790/White_Knuckle/)
+I based the climbing on [White Knuckle](https://store.steampowered.com/app/3195790/White_Knuckle/), developed by Dark Machine Games and published by DreadXP.
 
-The hand sprites and flashlight flare come from the White Knuckle Wiki and are outside Vintage Knuckle's Apache 2.0 code license.
+I got the hand sprites and flashlight flare from the White Knuckle Wiki.
 
 - `hand-open.png` comes from [Interact-hand-open.png](https://whiteknuckle.miraheze.org/wiki/File:Interact-hand-open.png).
 - `hand-grabbed.png` comes from [Interact-hand-grabbed.png](https://whiteknuckle.miraheze.org/wiki/File:Interact-hand-grabbed.png).

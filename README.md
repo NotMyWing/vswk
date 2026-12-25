@@ -28,6 +28,10 @@ Use `dotnet build -c Release -p:PublicRelease=true` to ship a stable `VintageKnu
 
 Vintage Knuckle is by [NotMyWing](https://github.com/NotMyWing). The mod code uses the [Apache License 2.0](LICENSE).
 
-Flashlight model and animations by [Pell](https://mods.vintagestory.at/show/user/828A1A6436A5E563EB3A). Enable **Use the White Knuckle flashlight model** in Clientside settings for the original.
+I made the [banner](Renders/banner.png) and [icon](Renders/icon.png) using Vintage Story assets. Please [ask me first](Renders/LICENSE) if you want to use either one.
 
-The HUD hand sprites come from Dark Machine Games' *White Knuckle*. See the [third-party notices](THIRD_PARTY_NOTICES.md) for the artwork credits.
+[Pell](https://mods.vintagestory.at/show/user/828A1A6436A5E563EB3A) made the Jonas flashlight and piton models. You can switch back to the original WK flashlight model in the config.
+
+This is a free, unofficial fan mod. If I’ve used your work and you’d like me to take it down, let me know and I will!
+
+[Full credits](THIRD_PARTY_NOTICES.md)
