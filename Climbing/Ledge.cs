@@ -56,7 +56,7 @@ public sealed record Ledge {
 
 		point ??= this.Position;
 		if (this.Piton != null) {
-			piton = this.Piton.Current(blocks, pos);
+			piton = PitonBehavior.At(blocks, pos)?.Current(this.Piton);
 			return piton?.ContainsPoint(point.X - this.X, point.Y - this.Y,
 				point.Z - this.Z, CollisionBox.ContactTolerance) == true;
 		}

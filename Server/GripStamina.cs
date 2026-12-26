@@ -115,8 +115,8 @@ internal sealed class GripStamina {
 		if (!stamina.Ready) return false;
 		if (!this.Pending) return true;
 		foreach (var step in this.steps) {
-			if (left ? step.ReleaseLeft || step.Left?.Catch.Left?.Touch == true
-			         : step.ReleaseRight || step.Right?.Catch.Right?.Touch == true) return false;
+			if (left ? step.ReleaseLeft || step.Left?.Point.Touch == true
+			         : step.ReleaseRight || step.Right?.Point.Touch == true) return false;
 		}
 		return stamina.Amount - (left ? this.leftCost : this.rightCost) > HandStamina.SlipThreshold + GripStamina.RoundingMargin;
 	}

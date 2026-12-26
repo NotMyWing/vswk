@@ -40,7 +40,10 @@ public sealed partial class VintageKnuckleSystem {
 			postfix: new(VintageKnuckleSystem.CrankButton));
 
 		ClientCompat.Patch(harmony, this.api);
-		StowedItems.PatchClient(harmony);
+		var slots = new HarmonyMethod(StowedHands.ReplaceSlots);
+		StowedHands.Patch(harmony, slots);
+		StowedItems.PatchClient(harmony, slots);
+		EatingAnimation.Patch(harmony);
 		GripSlots.Patch(harmony, new(VintageKnuckleSystem.CheckHandSlot),
 			new(VintageKnuckleSystem.CanFlipSlots), new(VintageKnuckleSystem.HandsFlipped));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayerShapeRenderer), nameof(EntityPlayerShapeRenderer.DoRender3DOpaque)),

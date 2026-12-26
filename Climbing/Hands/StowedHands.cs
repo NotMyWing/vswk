@@ -72,13 +72,32 @@ internal readonly record struct StowedHands([property: ProtoMember(1)] long Left
 	public static ItemSlot ActiveHand(IPlayerInventoryManager inventory) => inventory is PlayerInventoryManager { player.Entity: { } player } ?
 		StowedHands.VisibleSlot(inventory.ActiveHotbarSlot, player, false) : inventory.ActiveHotbarSlot;
 
+	internal static void Patch(Harmony harmony, HarmonyMethod slots) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.HandleSeraphHandAnimations)), transpiler: slots);
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.OnActiveSlotChanged)),
+			prefix: new(StowedHands.ReadySlot));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), "isHoldingHotItem"), transpiler: slots);
+	}
+
+	private static void ReadySlot(PlayerAnimationManager __instance, EntityPlayer? ___plrEntity,
+		ref string? ___lastActiveHeldReadyAnimation, ref ItemSlot slot) {
+		if (___plrEntity == null) return;
+		var visible = StowedHands.VisibleSlot(slot, ___plrEntity, false);
+		if (visible == slot) return;
+
+		// alwaysPlayHeldReady can keep the previous pose alive across a slot change
+		var ready = slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right);
+		if (___lastActiveHeldReadyAnimation is { } previous && previous != ready) __instance.StopAnimation(previous);
+		___lastActiveHeldReadyAnimation = null;
+		if (ready != null) __instance.StopAnimation(ready);
+		slot = visible;
+	}
+
 	public static IEnumerable<CodeInstruction> ReplaceSlots(IEnumerable<CodeInstruction> code) {
 		var left = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.LeftHand));
 		var right = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.RightHand));
 		var active = AccessTools.Method(typeof(StowedHands), nameof(StowedHands.ActiveHand));
 		return code.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityAgent), nameof(EntityAgent.LeftHandItemSlot)), left)
-			.MethodReplacer(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldTpIdleAnimation)),
-				AccessTools.Method(typeof(EatingAnimation), nameof(EatingAnimation.Idle)))
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityPlayer), nameof(EntityPlayer.LeftHandItemSlot)), left)
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityAgent), nameof(EntityAgent.RightHandItemSlot)), right)
 			.MethodReplacer(AccessTools.PropertyGetter(typeof(EntityPlayer), nameof(EntityPlayer.RightHandItemSlot)), right)

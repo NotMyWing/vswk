@@ -8,7 +8,8 @@ using Plane = System.Numerics.Plane;
 
 namespace VintageKnuckle;
 
-internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, Grip right) : PlayerAnimation {
+internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, Grip right) {
+	public double FrameTime { get; set; }
 	private readonly ClimberPose local = new();
 	private readonly CollisionScene.Batch supports = new();
 	private readonly ConditionalWeakTable<EntityPlayer, ClimberPose> others = new();
@@ -63,7 +64,7 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 	private static RenderMode ModeFor(EntityPlayer player, EntityPlayer viewer, EntityPlayerShapeRenderer renderer, bool shadow) =>
 		shadow || player != viewer ? RenderMode.ThirdPerson : PlayerAnimations.RenderModeOf(renderer);
 
-	public override float GaitWeight(EntityPlayer player, EntityPlayer viewer) {
+	public float GaitWeight(EntityPlayer player, EntityPlayer viewer) {
 		if (!ClimbingAnimation.OnFoot(player) || player.Pos.Dimension != viewer.Pos.Dimension) return 1;
 		if (player.OnGround) {
 			var previous = player == viewer ? this.local : this.others.TryGetValue(player, out var other) ? other : null;
@@ -75,7 +76,7 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 		return !player.OnGround && hands.Visible ? 0 : 1 - hands.JumpWeight;
 	}
 
-	public override Matrix4x4 Attachment(EntityPlayer player, EntityPlayerShapeRenderer renderer, AttachmentPointAndPose attachment, bool shadow) {
+	public Matrix4x4 Attachment(EntityPlayer player, EntityPlayerShapeRenderer renderer, AttachmentPointAndPose attachment, bool shadow) {
 		if (api.World.Player?.Entity is not { } viewer ||
 			ClimbingAnimation.ModeFor(player, viewer, renderer, shadow) is not (RenderMode.ThirdPerson or RenderMode.ImmersiveFirstPerson))
 			return Matrix4x4.Identity;
@@ -88,7 +89,7 @@ internal sealed partial class ClimbingAnimation(ICoreClientAPI api, Grip left, G
 			? hands.Body(player, animator, viewer, model, toModel, this.FrameTime).CorrectionFor(bone.JointId) : Matrix4x4.Identity;
 	}
 
-	public override float[] Apply(EntityPlayer player, IAnimator animator, EntityPlayerShapeRenderer renderer, float[] original, bool shadow) {
+	public float[] Apply(EntityPlayer player, IAnimator animator, EntityPlayerShapeRenderer renderer, float[] original, bool shadow) {
 		if (api.World.Player?.Entity is not { } viewer || this.PoseFor(player, viewer) is not { } hands) return original;
 
 		var mode = ClimbingAnimation.ModeFor(player, viewer, renderer, shadow);

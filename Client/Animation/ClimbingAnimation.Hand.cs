@@ -13,6 +13,7 @@ internal sealed partial class ClimbingAnimation {
 
 		private Ledge? anchor;
 		private Palm? lastPalm;
+		private (Quaternion Rotation, Vector3 HalfSize) surface;
 		private FastVec3d lastPosition;
 		private double caughtAt, lastHeld, lastFrame = double.NaN;
 		private float lift;
@@ -100,6 +101,7 @@ internal sealed partial class ClimbingAnimation {
 			this.lastPosition = ClimbingAnimation.RenderPosition(player);
 			this.Contact = pose.Hold;
 			this.Point = pose.Point;
+			this.surface = pose.Surface;
 			this.Carry = pose.Velocity;
 			this.AngularVelocity = pose.AngularVelocity;
 			this.Translation = pose.Translation;
@@ -144,13 +146,26 @@ internal sealed partial class ClimbingAnimation {
 				if (lip.FaceX != 0) z = Math.Clamp(z - lip.FaceX * spread, lip.EdgeMin, lip.EdgeMax);
 			} else if (spread != 0 && lip.Moving is { Pin: 0 } anchor) {
 				if (anchor.OnSail) spread = Math.Clamp(spread, -(float)WindmillGrip.PalmSpread, (float)WindmillGrip.PalmSpread);
-				var offset = ClimbingAnimation.PalmOffset(anchor, ClimbMotion.CameraRight(player.BodyYaw), spread);
+				var offset = this.PalmOffset(anchor, ClimbMotion.CameraRight(player.BodyYaw), spread);
 				x += offset.X;
 				y += offset.Y;
 				z += offset.Z;
 			}
 
 			return (new FastVec3d(x, y, z), arm.Length * (lip.Moving == null ? 0.22f : 0.48f));
+		}
+
+		private Vector3 PalmOffset(HandholdPoint anchor, Vector3 right, float spread) {
+			var (rotation, half) = this.surface;
+			var local = Vector3.Transform(right, Quaternion.Conjugate(rotation));
+			var n = BlockFacing.ALLFACES[anchor.Face].Normali;
+			var normal = new Vector3(n.X, n.Y, n.Z);
+			var tangent = PoseMath.ProjectOnPlane(local, normal);
+			var direction = tangent.LengthSquared() < 0.0001f ? PoseMath.PerpendicularAxis(normal) : Vector3.Normalize(tangent);
+
+			var point = anchor.Offset;
+			var palm = Vector3.Clamp(point + direction * spread, -half, half);
+			return Vector3.Transform(palm - point, rotation);
 		}
 
 		public ClimberBody.Support Support(EntityPlayer player, IAnimator animator, float shared, FastVec3d origin, Matrix4x4 toModel) {
@@ -198,19 +213,6 @@ internal sealed partial class ClimbingAnimation {
 			this.lastPalm = palm;
 			return palm;
 		}
-	}
-
-	private static Vector3 PalmOffset(HandholdPoint anchor, Vector3 right, float spread) {
-		var (rotation, half) = anchor.Pose;
-		var local = Vector3.Transform(right, Quaternion.Conjugate(rotation));
-		var n = BlockFacing.ALLFACES[anchor.Face].Normali;
-		var normal = new Vector3(n.X, n.Y, n.Z);
-		var tangent = PoseMath.ProjectOnPlane(local, normal);
-		var direction = tangent.LengthSquared() < 0.0001f ? PoseMath.PerpendicularAxis(normal) : Vector3.Normalize(tangent);
-
-		var point = anchor.Offset;
-		var palm = Vector3.Clamp(point + direction * spread, -half, half);
-		return Vector3.Transform(palm - point, rotation);
 	}
 
 	private static bool HandsOverlap(Hand leftHand, Hand rightHand, float size) {

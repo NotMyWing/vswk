@@ -29,7 +29,6 @@ internal sealed class FlashlightBeams : IRenderer {
 	private readonly FlashlightSystem system;
 	private readonly Harmony harmony = new("vintageknuckle.flashlight");
 	private readonly string shader;
-	internal readonly GroundFlashlights Ground;
 
 	private DummySlot? beltSlot;
 	private readonly List<(EntityShapeRenderer Renderer, ItemStack Stack, AttachmentPointAndPose Pose, ItemRenderInfo Info)> held = [];
@@ -50,7 +49,6 @@ internal sealed class FlashlightBeams : IRenderer {
 	public FlashlightBeams(ICoreClientAPI api, FlashlightSystem system) {
 		this.api = api;
 		this.system = system;
-		this.Ground = new GroundFlashlights(api, system);
 		this.shader = api.Assets.Get("vintageknuckle:shaderincludes/flashlight.vsh").ToText();
 		FlashlightBeams.active = this;
 
@@ -234,7 +232,7 @@ internal sealed class FlashlightBeams : IRenderer {
 			if (this.count == FlashlightBeams.Capacity) return;
 		}
 
-		foreach (var lamp in this.Ground.Lamps) {
+		foreach (var lamp in this.system.Lamps) {
 			var pos = lamp.Pos;
 			long until = lamp.Until;
 			if (until <= now || lamp.Block is not CrankFlashlight block || pos.dimension != dimension ||
@@ -331,7 +329,6 @@ internal sealed class FlashlightBeams : IRenderer {
 		this.api.Event.OnEntityLoaded -= this.Track;
 		this.api.Event.OnEntityDespawn -= this.Forget;
 		this.api.Event.UnregisterRenderer(this, EnumRenderStage.Opaque);
-		this.Ground.Dispose();
 		this.harmony.UnpatchOwned();
 		if (FlashlightBeams.active == this) FlashlightBeams.active = null;
 	}

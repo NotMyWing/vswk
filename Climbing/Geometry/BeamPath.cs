@@ -79,8 +79,7 @@ internal sealed class BeamPath {
 	}
 
 	private static Vector4 ReadCrossSection(AssetLocation location, ICoreAPI api) {
-		if (SailShape.Read(api, location) is not { Elements: not null } shape ||
-			new SailShape(shape, Vector3.Zero).Bounds() is not { } bounds) return BeamPath.DefaultBounds;
+		if (ShapeGeometry.Bounds(ShapeGeometry.Read(api, location)) is not { } bounds) return BeamPath.DefaultBounds;
 
 		var (min, max) = bounds;
 		return new Vector4(min.Y - 0.125f, min.Z - 0.5f, max.Y - 0.125f, max.Z - 0.5f);

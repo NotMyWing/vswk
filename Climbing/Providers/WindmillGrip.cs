@@ -60,7 +60,7 @@ internal sealed class WindmillGrip {
 
 		var cache = WindmillGrip.Shapes.GetOrCreateValue(this.rotor.Api);
 		if (!cache.TryGetValue(path, out this.sails)) {
-			var shape = SailShape.Read(this.rotor.Api, path);
+			var shape = ShapeGeometry.Read(this.rotor.Api, path);
 			this.sails = shape?.Elements == null ? null : new SailShape(shape);
 			cache[path] = this.sails;
 		}

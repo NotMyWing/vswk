@@ -1,19 +1,26 @@
 namespace VintageKnuckle;
 
-internal sealed class GripAttempt(GripChange request, long starts, long deadline, double retryReach) {
-	public readonly GripChange Catch = request;
+internal sealed class GripAttempt(GripPoint point, long starts, long deadline, double retryReach) {
+	public readonly GripPoint Point = point;
+	public required int Revision, Dimension;
 	public readonly long Starts = starts, WaitUntil = deadline;
 	public readonly double RetryReach = retryReach;
 	public bool? Valid, Eligible;
 	public bool Started;
+	public PendingJump? Jump;
 	public Ledge? Contact;
 	public int PositionGeneration, PathGeneration;
 	public long ObservedPosition, SweptPosition;
 	public long NextValidation = starts;
 
+	public sealed class PendingJump(bool groundJump) {
+		public readonly bool GroundJump = groundJump;
+		public bool Confirmed;
+	}
+
 	public void CheckPending(Climber climber, bool canClimb) {
 		if (!canClimb || this.Eligible == false || this.PositionGeneration != climber.Positions.Generation ||
-			this.Catch.Dimension != climber.Entity.Pos.Dimension) {
+			this.Dimension != climber.Entity.Pos.Dimension) {
 			this.Valid = false;
 			return;
 		}

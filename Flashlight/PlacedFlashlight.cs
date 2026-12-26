@@ -8,13 +8,13 @@ namespace VintageKnuckle;
 public sealed class PlacedFlashlight : BlockEntity {
 	internal long Until { get; private set; }
 	internal BlockFacing Facing { get; set; } = BlockFacing.SOUTH;
-	private GroundFlashlights? ground;
+	private FlashlightSystem? system;
 
 	public override void Initialize(ICoreAPI api) {
 		base.Initialize(api);
 		if (api is not ICoreClientAPI) return;
-		this.ground = api.ModLoader.GetModSystem<FlashlightSystem>().Beams?.Ground;
-		this.ground?.Lamps.Add(this);
+		this.system = api.ModLoader.GetModSystem<FlashlightSystem>();
+		this.system?.Lamps.Add(this);
 	}
 
 	public override void OnBlockPlaced(ItemStack? byItemStack = null) {
@@ -36,12 +36,12 @@ public sealed class PlacedFlashlight : BlockEntity {
 	}
 
 	public override void OnBlockUnloaded() {
-		this.ground?.Lamps.Remove(this);
+		this.system?.Lamps.Remove(this);
 		base.OnBlockUnloaded();
 	}
 
 	public override void OnBlockRemoved() {
-		this.ground?.Lamps.Remove(this);
+		this.system?.Lamps.Remove(this);
 		base.OnBlockRemoved();
 	}
 }

@@ -24,6 +24,13 @@ internal sealed class GripHud : HudElement {
 
 	private int Icon(string name) => this.capi.Render.GetOrLoadTexture(new AssetLocation("vintageknuckle", $"textures/gui/{name}.png"));
 
+	public void ShowReach(EntityPlayer player, Ledge? left, Ledge? right, bool aimed) {
+		bool leftInReach = left is not null && (aimed || Grip.ValidateRemembered(player, left) is not null);
+		bool rightInReach = object.ReferenceEquals(left, right) ? leftInReach :
+			right is not null && (aimed || Grip.ValidateRemembered(player, right) is not null);
+		this.InReach = (leftInReach, rightInReach);
+	}
+
 	public override void OnRenderGUI(float dt) {
 		if (this.capi.HideGuis) return;
 

@@ -27,11 +27,6 @@ internal static class PoseMath {
 
 	public static ref Matrix4x4 Matrix(float[] values) => ref PoseMath.Matrices(values)[0];
 
-	public static Matrix4x4 RestTransform(ShapeElement element, float[] scratch) {
-		PoseMath.Matrix(scratch) = Matrix4x4.Identity;
-		return PoseMath.Matrix(element.GetLocalTransformMatrix(0, scratch));
-	}
-
 	public static Matrix4x4 Around(Vector3 pivot, Quaternion rotation) =>
 		PoseMath.Around(pivot, Matrix4x4.CreateFromQuaternion(rotation));
 

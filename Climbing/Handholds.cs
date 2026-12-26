@@ -53,7 +53,7 @@ public static class Handholds {
 	}
 
 	internal readonly record struct Pose(Ledge Hold, FastVec3d Point, Vector3 Velocity, Handhold Profile, Piton? Piton,
-		object? Collider = null, Vector3 AngularVelocity = default) {
+		object? Collider = null, Vector3 AngularVelocity = default, (Quaternion Rotation, Vector3 HalfSize) Surface = default) {
 		public bool Interpolated => this.Collider != null;
 		public Vector3 Carry => this.Velocity * this.Profile.Carry;
 		public Vector3 Translation => this.Collider != null && this.AngularVelocity != Vector3.Zero
@@ -71,8 +71,8 @@ public static class Handholds {
 		var profile = surface.Profile(piton);
 		if (!float.IsFinite((velocity * Math.Max(1, profile.Carry)).LengthSquared())) return null;
 
-		anchor.Pose = (surface.Rotation, surface.HalfSize);
-		return new Pose(hold, point, velocity, profile, piton, surface.Collider, surface.AngularVelocity);
+		return new Pose(hold, point, velocity, profile, piton, surface.Collider, surface.AngularVelocity,
+			(surface.Rotation, surface.HalfSize));
 	}
 
 	internal static bool InHoldReach(EntityPlayer player, Ledge hold, int graceMs, out bool found,

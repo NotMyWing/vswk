@@ -163,7 +163,7 @@ public sealed partial class VintageKnuckleSystem {
 
 		if (grip.Handhold.DamageOnTouch > 0) hand.Touch(player, grip);
 		else {
-			if (aimed != null) this.ShowReach(player, grip);
+			if (aimed != null) this.ObserveAim(player, grip);
 			this.CatchAt(hand, grip);
 		}
 		this.SyncGrips();

@@ -1,11 +1,24 @@
+using HarmonyLib;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.Client.NoObf;
 using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
 internal static class EatingAnimation {
 	internal const string Left = "vkeatleft";
+
+	internal static void Patch(Harmony harmony) {
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(ShapeTesselatorManager), "LoadShape"), postfix: new(EatingAnimation.Load));
+		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.HandleSeraphHandAnimations)),
+			transpiler: new(EatingAnimation.ReplaceIdle));
+	}
+
+	private static IEnumerable<CodeInstruction> ReplaceIdle(IEnumerable<CodeInstruction> code) =>
+		code.MethodReplacer(AccessTools.Method(typeof(CollectibleObject), nameof(CollectibleObject.GetHeldTpIdleAnimation)),
+			AccessTools.Method(typeof(EatingAnimation), nameof(EatingAnimation.Idle)));
 
 	public static void Load(EntityProperties entity) {
 		if (entity.Code.Path != "player" || entity.Client.Animations == null ||
@@ -50,7 +63,10 @@ internal static class EatingAnimation {
 
 	public static string? Idle(CollectibleObject item, ItemSlot slot, Entity entity, EnumHand hand) {
 		var idle = item.GetHeldTpIdleAnimation(slot, entity, hand);
-		if (hand != EnumHand.Left || entity is not EntityPlayer player || !HandCompat.InStance(player)) return idle;
+		if (hand != EnumHand.Left || entity is not EntityPlayer player) return idle;
+		bool stance = player.World is IClientWorldAccessor { Player.Entity: { } viewer } && player != viewer
+			? player.Alive && player.WatchedAttributes.GetBool(ObservedGrip.StanceKey) : HandCompat.InStance(player);
+		if (!stance) return idle;
 
 		var active = entity.AnimManager.ActiveAnimationsByAnimCode;
 		if (active.ContainsKey(EatingAnimation.Left) || active.ContainsKey(EatingAnimation.Left + "-fp")) return null;

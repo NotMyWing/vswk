@@ -159,48 +159,12 @@ internal static class LedgeFinder {
 			var to = i == pieces ? end : start.AddCopy(delta.X * t, delta.Y * t, delta.Z * t);
 			var low = new Vec3d(Math.Min(from.X, to.X) + body.X1, Math.Min(from.Y, to.Y) + body.Y1, Math.Min(from.Z, to.Z) + body.Z1);
 			var high = new Vec3d(Math.Max(from.X, to.X) + body.X2, Math.Max(from.Y, to.Y) + body.Y2, Math.Max(from.Z, to.Z) + body.Z2);
-			LedgeFinder.CollectBoxes(player.World.BlockAccessor, player.Pos.Dimension, low, high, null, boxes, body: true);
+			GripSearch.ScanBoxes(player.World.BlockAccessor, player.Pos.Dimension, low, high, null, boxes, body: true);
 			foreach (var box in boxes) {
 				if (box.BlocksBody(from, to, body)) return true;
 			}
 			from = to;
 		}
 		return false;
-	}
-
-	// leave room for both neighbors and the final loop increment
-	private static bool CanScan(double min, double max) => min >= int.MinValue + 1 && max < int.MaxValue - 1;
-
-	internal static bool CollectBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
-		List<CollisionBox> boxes, bool body = false, double? padding = null, bool geometryOnly = false) {
-		boxes.Clear();
-		var pos = search == null ? new BlockPos(dimension) : null;
-
-		double margin = padding ?? GripAim.MaxMargin;
-		double minX = Math.Min(eye.X, end.X) - margin, maxX = Math.Max(eye.X, end.X) + margin;
-		double minY = Math.Min(eye.Y, end.Y) - margin, maxY = Math.Max(eye.Y, end.Y) + margin;
-		double minZ = Math.Min(eye.Z, end.Z) - margin, maxZ = Math.Max(eye.Z, end.Z) + margin;
-		if (!LedgeFinder.CanScan(minX, maxX) ||
-			!LedgeFinder.CanScan(minY, maxY) ||
-			!LedgeFinder.CanScan(minZ, maxZ)) return false;
-
-		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
-		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)
-		for (int x = (int)Math.Floor(minX) - 1; x <= (int)Math.Floor(maxX) + 1; x++) {
-			var shape = search != null ? search.Read(x, y, z, geometryOnly) :
-				GripSearch.Read(world, pos!.Set(x, y, z), body: body, geometryOnly: geometryOnly);
-			if (shape.Parts == null) continue;
-
-			foreach (var part in shape.Parts) {
-				if (part.X1 >= part.X2 || part.Y1 >= part.Y2 || part.Z1 >= part.Z2) continue;
-
-				var box = shape.BoxAt(x, y, z, part);
-				if (box.X2 >= minX && box.X1 <= maxX && box.Y2 >= minY && box.Y1 <= maxY &&
-					box.Z2 >= minZ && box.Z1 <= maxZ) {
-					boxes.Add(box);
-				}
-			}
-		}
-		return true;
 	}
 }

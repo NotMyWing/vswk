@@ -95,7 +95,7 @@ internal sealed class BookshelfShape {
 	}
 
 	private static Board[] ReadFrame(AssetLocation path, ICoreAPI api) {
-		if (SailShape.Read(api, path)?.Elements is not { } roots) return [];
+		if (ShapeGeometry.Read(api, path)?.Elements is not { } roots) return [];
 		var boards = new List<Board>();
 		var scratch = new float[16];
 		foreach (var root in roots) BookshelfShape.Add(root, Matrix4x4.Identity, boards, scratch);
@@ -108,7 +108,7 @@ internal sealed class BookshelfShape {
 		bool panel = name is "n" or "N" or "e" or "E" or "w" or "W" or "shelf vertical" || name.StartsWith("glass", StringComparison.OrdinalIgnoreCase);
 		if (!board && !panel && !name.StartsWith("origin", StringComparison.Ordinal)) return;
 
-		var transform = PoseMath.RestTransform(element, scratch) * parent;
+		var transform = ShapeGeometry.RestTransform(element, scratch) * parent;
 		if (board || panel) {
 			var size = new Vector3((float)(to[0] - from[0]), (float)(to[1] - from[1]), (float)(to[2] - from[2])) / 16;
 			boards.Add(new Board(size, transform, panel));

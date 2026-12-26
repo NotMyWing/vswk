@@ -61,6 +61,13 @@ internal sealed class Climber {
 
 	public bool CanCatch(Hand hand) => HandCompat.CanGrip(this.Entity, hand == this.Left);
 
+	public void RefreshEntity() {
+		if (this.Owner.Entity is not { } current || current == this.Entity) return;
+
+		this.Stop();
+		this.Entity = current;
+	}
+
 	public void SetStance(bool stance) {
 		if (this.Stance == stance) return;
 
@@ -123,7 +130,7 @@ internal sealed class Climber {
 				if (!released.Due(now, latestPosition, canValidate, released: true)) continue;
 
 				if (next == null || released.NextValidation < next.NextValidation ||
-					(released.NextValidation == next.NextValidation && released.Catch.Revision < next.Catch.Revision)) next = released;
+					(released.NextValidation == next.NextValidation && released.Revision < next.Revision)) next = released;
 			}
 			return next;
 		}

@@ -28,7 +28,6 @@ internal static class CombatOverhaul {
 
 public sealed partial class VintageKnuckleServer {
 	private void StartCombatOverhaul(Harmony harmony) {
-		this.channel.RegisterMessageType<CombatOverhaul.Recoil>();
 		var projectile = this.api.ModLoader?.GetModSystem("CombatOverhaul.CombatOverhaulSystem")?.GetType().Assembly
 			.GetType("CombatOverhaul.RangedSystems.ProjectileEntity");
 		if (projectile == null) return;
@@ -43,7 +42,7 @@ public sealed partial class VintageKnuckleServer {
 	private void OverhaulThrow(Entity entity) {
 		if (!CombatOverhaul.IsSpear(entity) || entity.GetType().GetProperty("ShooterId")?.GetValue(entity) is not long id ||
 			this.api.World.GetEntityById(id) is not EntityPlayer { Player: IServerPlayer owner } player ||
-			!this.climbers.TryGetValue(owner.PlayerUID, out var climber) || !climber.Stance || climber.Entity != player) return;
+			this.CurrentClimber(player) is not { Stance: true } climber) return;
 
 		var position = PositionVersion.At(player);
 		this.channel.SendPacket(new CombatOverhaul.Recoil {
@@ -54,11 +53,6 @@ public sealed partial class VintageKnuckleServer {
 }
 
 public sealed partial class VintageKnuckleSystem {
-	private void StartCombatOverhaul() {
-		this.climbChannel.RegisterMessageType<CombatOverhaul.Recoil>();
-		this.climbChannel.SetMessageHandler<CombatOverhaul.Recoil>(this.OverhaulThrow);
-	}
-
 	private void OverhaulThrow(CombatOverhaul.Recoil recoil) {
 		if (VintageKnuckleSystem.active != this || recoil.Revision != this.revision || recoil.Flight == null ||
 			this.api.World.Player?.Entity is not { Alive: true } player || recoil.EntityId != player.EntityId ||

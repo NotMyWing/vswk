@@ -248,7 +248,7 @@ internal static class PitonAim {
 			needsHolder = existing.Id != 0;
 		}
 		return (!needsHolder || PitonBehavior.At(blocks, owner)?.CanPlace(anchor, face) == true) &&
-			Piton.FitsAcrossBlocks(player, owner, pos, anchor, face);
+			PitonBehavior.FitsAcrossBlocks(player, owner, pos, anchor, face);
 	}
 
 	internal static bool Allowed(IWorldAccessor world, IPlayer player, BlockPos pos, bool silent = false) =>

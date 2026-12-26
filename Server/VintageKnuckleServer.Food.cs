@@ -33,19 +33,13 @@ public sealed partial class VintageKnuckleServer {
 		if (useType != EnumHandInteract.HeldItemInteract ||
 			byEntity is not EntityPlayer { Alive: true, World.Side: EnumAppSide.Server } player) return;
 		var server = player.Api.ModLoader.GetModSystem<VintageKnuckleServer>();
-		if (server.EatingClimber(player) is not { } climber) return;
+		if (server.CurrentClimber(player) is not { Stance: true } climber) return;
 		if (slot == player.LeftHandItemSlot) {
 			if (!climber.Eating.Finishing) return;
 		} else if (slot != StowedHands.RightHand(player) || !Food.CanEat(player, slot)) return;
 
 		VintageKnuckleServer.bite = new Bite(server, player, slot);
 	}
-
-	private Climber? EatingClimber(EntityPlayer player) =>
-		this.climbers.TryGetValue(player.PlayerUID, out var climber) &&
-		climber.Stance                                               &&
-		climber.Entity == player                                     &&
-		climber.Owner.Entity == player ? climber : null;
 
 	private static void CountSatiety(EntityBehaviorHunger __instance, float saturation) {
 		if (VintageKnuckleServer.bite is { } bite && bite.Player == __instance.entity) bite.Satiety += saturation;
@@ -55,7 +49,7 @@ public sealed partial class VintageKnuckleServer {
 		var bite = VintageKnuckleServer.bite;
 		VintageKnuckleServer.bite = __state;
 		if (__exception != null || bite is not { Satiety: > 0, Player.Alive: true } || !float.IsFinite(bite.Satiety)) return;
-		if (bite.Server.EatingClimber(bite.Player) is not { } climber) return;
+		if (bite.Server.CurrentClimber(bite.Player) is not { Stance: true } climber) return;
 
 		bite.Server.AdvanceStamina(climber);
 		climber.Stamina.Restore(bite.Satiety / VintageKnuckleServer.SatietyPerBite * 100);

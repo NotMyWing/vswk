@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
@@ -6,6 +7,8 @@ using Vintagestory.API.MathTools;
 namespace VintageKnuckle;
 
 internal static class MovingGrip {
+	private static readonly ConditionalWeakTable<HandholdPoint, Ledge> Snapshots = new();
+
 	internal readonly struct Target(string provider, HandholdSurface surface, Piton? piton = null) {
 		internal readonly string Provider = provider;
 		internal readonly HandholdSurface Surface = surface;
@@ -264,6 +267,21 @@ internal static class MovingGrip {
 			surface.Beam?.Id ?? 0, checkMoving: false);
 	}
 
+	internal static bool Resolve(this HandholdPoint anchor, IWorldAccessor world, int dimension,
+		out HandholdSurface surface, out Piton? piton, CollisionScene.Batch? batch = null) {
+		surface = default;
+		piton = null;
+		if (dimension != anchor.Dimension || !anchor.ValidContact || anchor.Pin < 0 ||
+			anchor.Pin != 0 && (!anchor.HasOwner || anchor.Provider == BeamGrip.Code) ||
+			!Handholds.Lookup(world, dimension, anchor.Provider, anchor.Id, out surface, batch)) return false;
+
+		if (anchor.Pin == 0) return anchor.OnFace(surface);
+
+		piton = MovingPitons.For(world)?.Find(anchor.Pin, anchor.Provider, surface, dimension);
+		var local = anchor.Offset;
+		return piton != null && piton.ContainsPoint(local.X, local.Y, local.Z, CollisionBox.ContactTolerance);
+	}
+
 	internal static Ledge At(HandholdPoint anchor, FastVec3d point, Handhold profile, Piton? pin) {
 		var hub = anchor.OnSail ? anchor.Owner : null;
 		double spread = hub != null && pin == null ? WindmillGrip.PalmSpread : 0;
@@ -343,11 +361,13 @@ internal static class MovingGrip {
 	internal static Ledge Snapshot(in Handholds.Pose pose) {
 		var anchor = pose.Hold.Moving!;
 		var point = pose.Point;
-		var last = anchor.LastContact ?? pose.Hold;
+		if (!MovingGrip.Snapshots.TryGetValue(anchor, out var last)) last = pose.Hold;
 		if (last.HitX == point.X && last.Top == point.Y && last.HitZ == point.Z &&
 			last.Piton == pose.Piton && last.Handhold == pose.Profile) return last;
 
-		return anchor.LastContact = MovingGrip.At(anchor, point, pose.Profile, pose.Piton);
+		var snapshot = MovingGrip.At(anchor, point, pose.Profile, pose.Piton);
+		MovingGrip.Snapshots.AddOrUpdate(anchor, snapshot);
+		return snapshot;
 	}
 
 	internal static Vector3 JumpVelocity(IWorldAccessor world, Ledge? left, Ledge? right, CollisionScene.Batch? batch) {

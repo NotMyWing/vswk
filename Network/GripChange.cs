@@ -24,6 +24,7 @@ internal sealed class GripChange {
 		channel.RegisterMessageType<PitonPlacement.Request>();
 		channel.RegisterMessageType<PitonHammer.Hit>();
 		channel.RegisterMessageType<OffhandEating.Request>();
+		channel.RegisterMessageType<CombatOverhaul.Recoil>();
 		return channel;
 	}
 }

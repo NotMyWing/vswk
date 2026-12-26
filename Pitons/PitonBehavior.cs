@@ -9,10 +9,8 @@ using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
-public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(entity), IMicroblockBehavior {
+public sealed partial class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(entity), IMicroblockBehavior {
 	internal const string Key = "vkPitons";
-	private static readonly AssetLocation Snap = new("game", "sounds/effect/toolbreak");
-	private static readonly AssetLocation Pry = new("game", "sounds/block/ingot");
 	private static readonly ConditionalWeakTable<IWorldAccessor, Dictionary<BlockPos, HashSet<PitonBehavior>>> Projections = new();
 	private long reloadCheck;
 	private (Cuboidf[] Original, Cuboidf[] Combined) boxes, other;
@@ -22,6 +20,13 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 
 	internal static PitonBehavior? At(IBlockAccessor blocks, BlockPos pos) =>
 		blocks.GetBlockEntity(pos)?.GetBehavior<PitonBehavior>();
+
+	internal Piton? Current(Piton held) {
+		foreach (var piton in this.Pitons) {
+			if (piton.Block == held.Block && piton.Clipped == held.Clipped && held.SameAnchor(piton)) return piton;
+		}
+		return null;
+	}
 
 	internal Cuboidf[]? WithPitons(Cuboidf[]? parts) {
 		if (this.Pitons.Length == 0) return parts;
@@ -47,12 +52,12 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 		var blocks = this.Api.World.BlockAccessor;
 		bool waiting = false;
 		foreach (var piton in this.Pitons) {
-			foreach (var pos in piton.Neighbors) {
+			foreach (var pos in this.Neighbors(piton)) {
 				if (blocks.GetChunkAtBlockPos(pos) == null) {
 					waiting = true;
 					continue;
 				}
-				if (piton.FitsNeighbor(blocks, pos)) continue;
+				if (this.FitsNeighbor(piton, blocks, pos)) continue;
 
 				this.Drop(piton);
 				break;
@@ -78,7 +83,7 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 		var cells = PitonBehavior.Projections.GetOrCreateValue(this.Api.World);
 		// VS skips diagonal neighbors
 		foreach (var piton in this.Pitons)
-		foreach (var pos in piton.Neighbors) {
+		foreach (var pos in this.Neighbors(piton)) {
 			if (!cells.TryGetValue(pos, out var owners)) {
 				if (!add) continue;
 				cells[pos] = owners = [];
@@ -109,7 +114,7 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 	}
 
 	internal bool CanPlace(Vec3f anchor, BlockFacing face) =>
-		this.Pitons.Length == 0 || new Piton.Shaft(anchor, face.Normali).Fits(this.Pitons);
+		this.Pitons.Length == 0 || new Shaft(anchor, face.Normali).Fits(this.Pitons);
 
 	internal bool Place(Vec3f anchor, BlockFacing face, PitonBlock block, bool clipped) {
 		if (!this.CanPlace(anchor, face)) return false;
@@ -119,9 +124,6 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 		this.Blockentity.MarkDirty(true);
 		return true;
 	}
-
-	internal static void PlayPrySound(IWorldAccessor world, BlockPos pos) =>
-		world.PlaySoundAt(PitonBehavior.Pry, pos, 0, null, true, 12, 0.5f);
 
 	internal void Drop(Piton piton, bool canBreak = true, IPlayer? byPlayer = null) {
 		if (this.Api.Side != EnumAppSide.Server) return;
@@ -136,27 +138,12 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 
 	private void DropItem(Piton piton, bool canBreak, IPlayer? byPlayer = null) {
 		var at = this.Pos.ToVec3d().Add(piton.MidX, piton.MidY, piton.MidZ);
-		PitonBehavior.GiveOrDrop(this.Api.World, this.Pos, at, piton, canBreak, byPlayer);
-	}
-
-	internal static void GiveOrDrop(IWorldAccessor world, BlockPos pos, Vec3d at, Piton piton, bool canBreak, IPlayer? byPlayer) {
-		if (canBreak && world.Rand.NextDouble() < piton.Block.BreakChance) {
-			world.PlaySoundAt(PitonBehavior.Snap, pos, 0, null, true, 12, 0.5f);
-			return;
-		}
-
-		var stack = new ItemStack(piton.Block);
-		if (byPlayer != null) {
-			PitonBehavior.PlayPrySound(world, pos);
-			if (byPlayer.InventoryManager.TryGiveItemstack(stack)) return;
-		}
-
-		world.SpawnItemEntity(stack, at);
+		piton.GiveOrDrop(this.Api.World, this.Pos, at, canBreak, byPlayer);
 	}
 
 	internal void CheckNeighbor(IBlockAccessor blocks, BlockPos pos) {
 		foreach (var piton in this.Pitons) {
-			if (!piton.FitsNeighbor(blocks, pos)) this.Drop(piton);
+			if (!this.FitsNeighbor(piton, blocks, pos)) this.Drop(piton);
 		}
 	}
 
@@ -181,7 +168,7 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 
 	private void CheckVoxels(BoolArray16x16x16 voxels, BlockPos pos) {
 		foreach (var piton in this.Pitons) {
-			if (!piton.FitsVoxels(voxels, pos)) this.Drop(piton);
+			if (!this.FitsVoxels(piton, voxels, pos)) this.Drop(piton);
 		}
 	}
 
@@ -263,6 +250,16 @@ public sealed class PitonBehavior(BlockEntity entity) : BlockEntityBehavior(enti
 
 		dsc.AppendLine(piton.Secured ? Lang.Get("vintageknuckle:piton-secure") :
 			Lang.Get("vintageknuckle:piton-loose", piton.Depth));
+	}
+
+	internal static bool SelectForMining(IPlayer player, BlockSelection selection) {
+		var blocks = player.Entity.World.BlockAccessor;
+		if ((selection.Block ?? blocks.GetBlock(selection.Position)) is not PitonBlock ||
+			PitonBehavior.At(blocks, selection.Position) is not { } holder) return true;
+
+		var piton = holder.MiningTarget(selection);
+		holder.Mining = piton != null && piton.CanModify(player) ? piton : null;
+		return holder.Mining != null;
 	}
 
 	internal Piton? MiningTarget(BlockSelection selection) {

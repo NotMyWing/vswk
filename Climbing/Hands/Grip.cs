@@ -86,17 +86,22 @@ internal sealed class Grip {
 		this.pressed = false;
 	}
 
-	public Ledge? TakeContact(EntityPlayer player) {
+	public Ledge? Contact(EntityPlayer player) {
 		if (this.pendingContact is not { } contact) return this.Hold;
 
+		if (contact.Dimension == player.Pos.Dimension && this.positionVersion == PositionVersion.Read(player)) return contact;
 		this.pendingContact = null;
-		if (contact.Dimension != player.Pos.Dimension ||
-			this.positionVersion != PositionVersion.Read(player)) return null;
+		return null;
+	}
 
+	public bool BurnTouch(Ledge? contact) {
+		if (contact is null || !object.ReferenceEquals(contact, this.pendingContact)) return false;
+
+		this.pendingContact = null;
 		this.touchPose = contact;
 		this.releasedLocally = true;
 		this.stamina.Burn();
-		return contact;
+		return true;
 	}
 
 	public Ledge? TakePose() {

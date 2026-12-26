@@ -8,15 +8,6 @@ using Vintagestory.GameContent;
 
 namespace VintageKnuckle;
 
-internal abstract class PlayerAnimation {
-	public double FrameTime { get; internal set; }
-
-	public abstract float[] Apply(EntityPlayer player, IAnimator animator, EntityPlayerShapeRenderer renderer, float[] joints, bool shadow);
-	public virtual Matrix4x4 Attachment(EntityPlayer player, EntityPlayerShapeRenderer renderer, AttachmentPointAndPose attachment, bool shadow) =>
-		Matrix4x4.Identity;
-	public virtual float GaitWeight(EntityPlayer player, EntityPlayer viewer) => 1;
-}
-
 internal sealed class PlayerAnimations : IRenderer {
 	internal static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, EntityPlayer> PlayerOf =
 		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, EntityPlayer>("entityPlayer");
@@ -24,19 +15,17 @@ internal sealed class PlayerAnimations : IRenderer {
 		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, RenderMode>("renderMode");
 
 	private readonly ICoreClientAPI api;
-	private readonly PlayerAnimation[] layers;
+	private readonly ClimbingAnimation climbing;
 	public double RenderOrder => 0.9;
 	public int RenderRange => 8;
 
-	public PlayerAnimations(ICoreClientAPI api, params PlayerAnimation[] layers) {
+	public PlayerAnimations(ICoreClientAPI api, ClimbingAnimation climbing) {
 		this.api = api;
-		this.layers = layers;
+		this.climbing = climbing;
 		api.Event.RegisterRenderer(this, EnumRenderStage.Before, "vintageknuckle-animations");
 	}
 
-	public void OnRenderFrame(float dt, EnumRenderStage stage) {
-		foreach (var layer in this.layers) layer.FrameTime += dt;
-	}
+	public void OnRenderFrame(float dt, EnumRenderStage stage) => this.climbing.FrameTime += dt;
 
 	internal static void Patch(Harmony harmony) {
 		var renderer = typeof(EntityShapeRenderer);
@@ -68,8 +57,7 @@ internal sealed class PlayerAnimations : IRenderer {
 		if (renderer is not EntityPlayerShapeRenderer model || VintageKnuckleSystem.Animations is not { } animations) return joints;
 
 		var player = PlayerAnimations.PlayerOf(model);
-		foreach (var layer in animations.layers) joints = layer.Apply(player, animator, model, joints, shadow);
-		return joints;
+		return animations.climbing.Apply(player, animator, model, joints, shadow);
 	}
 
 	private static IEnumerable<CodeInstruction> PoseItem(IEnumerable<CodeInstruction> code) {
@@ -93,10 +81,8 @@ internal sealed class PlayerAnimations : IRenderer {
 		bool shadow = animations.api.Render.CurrentRenderStage is EnumRenderStage.ShadowNear or EnumRenderStage.ShadowFar;
 
 		Matrix4x4 attachmentPose = PoseMath.Matrix(attachment.AnimModelMatrix);
-		foreach (var layer in animations.layers) {
-			Matrix4x4 correction = layer.Attachment(player, playerModel, attachment, shadow);
-			if (!correction.IsIdentity) attachmentPose *= correction;
-		}
+		Matrix4x4 correction = animations.climbing.Attachment(player, playerModel, attachment, shadow);
+		if (!correction.IsIdentity) attachmentPose *= correction;
 
 		ref Matrix4x4 modelMatrix = ref PoseMath.Matrix(model.Values);
 		modelMatrix = attachmentPose * modelMatrix;
@@ -106,9 +92,7 @@ internal sealed class PlayerAnimations : IRenderer {
 	internal static float GaitWeight(EntityPlayer player) {
 		if (VintageKnuckleSystem.Animations is not { } animations || animations.api.World.Player?.Entity is not { } viewer) return 1;
 
-		float weight = 1;
-		foreach (var layer in animations.layers) weight *= layer.GaitWeight(player, viewer);
-		return weight;
+		return animations.climbing.GaitWeight(player, viewer);
 	}
 
 	public void Dispose() => this.api.Event.UnregisterRenderer(this, EnumRenderStage.Before);

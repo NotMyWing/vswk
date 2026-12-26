@@ -50,8 +50,44 @@ internal sealed partial class GripSearch : IDisposable {
 
 	internal bool CollectBoxes(Vec3d start, Vec3d end, List<CollisionBox>? boxes = null, double? padding = null,
 		bool geometryOnly = false) =>
-		LedgeFinder.CollectBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes,
+		GripSearch.ScanBoxes(this.blocks, this.pos.dimension, start, end, this, boxes ?? this.Boxes,
 			padding: padding, geometryOnly: geometryOnly);
+
+	// leave room for both neighbors and the final loop increment
+	private static bool CanScan(double min, double max) => min >= int.MinValue + 1 && max < int.MaxValue - 1;
+
+	internal static bool ScanBoxes(IBlockAccessor world, int dimension, Vec3d eye, Vec3d end, GripSearch? search,
+		List<CollisionBox> boxes, bool body = false, double? padding = null, bool geometryOnly = false) {
+		boxes.Clear();
+		var pos = search == null ? new BlockPos(dimension) : null;
+
+		double margin = padding ?? GripAim.MaxMargin;
+		double minX = Math.Min(eye.X, end.X) - margin, maxX = Math.Max(eye.X, end.X) + margin;
+		double minY = Math.Min(eye.Y, end.Y) - margin, maxY = Math.Max(eye.Y, end.Y) + margin;
+		double minZ = Math.Min(eye.Z, end.Z) - margin, maxZ = Math.Max(eye.Z, end.Z) + margin;
+		if (!GripSearch.CanScan(minX, maxX) ||
+			!GripSearch.CanScan(minY, maxY) ||
+			!GripSearch.CanScan(minZ, maxZ)) return false;
+
+		for (int y = (int)Math.Floor(minY) - 1; y <= (int)Math.Floor(maxY) + 1; y++)
+		for (int z = (int)Math.Floor(minZ) - 1; z <= (int)Math.Floor(maxZ) + 1; z++)
+		for (int x = (int)Math.Floor(minX) - 1; x <= (int)Math.Floor(maxX) + 1; x++) {
+			var shape = search != null ? search.Read(x, y, z, geometryOnly) :
+				GripSearch.Read(world, pos!.Set(x, y, z), body: body, geometryOnly: geometryOnly);
+			if (shape.Parts == null) continue;
+
+			foreach (var part in shape.Parts) {
+				if (part.X1 >= part.X2 || part.Y1 >= part.Y2 || part.Z1 >= part.Z2) continue;
+
+				var box = shape.BoxAt(x, y, z, part);
+				if (box.X2 >= minX && box.X1 <= maxX && box.Y2 >= minY && box.Y1 <= maxY &&
+					box.Z2 >= minZ && box.Z1 <= maxZ) {
+					boxes.Add(box);
+				}
+			}
+		}
+		return true;
+	}
 
 	internal static GripSearch OpenRay(EntityPlayer player) {
 		var search = GripSearch.Open(player, cacheShapes: false);

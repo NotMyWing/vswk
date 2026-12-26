@@ -22,8 +22,6 @@ internal sealed class HandholdPoint {
 	internal bool ValidContact => (uint)this.Face < BlockFacing.ALLFACES.Length &&
 		this.Local != null && float.IsFinite(this.Offset.LengthSquared());
 	internal Vector3 Offset => new(this.Local!.X, this.Local.Y, this.Local.Z);
-	internal Ledge? LastContact;
-	internal (Quaternion Rotation, Vector3 HalfSize) Pose;
 	private BlockPos? ownerPos;
 
 	internal HandholdId Id {
@@ -42,21 +40,6 @@ internal sealed class HandholdPoint {
 		Owner = id.Owner is { } pos ? new Vec3i(pos.X, pos.Y, pos.Z) : null,
 		Local = new Vec3f(point.X, point.Y, point.Z), Face = face, Pin = pin
 	};
-
-	internal bool Resolve(IWorldAccessor world, int dimension, out HandholdSurface surface, out Piton? piton,
-		CollisionScene.Batch? batch = null) {
-		surface = default;
-		piton = null;
-		if (dimension != this.Dimension || !this.ValidContact || this.Pin < 0 ||
-			this.Pin != 0 && (!this.HasOwner || this.Provider == BeamGrip.Code) ||
-			!Handholds.Lookup(world, dimension, this.Provider, this.Id, out surface, batch)) return false;
-
-		if (this.Pin == 0) return this.OnFace(surface);
-
-		piton = MovingPitons.For(world)?.Find(this.Pin, this.Provider, surface, dimension);
-		var local = this.Offset;
-		return piton != null && piton.ContainsPoint(local.X, local.Y, local.Z, CollisionBox.ContactTolerance);
-	}
 
 	internal bool OnFace(in HandholdSurface surface) {
 		var local = this.Offset;

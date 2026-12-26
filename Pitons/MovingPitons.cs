@@ -61,9 +61,7 @@ public sealed class MovingPitons : ModSystem {
 			this.system = system;
 			this.state = state;
 			this.Key = (state.Anchor.Provider, state.Anchor.Dimension, state.Anchor.Id);
-			this.Piton = new Piton(null, state.Anchor.Local!, BlockFacing.ALLFACES[state.Anchor.Face], block, state.Security) {
-				Clipped = state.Clipped, Mount = this
-			};
+			this.Piton = new Piton(this, block, state.Security) { Clipped = state.Clipped };
 		}
 
 		internal long Id => this.state.Id;
@@ -175,7 +173,7 @@ public sealed class MovingPitons : ModSystem {
 			this.Hide();
 			if ((owner == null ? this.LastPoint : LedgeFinder.Feet(owner.Pos)) is not { } point) return;
 			var pos = MovingPitons.Position(point, owner?.Pos.Dimension ?? this.Anchor.Dimension);
-			PitonBehavior.GiveOrDrop(this.system.world, pos, point.AddCopy(0, pos.InternalY - pos.Y, 0), this.Piton, canBreak, player);
+			this.Piton.GiveOrDrop(this.system.world, pos, point.AddCopy(0, pos.InternalY - pos.Y, 0), canBreak, player);
 		}
 	}
 

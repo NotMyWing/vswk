@@ -4,7 +4,7 @@ using Vintagestory.API.Client;
 namespace VintageKnuckle;
 
 internal sealed class GroundFlashlights : IRenderer {
-	internal readonly HashSet<PlacedFlashlight> Lamps = [];
+	private readonly FlashlightBeams beams;
 	private static readonly EnumRenderStage[] Stages = [EnumRenderStage.Opaque, EnumRenderStage.ShadowNear, EnumRenderStage.ShadowFar];
 	private readonly ICoreClientAPI api;
 	private readonly FlashlightSystem system;
@@ -13,15 +13,16 @@ internal sealed class GroundFlashlights : IRenderer {
 	public double RenderOrder => 0.41;
 	public int RenderRange => 128;
 
-	public GroundFlashlights(ICoreClientAPI api, FlashlightSystem system) {
+	public GroundFlashlights(ICoreClientAPI api, FlashlightSystem system, FlashlightBeams beams) {
 		this.api = api;
 		this.system = system;
+		this.beams = beams;
 		foreach (var stage in GroundFlashlights.Stages) api.Event.RegisterRenderer(this, stage, "vintageknuckle-ground-flashlight");
 	}
 
 	public void OnRenderFrame(float dt, EnumRenderStage stage) {
-		if (stage == EnumRenderStage.Opaque) this.system.Beams?.DrawItems(dt);
-		if (this.Lamps.Count == 0 || this.api.World.Player?.Entity is not { } player) return;
+		if (stage == EnumRenderStage.Opaque) this.beams.DrawItems(dt);
+		if (this.system.Lamps.Count == 0 || this.api.World.Player?.Entity is not { } player) return;
 		var render = this.api.Render;
 		bool shadow = stage is EnumRenderStage.ShadowNear or EnumRenderStage.ShadowFar;
 		var previous = render.CurrentActiveShader;
@@ -32,7 +33,7 @@ internal sealed class GroundFlashlights : IRenderer {
 		IShaderProgram? shader = null;
 		bool enableBlend = false;
 		try {
-			foreach (var lamp in this.Lamps) {
+			foreach (var lamp in this.system.Lamps) {
 				var pos = lamp.Pos;
 				if (lamp.Block is not CrankFlashlight block || pos.dimension != player.Pos.Dimension ||
 					!render.DefaultFrustumCuller.SphereInFrustum(pos.X + 0.5f, pos.InternalY + 0.1f, pos.Z + 0.5f, 0.4)) continue;
@@ -80,6 +81,5 @@ internal sealed class GroundFlashlights : IRenderer {
 
 	public void Dispose() {
 		foreach (var stage in GroundFlashlights.Stages) this.api.Event.UnregisterRenderer(this, stage);
-		this.Lamps.Clear();
 	}
 }

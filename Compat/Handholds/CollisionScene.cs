@@ -14,7 +14,7 @@ internal abstract class CollisionScene : IHandholdProvider {
 	internal const string Code = "vintageknuckle:scene";
 	private const int OwnerRadius = 16;
 	private static readonly CollisionScene? Api = CollisionScene.Bind();
-	private static readonly AssetLocation Wood = new("game", "sounds/block/planks.ogg");
+	internal static readonly AssetLocation Wood = new("game", "sounds/block/planks.ogg");
 	private static readonly AssetLocation Metal = new("game", "sounds/block/heavymetal-hit.ogg");
 	private static readonly AssetLocation DefaultSound = new("game", "sounds/player/destruct.ogg");
 

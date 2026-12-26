@@ -59,8 +59,7 @@ internal sealed class SpearGrip : IHandholdProvider {
 	}
 
 	private static GripSegment? ReadShaft(CompositeShape shape, ICoreAPI api) {
-		var model = SailShape.Read(api, shape.Base);
-		if (model?.Elements == null || new SailShape(model, Vector3.Zero).Bounds() is not { } bounds) return null;
+		if (ShapeGeometry.Bounds(ShapeGeometry.Read(api, shape.Base)) is not { } bounds) return null;
 		var (min, max) = bounds;
 		var center = (min + max) / 2;
 		var offset = new Vector3(shape.offsetX - 0.5f, shape.offsetY, shape.offsetZ - 0.5f);

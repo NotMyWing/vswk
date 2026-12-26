@@ -23,7 +23,9 @@ public sealed class FlashlightSystem : ModSystem {
 	private long clockOffset, strokeRevision;
 	internal bool WearsFlashlight => this.localPocket?.Worn == true;
 	internal long LocalPocket => this.localPocket?.Until ?? 0;
-	internal FlashlightBeams? Beams { get; private set; }
+	private FlashlightBeams? beams;
+	private GroundFlashlights? ground;
+	internal readonly HashSet<PlacedFlashlight> Lamps = [];
 	internal bool ClockReady { get; private set; }
 	internal long Now => this.clockOffset + (this.client?.InWorldEllapsedMilliseconds ?? this.server?.World.ElapsedMilliseconds ?? 0);
 
@@ -69,7 +71,8 @@ public sealed class FlashlightSystem : ModSystem {
 			.SetMessageHandler<ClockSample>(this.SetClock).SetMessageHandler<CrankSound>(this.HearCrank);
 		api.Event.AfterActiveSlotChanged += this.ChangeLocalHand;
 		api.Event.OnEntityDespawn += this.ForgetSound;
-		this.Beams = new FlashlightBeams(api, this);
+		this.beams = new FlashlightBeams(api, this);
+		this.ground = new GroundFlashlights(api, this, this.beams);
 	}
 
 	private void LoadClock() {
@@ -198,10 +201,8 @@ public sealed class FlashlightSystem : ModSystem {
 		} else hand.MarkDirty();
 
 		var sound = new CrankSound { EntityId = player.EntityId };
-		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, KnuckleConfig.Game.SoundRange, KnuckleConfig.Game.SoundRange)) {
-			if (listener is IServerPlayer nearby && nearby != sender && nearby.Entity.Pos.Dimension == player.Pos.Dimension)
-				this.serverChannel!.SendPacket(sound, nearby);
-		}
+		foreach (var nearby in Observers.Near(player, KnuckleConfig.Game.SoundRange))
+			this.serverChannel!.SendPacket(sound, nearby);
 	}
 
 	private static void AnimateCrank(EntityPlayer player, bool left) {
@@ -249,7 +250,9 @@ public sealed class FlashlightSystem : ModSystem {
 	public override void Dispose() {
 		foreach (var crank in this.queuedCranks.Values) crank.Player.World.UnregisterCallback(crank.Callback);
 		this.queuedCranks.Clear();
-		this.Beams?.Dispose();
+		this.ground?.Dispose();
+		this.beams?.Dispose();
+		this.Lamps.Clear();
 		if (this.client != null) {
 			this.client.Event.AfterActiveSlotChanged -= this.ChangeLocalHand;
 			this.client.Event.OnEntityDespawn -= this.ForgetSound;

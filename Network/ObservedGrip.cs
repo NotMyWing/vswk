@@ -7,7 +7,6 @@ namespace VintageKnuckle;
 [ProtoContract]
 internal sealed class ObservedGrip {
 	internal const string StanceKey = "vintageknuckle-stance";
-	private const int ObserverRange = 64;
 
 	[ProtoMember(1)] public long EntityId;
 	[ProtoMember(2)] public bool Left;
@@ -25,11 +24,7 @@ internal sealed class ObservedGrip {
 
 		var packet = new ObservedGrip { EntityId = player.EntityId, Left = left, Revision = revision, Grip = grip };
 		var channel = ((ICoreServerAPI)player.Api).Network.GetChannel(GripChange.Channel);
-		foreach (var listener in player.World.GetPlayersAround(player.Pos.XYZ, ObservedGrip.ObserverRange, ObservedGrip.ObserverRange)) {
-			if (listener is not IServerPlayer nearby || nearby.Entity == player || nearby.Entity.Pos.Dimension != player.Pos.Dimension) continue;
-
-			channel.SendPacket(packet, nearby);
-		}
+		foreach (var nearby in Observers.Near(player, Observers.GripRange)) channel.SendPacket(packet, nearby);
 	}
 
 	public void Apply(EntityPlayer player) {

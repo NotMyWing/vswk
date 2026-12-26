@@ -1,7 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Vintagestory.API.Common;
-using Vintagestory.API.MathTools;
 
 namespace VintageKnuckle;
 
@@ -12,13 +11,8 @@ internal sealed class SailShape {
 	internal ReadOnlySpan<SailBox> Boxes => CollectionsMarshal.AsSpan(this.boxes);
 	public float Radius { get; }
 
-	public SailShape(Shape shape, Vector3? origin = null) {
-		var center = Matrix4x4.CreateTranslation(-(origin ?? new Vector3(0.5f)));
-		var scratch = new float[16];
-		foreach (var root in shape.Elements) {
-			root.TrimTextureNamesAndResolveFaces();
-			this.Add(root, center, scratch);
-		}
+	public SailShape(Shape shape) {
+		ShapeGeometry.VisitFaces(shape, new Vector3(0.5f), this.AddFace, this.AddBox);
 		this.faces.TrimExcess();
 		this.boxes.TrimExcess();
 
@@ -27,43 +21,9 @@ internal sealed class SailShape {
 		this.Radius = MathF.Sqrt(radiusSquared);
 	}
 
-	private void Add(ShapeElement element, Matrix4x4 parent, float[] scratch) {
-		if (element.From is not { Length: 3 } from || element.To is not { Length: 3 } to) return;
+	private void AddFace(Vector3 corner, Vector3 u, Vector3 v) => this.faces.Add(new Face(corner, u, v, this.faces.Count));
 
-		var transform = PoseMath.RestTransform(element, scratch) * parent;
-		var size = new Vector3((float)(to[0] - from[0]), (float)(to[1] - from[1]),
-			(float)(to[2] - from[2])) / 16;
-
-		int first = this.faces.Count;
-		foreach (var side in BlockFacing.ALLFACES) {
-			if (element.FacesResolved?[side.Index] is not { Enabled: true }) continue;
-
-			var normal = side.Normali;
-			var corner = new Vector3(normal.X > 0 ? size.X : 0, normal.Y > 0 ? size.Y : 0, normal.Z > 0 ? size.Z : 0);
-			var u = normal.X == 0 ? Vector3.UnitX * size.X : Vector3.UnitZ * size.Z;
-			var v = normal.Y == 0 ? Vector3.UnitY * size.Y : Vector3.UnitZ * size.Z;
-
-			u = Vector3.TransformNormal(u, transform);
-			v = Vector3.TransformNormal(v, transform);
-			if (u.LengthSquared() == 0 || v.LengthSquared() == 0) continue;
-			this.faces.Add(new Face(Vector3.Transform(corner, transform), u, v, this.faces.Count));
-		}
-
-		if (this.faces.Count > first) this.boxes.Add(new SailBox(transform, size));
-		if (element.Children == null) return;
-		foreach (var child in element.Children) this.Add(child, transform, scratch);
-	}
-
-	internal static Shape? Read(ICoreAPI api, AssetLocation location) =>
-		Shape.TryGet(api, location.Clone().WithPathPrefixOnce("shapes/").WithPathAppendixOnce(".json"));
-
-	internal (Vector3 Min, Vector3 Max)? Bounds() {
-		if (this.faces.Count == 0) return null;
-		var min = new Vector3(float.PositiveInfinity);
-		var max = new Vector3(float.NegativeInfinity);
-		foreach (ref readonly var face in this.Faces) face.ExpandBounds(ref min, ref max);
-		return (min, max);
-	}
+	private void AddBox(Matrix4x4 transform, Vector3 size) => this.boxes.Add(new SailBox(transform, size));
 
 	internal readonly struct Face(Vector3 corner, Vector3 u, Vector3 v, int index) {
 		internal readonly int Index = index;
@@ -155,11 +115,6 @@ internal sealed class SailShape {
 			float along = length > 0.000001f ? Vector3.Dot(eye - start, flat) / length
 				: Vector3.Dot(eye - start, axis) / axis.LengthSquared();
 			return start + axis * Math.Clamp(along, 0, 1);
-		}
-
-		internal void ExpandBounds(ref Vector3 min, ref Vector3 max) {
-			min = Vector3.Min(min, Vector3.Min(Vector3.Min(corner, corner + u), Vector3.Min(corner + v, corner + u + v)));
-			max = Vector3.Max(max, Vector3.Max(Vector3.Max(corner, corner + u), Vector3.Max(corner + v, corner + u + v)));
 		}
 	}
 }

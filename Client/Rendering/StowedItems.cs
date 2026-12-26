@@ -30,8 +30,7 @@ internal sealed class StowedItems {
 		this.hands.Clear();
 	}
 
-	public static void PatchClient(Harmony harmony) {
-		var hands = new HarmonyMethod(StowedHands.ReplaceSlots);
+	public static void PatchClient(Harmony harmony, HarmonyMethod hands) {
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), "onReceivedServerAnimation"),
 			prefix: new(StowedItems.AllowServerAnimation));
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityShapeRenderer), "RenderHeldItem"), transpiler: hands);
@@ -44,7 +43,6 @@ internal sealed class StowedItems {
 
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "OnGameTick"), transpiler: hands);
 		harmony.Patch(AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "HandleHandInteraction"), transpiler: hands);
-		StowedItems.PatchAnimations(harmony, hands);
 	}
 
 	public static void PatchPreviews(Harmony harmony, IClassRegistryAPI registry) {
@@ -60,30 +58,6 @@ internal sealed class StowedItems {
 			if (Harmony.GetPatchInfo(render)?.Owners.Contains(harmony.Id) != true)
 				harmony.Patch(render, transpiler: new(StowedHands.ReplaceSlots));
 		}
-	}
-
-	public static void PatchAnimations(Harmony harmony, HarmonyMethod hands) {
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(ShapeTesselatorManager), "LoadShape"),
-			postfix: new(EatingAnimation.Load));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(EntityPlayer), nameof(EntityPlayer.HandleSeraphHandAnimations)),
-			transpiler: hands);
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(PlayerAnimationManager), nameof(PlayerAnimationManager.OnActiveSlotChanged)),
-			prefix: new(StowedItems.ReadySlot));
-		harmony.Patch(AccessTools.DeclaredMethod(typeof(ItemTongs), "isHoldingHotItem"), transpiler: hands);
-	}
-
-	private static void ReadySlot(PlayerAnimationManager __instance, EntityPlayer? ___plrEntity,
-		ref string? ___lastActiveHeldReadyAnimation, ref ItemSlot slot) {
-		if (___plrEntity == null) return;
-		var visible = StowedHands.VisibleSlot(slot, ___plrEntity, false);
-		if (visible == slot) return;
-
-		// alwaysPlayHeldReady can keep the previous pose alive across a slot change
-		var ready = slot.Itemstack?.Collectible.GetHeldReadyAnimation(slot, ___plrEntity, EnumHand.Right);
-		if (___lastActiveHeldReadyAnimation is { } previous && previous != ready) __instance.StopAnimation(previous);
-		___lastActiveHeldReadyAnimation = null;
-		if (ready != null) __instance.StopAnimation(ready);
-		slot = visible;
 	}
 
 	private static bool AllowServerAnimation(EntityPlayer ___plrEntity, AnimationMetaData animmetadata) {
