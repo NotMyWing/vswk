@@ -8,6 +8,7 @@ public sealed partial class VintageKnuckleSystem {
 	private StowedHands stowed, sentStowed;
 	private bool stowLeft, stowRight;
 	private IInventory? hotbar;
+	private PocketLight? pocketLight;
 	private ItemStack? stowAfterUse;
 	private bool qDown, eDown;
 	private readonly StowedItems stowedItems = new();
@@ -21,6 +22,7 @@ public sealed partial class VintageKnuckleSystem {
 
 		if (this.stance && KnuckleConfig.Local.AutoUnpocket) this.SetPockets(player, this.stowLeft, false);
 		this.SyncGrips();
+		this.pocketLight?.ChangeHand();
 	}
 
 	private void HotbarSlotModified(int slotId) {
@@ -80,6 +82,9 @@ public sealed partial class VintageKnuckleSystem {
 	internal static long? PredictedStow(EntityPlayer player, bool left) =>
 		VintageKnuckleSystem.active is { } mod && mod.physicsPlayer == player ? (left ? mod.stowed.Left : mod.stowed.Right) : null;
 
+	internal static long PocketExpiry(EntityPlayer player) =>
+		VintageKnuckleSystem.active is { pocketLight: { } light } mod && mod.physicsPlayer == player ? light.Until : PocketLight.Expiry(player);
+
 	private bool UsingMainHand(EntityPlayer player) =>
 		player.Controls.HandUse is not EnumHandInteract.None ||
 		this.attackingWith is not null                       ||
@@ -112,5 +117,6 @@ public sealed partial class VintageKnuckleSystem {
 		this.stowed = hands;
 		if (rightChanged && hands.Right != 0) this.api.Gui.OpenedGuis.OfType<GuiDialogToolMode>().FirstOrDefault()?.TryClose();
 		hands.Changed(player, rightChanged);
+		this.pocketLight?.ChangeHand();
 	}
 }

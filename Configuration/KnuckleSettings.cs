@@ -58,7 +58,7 @@ internal sealed class KnuckleSettings {
 	public int ChargeSeconds = 180;
 	public int CrankSeconds = 20;
 	public float MinimumCharge = 0.5f;
-	public int StrokeMs = 200;
+	public int StrokeMs = 317;
 	public int SoundRange = 12;
 
 	public float BeamRange = 23.75f;

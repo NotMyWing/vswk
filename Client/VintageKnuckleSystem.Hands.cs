@@ -13,6 +13,7 @@ public sealed partial class VintageKnuckleSystem {
 	private readonly OffhandEating eating = new();
 	private readonly PitonPlacement leftPiton = new(true), rightPiton = new(false);
 	private ItemStack? attackingWith, rightFood;
+	private ITreeAttribute? crankingWith;
 	private bool forwardingMouse;
 
 	private void MouseDown(MouseEvent e) {
@@ -46,8 +47,9 @@ public sealed partial class VintageKnuckleSystem {
 				swallow = e.Handled = true;
 				return;
 			}
-			if (StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight) {
-				this.api.ModLoader.GetModSystem<FlashlightSystem>().Crank(player.LeftHandItemSlot, player);
+			if (StowedHands.LeftHand(player) is { Itemstack.Block: CrankFlashlight lamp } offhand) {
+				this.crankingWith = offhand.Itemstack.TempAttributes;
+				lamp.System.Crank(offhand, player);
 			} else if (hand.Hold != null || !this.hammer.Press(player, true, this.climbChannel)) this.PressHand(hand);
 		} else if (StowedHands.RightHand(player) is { Itemstack: { } stack } slot) {
 			if (!this.hammer.Press(player, false, this.climbChannel, stack.Item is ItemStone ? this.View() : null)) {
@@ -174,6 +176,7 @@ public sealed partial class VintageKnuckleSystem {
 
 		if (e.Button is EnumMouseButton.Left or EnumMouseButton.Right) {
 			bool left = e.Button == EnumMouseButton.Left;
+			if (left) this.crankingWith = null;
 			ref bool swallow = ref (left ? ref this.swallowLeftUp : ref this.swallowRightUp);
 			var player = this.stance ? this.api.World.Player?.Entity : null;
 			bool hasInput = player != null && this.CanReach(player);

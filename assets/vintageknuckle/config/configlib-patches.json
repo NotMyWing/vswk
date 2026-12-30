@@ -80,7 +80,7 @@
 		{"code": "ChargeSeconds", "type": "integer", "ingui": "Full flashlight charge (s)", "default": 180, "range": {"min": 1, "max": 1800}},
 		{"code": "CrankSeconds", "type": "integer", "ingui": "Charge per crank (s)", "default": 20, "range": {"min": 1, "max": 300}},
 		{"code": "MinimumCharge", "type": "float", "ingui": "Minimum charge after cranking (fraction)", "default": 0.5, "range": {"min": 0, "max": 1}},
-		{"code": "StrokeMs", "type": "integer", "ingui": "Crank duration (ms)", "default": 200, "range": {"min": 50, "max": 2000}},
+		{"code": "StrokeMs", "type": "integer", "ingui": "Crank duration (ms)", "default": 317, "range": {"min": 50, "max": 2000}},
 		{"code": "SoundRange", "type": "integer", "ingui": "Crank sound range (blocks)", "default": 12, "range": {"min": 1, "max": 64}},
 		{"type": "separator", "text": "Beam"},
 		{"code": "BeamRange", "type": "float", "ingui": "Beam range (blocks)", "default": 23.75, "range": {"min": 1, "max": 40}},

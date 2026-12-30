@@ -803,11 +803,13 @@
 				"blendMode": "Add",
 				"elementWeight": {
 					"UpperArmR": 100,
-					"LowerArmR": 100
+					"LowerArmR": 100,
+					"ItemAnchor": 80
 				},
 				"elementBlendMode": {
 					"UpperArmR": "AddAverage",
-					"LowerArmR": "AddAverage"
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
 				}
 			},
 			{
@@ -816,11 +818,13 @@
 				"blendMode": "Add",
 				"elementWeight": {
 					"UpperArmR": 100,
-					"LowerArmR": 100
+					"LowerArmR": 100,
+					"ItemAnchor": 80
 				},
 				"elementBlendMode": {
 					"UpperArmR": "AddAverage",
-					"LowerArmR": "AddAverage"
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
 				}
 			},
 			{
@@ -829,11 +833,13 @@
 				"blendMode": "Add",
 				"elementWeight": {
 					"UpperArmR": 100,
-					"LowerArmR": 100
+					"LowerArmR": 100,
+					"ItemAnchor": 80
 				},
 				"elementBlendMode": {
 					"UpperArmR": "AddAverage",
-					"LowerArmR": "AddAverage"
+					"LowerArmR": "AddAverage",
+					"ItemAnchor": "AddAverage"
 				}
 			},
 			{

@@ -10,18 +10,20 @@ namespace VintageKnuckle;
 
 public sealed class CrankFlashlight : Block {
 	internal const string Until = "vkFlashlightUntil";
-	private const string GroundFace = "vkFlashlightFacing";
 	internal const string Stroke = "vkFlashlightStroke";
 	internal static int MaxChargeMs => KnuckleConfig.Game.ChargeSeconds * 1000;
-	private static readonly AssetLocation PickupSound = new("vintageknuckle", "sounds/flashlight/pickup");
 	internal readonly Matrixf[] Resting = new Matrixf[4];
 	internal readonly Vec4f[] GroundLens = new Vec4f[4];
+	internal FlashlightSystem System { get; private set; } = null!;
+
+	private const string GroundFace = "vkFlashlightFacing";
+	private const string Cranking = "vkCranking";
+	private static readonly AssetLocation PickupSound = new("vintageknuckle", "sounds/flashlight/pickup");
 	private readonly ModelTransform[] ground = new ModelTransform[4];
 	private readonly Cuboidf[][] boxes = new Cuboidf[4][];
-	private FlashlightSystem system = null!;
 	private ModelTransform jonasIcon = null!;
 	private JonasFlashlight? jonas;
-	private MeshData? unlitMesh;
+	private MeshData? atlasMesh;
 	private MultiTextureMeshRef? litMesh, darkMesh;
 	private CrankFlashlight pressed = null!, released = null!;
 
@@ -38,7 +40,7 @@ public sealed class CrankFlashlight : Block {
 			this.GroundLens[face.Index] = this.Resting[face.Index].TransformVector(new Vec4f(0.5f, 0.4176f, 0.628f, 1));
 			this.boxes[face.Index] = [this.SelectionBoxes[0].RotatedCopy(0, pose.Rotation.Y, 0, new Vec3d(0.5, 0, 0.5))];
 		}
-		this.system = api.ModLoader.GetModSystem<FlashlightSystem>();
+		this.System = api.ModLoader.GetModSystem<FlashlightSystem>();
 		this.pressed = api.World.GetBlock(this.CodeWithVariant("crank", "pressed")) as CrankFlashlight ?? this;
 		this.released = api.World.GetBlock(this.CodeWithVariant("crank", "released")) as CrankFlashlight ?? this;
 	}
@@ -58,26 +60,48 @@ public sealed class CrankFlashlight : Block {
 	internal static long Expiry(ItemStack? stack) =>
 		stack?.Block is CrankFlashlight ? stack.Attributes.GetLong(CrankFlashlight.Until) : 0;
 
+	internal static long StrokeEnd(ItemStack stack) =>
+		stack.TempAttributes.GetLong(CrankFlashlight.Stroke, stack.Attributes.GetLong(CrankFlashlight.Stroke));
+
 	public override void OnHeldInteractStart(ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel,
 		bool firstEvent, ref EnumHandHandling handling) {
 		if (byEntity.Controls.ShiftKey || byEntity is not EntityPlayer player) {
+			slot.Itemstack?.TempAttributes.RemoveAttribute(CrankFlashlight.Cranking);
 			base.OnHeldInteractStart(slot, byEntity, blockSel, entitySel, firstEvent, ref handling);
 			return;
 		}
+		if (player.World?.Side != EnumAppSide.Client) return;
+
 		handling = EnumHandHandling.PreventDefault;
-		if (firstEvent && this.api.Side == EnumAppSide.Client) this.system.Crank(slot, player);
+		slot.Itemstack?.TempAttributes.SetBool(CrankFlashlight.Cranking, firstEvent);
+		if (firstEvent && slot == player.RightHandItemSlot) this.System.Crank(slot, player);
 	}
 
-	public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel) =>
-		!byEntity.Controls.ShiftKey || base.OnHeldInteractStep(secondsUsed, slot, byEntity, blockSel, entitySel);
+	public override bool OnHeldInteractStep(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel) {
+		if (byEntity.Controls.ShiftKey) return base.OnHeldInteractStep(secondsUsed, slot, byEntity, blockSel, entitySel);
+		if (byEntity is not EntityPlayer { World.Side: EnumAppSide.Client } player) return false;
+		if (slot == player.RightHandItemSlot && slot.Itemstack?.TempAttributes.GetBool(CrankFlashlight.Cranking) == true)
+			this.System.Crank(slot, player);
+		return true;
+	}
+
+	public override void OnHeldInteractStop(float secondsUsed, ItemSlot slot, EntityAgent byEntity, BlockSelection blockSel, EntitySelection entitySel) {
+		slot.Itemstack?.TempAttributes.RemoveAttribute(CrankFlashlight.Cranking);
+		base.OnHeldInteractStop(secondsUsed, slot, byEntity, blockSel, entitySel);
+	}
+
+	public override void OnModifiedInInventorySlot(IWorldAccessor world, ItemSlot slot, ItemStack? extractedStack = null) {
+		base.OnModifiedInInventorySlot(world, slot, extractedStack);
+		if (slot is ItemSlotOffhand) slot.Itemstack?.TempAttributes.RemoveAttribute(CrankFlashlight.Cranking);
+	}
 
 	public override void OnBeforeRender(ICoreClientAPI api, ItemStack stack, EnumItemRenderTarget target, ref ItemRenderInfo renderinfo) {
 		base.OnBeforeRender(api, stack, target, ref renderinfo);
-		long now = this.system.Now;
+		long now = this.System.Now;
 		if (target == EnumItemRenderTarget.Gui && !KnuckleConfig.Local.WhiteKnuckleFlashlight) renderinfo.Transform = this.jonasIcon;
 		if (target == EnumItemRenderTarget.Ground) renderinfo.Transform = this.ground[CrankFlashlight.GroundFacing(stack).Index];
-		bool lit = this.system.ClockReady && CrankFlashlight.Expiry(stack) > now;
-		renderinfo.ModelRef = this.Model(api, lit, stack.Attributes.GetLong(CrankFlashlight.Stroke) - now);
+		bool lit = this.System.ClockReady && CrankFlashlight.Expiry(stack) > now;
+		renderinfo.ModelRef = this.Model(api, lit, lit ? CrankFlashlight.StrokeEnd(stack) - now : 0);
 		if (lit) renderinfo.AlphaTest = 0.04f;
 	}
 
@@ -88,7 +112,7 @@ public sealed class CrankFlashlight : Block {
 
 	private MultiTextureMeshRef WhiteKnuckleModel(ICoreClientAPI api, bool lit) {
 		var source = api.TesselatorManager.GetDefaultBlockMesh(this);
-		if (this.unlitMesh == source && this.darkMesh != null) return lit ? this.litMesh! : this.darkMesh;
+		if (this.atlasMesh == source && this.darkMesh != null) return lit ? this.litMesh! : this.darkMesh;
 
 		var tile = api.BlockTextureAtlas.Positions[this.Textures["obj"].Baked.TextureSubId];
 
@@ -106,7 +130,7 @@ public sealed class CrankFlashlight : Block {
 		}
 
 		this.litMesh?.Dispose();
-		this.unlitMesh = source;
+		this.atlasMesh = source;
 		this.litMesh = api.Render.UploadMultiTextureMesh(mesh);
 		return lit ? this.litMesh : this.darkMesh;
 	}
@@ -120,7 +144,7 @@ public sealed class CrankFlashlight : Block {
 
 	public override void GetHeldItemInfo(ItemSlot slot, StringBuilder description, IWorldAccessor world, bool withDebugInfo) {
 		base.GetHeldItemInfo(slot, description, world, withDebugInfo);
-		long now = this.system.Now;
+		long now = this.System.Now;
 		long seconds = Math.Clamp(CrankFlashlight.Expiry(slot.Itemstack) - now + 999, 0, CrankFlashlight.MaxChargeMs) / 1000;
 		description.AppendLine(Lang.Get("vintageknuckle:flashlight-charge", seconds));
 		description.AppendLine();

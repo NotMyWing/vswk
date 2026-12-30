@@ -248,11 +248,15 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		if (this.hotbar is not null && this.physicsPlayer != player) {
 			this.hotbar.SlotModified -= this.HotbarSlotModified;
 			this.hotbar = null;
+			this.pocketLight?.Dispose();
+			this.pocketLight = null;
 		}
 		if (this.hotbar is null && player is not null && this.api.World.Player.InventoryManager?.GetHotbarInventory() is { } hotbar) {
 			this.hotbar = hotbar;
 			hotbar.SlotModified += this.HotbarSlotModified;
 		}
+		if (this.pocketLight == null && this.hotbar != null && this.api.World.Player is { } owner &&
+			owner.InventoryManager?.GetOwnInventory("backpack") != null) this.pocketLight = new PocketLight(owner);
 		if (this.physicsPlayer == player && player is not null) return;
 
 		ClientCompat.PlayerChanged(player);
@@ -295,6 +299,11 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 		var controls = player.Controls;
 		bool canMove = player.Alive && player.MountedOn == null && !controls.IsFlying && !controls.NoClip;
 		bool hasInput = canMove && this.api.Input.MouseGrabbed;
+		if (this.crankingWith != null) {
+			if (hasInput && this.api.Input.MouseButton.Left && StowedHands.LeftHand(player) is { Itemstack.Block: CrankFlashlight lamp } offhand &&
+				offhand.Itemstack.TempAttributes == this.crankingWith) lamp.System.Crank(offhand, player);
+			else this.crankingWith = null;
+		}
 		if (this.stance) this.UpdateEating(player, hasInput);
 		this.PlacePiton(player, this.leftPiton, this.stance && hasInput && this.left.Hold == null);
 		this.PlacePiton(player, this.rightPiton, this.api.Input.MouseGrabbed && this.right.Hold == null);
@@ -432,6 +441,7 @@ public sealed partial class VintageKnuckleSystem : ModSystem {
 
 	private void Stop(bool keepGrips = false) {
 		this.EndAttack();
+		this.crankingWith = null;
 		if (this.physicsPlayer != null) {
 			this.CancelEating(this.physicsPlayer);
 			this.leftPiton.Cancel(this.physicsPlayer);

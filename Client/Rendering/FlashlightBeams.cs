@@ -73,9 +73,8 @@ internal sealed class FlashlightBeams : IRenderer {
 		if (FlashlightBeams.active is not { } beams || ___isSpectator || ___renderMode == RenderMode.FirstPerson && !isShadowPass) return;
 
 		var player = ___entityPlayer;
-		bool local = player == beams.api.World.Player.Entity;
-		bool worn = local ? beams.system.WearsFlashlight : player.WatchedAttributes.GetBool(FlashlightSystem.OnBelt);
-		if (!worn) return;
+		long until = VintageKnuckleSystem.PocketExpiry(player);
+		if (until == PocketLight.Empty) return;
 		if (StowedHands.RightHand(player)?.Itemstack?.Block is CrankFlashlight ||
 			StowedHands.LeftHand(player)?.Itemstack?.Block is CrankFlashlight  ||
 			player.AnimManager?.Animator?.GetAttachmentPointPose("Back") is not { } back) return;
@@ -85,7 +84,7 @@ internal sealed class FlashlightBeams : IRenderer {
 			beams.beltSlot = new DummySlot(new ItemStack(lamp));
 		}
 		var stack = beams.beltSlot.Itemstack!;
-		long until = isShadowPass ? 0 : local ? beams.system.LocalPocket : player.WatchedAttributes.GetLong(FlashlightSystem.Pocket);
+		if (isShadowPass) until = 0;
 		if (stack.Attributes.GetLong(CrankFlashlight.Until) != until) stack.Attributes.SetLong(CrankFlashlight.Until, until);
 
 		var info = beams.api.Render.GetItemStackRenderInfo(beams.beltSlot, EnumItemRenderTarget.HandTp, dt);
@@ -254,7 +253,7 @@ internal sealed class FlashlightBeams : IRenderer {
 
 		long left = CrankFlashlight.Expiry(StowedHands.LeftHand(player)?.Itemstack);
 		long right = CrankFlashlight.Expiry(StowedHands.RightHand(player)?.Itemstack);
-		long pocket = local ? this.system.LocalPocket : player.WatchedAttributes.GetLong(FlashlightSystem.Pocket);
+		long pocket = VintageKnuckleSystem.PocketExpiry(player);
 		if (left <= now && right <= now && pocket <= now) return;
 
 		EntityPos pos = player.Pos;

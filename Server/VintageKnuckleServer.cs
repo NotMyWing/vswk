@@ -93,6 +93,13 @@ public sealed partial class VintageKnuckleServer : ModSystem {
 
 	internal bool InStance(Entity collector) => collector is EntityPlayer player && this.CurrentClimber(player) is { Stance: true };
 
+	internal bool CanCrank(EntityPlayer player, bool left) {
+		var climber = this.CurrentClimber(player);
+		if (climber == null) return !left;
+
+		return !climber.Eating.Active && (left ? climber.Stance && climber.Left.Hold == null : climber.Right.Hold == null);
+	}
+
 	private bool HoldingSpear(long id) {
 		foreach (var climber in this.climbers.Values) {
 			if (climber.Left.Hold?.SpearId == id || climber.Right.Hold?.SpearId == id) return true;
