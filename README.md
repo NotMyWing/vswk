@@ -12,7 +12,7 @@ Adds a (fairly?) expensive Jonas flashlight. Right-click to crank it in your mai
 
 Optionally supports [ConfigLib](https://mods.vintagestory.at/configlib) and [ImGui](https://mods.vintagestory.at/imgui). If present, you can edit settings in **Mods Settings > Vintage Knuckle**.
 
-Mod authors can [query handholds and register providers](https://github.com/NotMyWing/vswk/wiki/Handholds).
+Mod authors can [query handholds and register providers](https://github.com/NotMyWing/vswk/wiki/Handholds, coming soon?).
 
 ## Build
 
