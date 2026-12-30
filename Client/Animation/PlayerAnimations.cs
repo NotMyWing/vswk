@@ -9,8 +9,6 @@ using Vintagestory.GameContent;
 namespace VintageKnuckle;
 
 internal sealed class PlayerAnimations : IRenderer {
-	internal static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, EntityPlayer> PlayerOf =
-		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, EntityPlayer>("entityPlayer");
 	internal static readonly AccessTools.FieldRef<EntityPlayerShapeRenderer, RenderMode> RenderModeOf =
 		AccessTools.FieldRefAccess<EntityPlayerShapeRenderer, RenderMode>("renderMode");
 
@@ -54,9 +52,9 @@ internal sealed class PlayerAnimations : IRenderer {
 
 	private static float[] ApplyJointPoses(IAnimator animator, EntityShapeRenderer renderer, bool shadow) {
 		float[] joints = animator.Matrices;
-		if (renderer is not EntityPlayerShapeRenderer model || VintageKnuckleSystem.Animations is not { } animations) return joints;
+		if (renderer is not EntityPlayerShapeRenderer { entity: EntityPlayer player } model ||
+			VintageKnuckleSystem.Animations is not { } animations) return joints;
 
-		var player = PlayerAnimations.PlayerOf(model);
 		return animations.climbing.Apply(player, animator, model, joints, shadow);
 	}
 
@@ -74,10 +72,10 @@ internal sealed class PlayerAnimations : IRenderer {
 	}
 
 	private static Matrixf ApplyAttachment(Matrixf model, AttachmentPointAndPose attachment, EntityShapeRenderer renderer) {
-		if (renderer is not EntityPlayerShapeRenderer playerModel || VintageKnuckleSystem.Animations is not { } animations)
+		if (renderer is not EntityPlayerShapeRenderer { entity: EntityPlayer player } playerModel ||
+			VintageKnuckleSystem.Animations is not { } animations)
 			return model.Mul(attachment.AnimModelMatrix);
 
-		var player = PlayerAnimations.PlayerOf(playerModel);
 		bool shadow = animations.api.Render.CurrentRenderStage is EnumRenderStage.ShadowNear or EnumRenderStage.ShadowFar;
 
 		Matrix4x4 attachmentPose = PoseMath.Matrix(attachment.AnimModelMatrix);

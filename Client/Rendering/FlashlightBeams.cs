@@ -68,11 +68,11 @@ internal sealed class FlashlightBeams : IRenderer {
 		api.Event.RegisterRenderer(this, EnumRenderStage.Opaque, "vintageknuckle-flashlight");
 	}
 
-	private static void DrawBelt(EntityPlayerShapeRenderer __instance, EntityPlayer ___entityPlayer, RenderMode ___renderMode,
-		bool ___isSpectator, float dt, bool isShadowPass) {
+	private static void DrawBelt(EntityPlayerShapeRenderer __instance, RenderMode ___renderMode, bool ___isSpectator,
+		float dt, bool isShadowPass) {
 		if (FlashlightBeams.active is not { } beams || ___isSpectator || ___renderMode == RenderMode.FirstPerson && !isShadowPass) return;
+		if (__instance.entity is not EntityPlayer player) return;
 
-		var player = ___entityPlayer;
 		long until = VintageKnuckleSystem.PocketExpiry(player);
 		if (until == PocketLight.Empty) return;
 		if (StowedHands.RightHand(player)?.Itemstack?.Block is CrankFlashlight ||
@@ -106,8 +106,8 @@ internal sealed class FlashlightBeams : IRenderer {
 		return false;
 	}
 
-	private static bool DelayDropped(EntityItemRenderer __instance, bool isShadowPass, EntityItem ___entityitem) {
-		if (FlashlightBeams.DeferredPass(isShadowPass, ___entityitem?.Itemstack) is not { } beams) return true;
+	private static bool DelayDropped(EntityItemRenderer __instance, bool isShadowPass) {
+		if (FlashlightBeams.DeferredPass(isShadowPass, (__instance.entity as EntityItem)?.Itemstack) is not { } beams) return true;
 
 		beams.dropped.Add(__instance);
 		return false;
